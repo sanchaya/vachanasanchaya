@@ -82,7 +82,15 @@ class HomeController < ApplicationController
   def about_us
     set_meta_tags(
       title:       "ನಮ್ಮ ಬಗ್ಗೆ - ವಚನ ಸಂಚಯ",
-      description: "ವಚನ ಸಂಚಯದ ಹಿನ್ನೆಲೆ, ತಂತ್ರಜ್ಞರ ತಂಡ, ಮಾರ್ಗದರ್ಶಕರು ಮತ್ತು ಪ್ರಸ್ತುತಿ ಹಂತಗಳ ಬಗ್ಗೆ ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ."
+      description: "ವಚನ ಸಂಚಯದ ಹಿನ್ನೆಲೆ, ತಂತ್ರಜ್ಞರ ತಂಡ, ಮಾರ್ಗದರ್ಶಕರು ಮತ್ತು ಪ್ರಸ್ತುತಿ ಹಂತಗಳ ಬಗ್ಗೆ ಇತ್ತೀಚು ತಿಳಿಯಿರಿ."
+    )
+  end
+
+  def about_scripts
+    set_meta_tags(
+      title:       "ವಚನಗಳಲ್ಲಿ ವಿವಿಧschriften - ವಚನ ಸಂಚಯ",
+      description: "ವಚನ ಸಾಹಿತ್ಯ ವಿವಿಧ ಅಕ್ಷರಶೈಲಿ pristineಗಳಲ್ಲಿ Kannada ಕನ್ನಡ ಬರiga exposure.",
+      keywords:    "scrips, kannada, devolving, transliteration, icar, ipa, vachana"
     )
   end
 
