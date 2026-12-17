@@ -11,17 +11,17 @@ Core(s) per socket:  4
 Socket(s):           1
 Model name:          AMD EPYC 7713 64-Core Processor
               total        used        free      shared  buff/cache   available
-Mem:           7976        2826         300         296        4848        4554
-Swap:         16383         130       16253
+Mem:           7976        2796         217          91        4961        4785
+Swap:         16383         799       15584
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/sda        157G   88G   62G  59% /
-/dev/sda        157G   88G   62G  59% /
+/dev/sda        157G   93G   57G  63% /
+/dev/sda        157G   93G   57G  63% /
 uid=0(root) gid=0(root) groups=0(root)
 total 144
-drwxr-xr-x 11 vachana vachana  4096 Sep 26 01:04 .
+drwxr-xr-x 11 vachana vachana  4096 Oct 26 04:39 .
 drwxr-xr-x 53 root    root     4096 Mar 17  2024 ..
 drwx------  2 vachana vachana  4096 Jul 21  2018 .aptitude
--rw-------  1 vachana vachana 34264 Sep 26 01:04 .bash_history
+-rw-------  1 vachana vachana 33689 Oct 26 04:39 .bash_history
 -rw-r--r--  1 vachana vachana   220 Jul 19  2013 .bash_logout
 -rw-r--r--  1 vachana vachana  3566 Jul 20  2013 .bashrc
 drwxrwxr-x  4 vachana vachana  4096 Nov 29  2016 .bundle
