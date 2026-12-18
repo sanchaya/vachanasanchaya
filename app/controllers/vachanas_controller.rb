@@ -7,10 +7,7 @@ class VachanasController < ApplicationController
   caches_action :index, :cache_path => Proc.new { |c| c.params }, :expires_in => 30.minutes, :unless => :user_signed_in?
 
   def index
-    script = (params[:script] || session[:script] || :kannada).to_sym
-    session[:script] = script
-
-    if params[:vachana] and !params[:vachana].blank? 
+      if params[:vachana] and !params[:vachana].blank? 
       @pada = params[:vachana].squish
       @search_type = params[:search_type]
       @vachanakaara_id = params[:vachanakaara]
@@ -74,24 +71,21 @@ class VachanasController < ApplicationController
     end
   else
     flash[:notice] = "ಕನಿಷ್ಟ 2 ಅಕ್ಷರವನ್ನು ಬೆರಳಚ್ಚು ಮಾಡಿ"
-    redirect_to :back 
+    redirect_to vachana_concord_vachanas_path
   end
   
 end
 
   # GET /vachanas/1
   # GET /vachanas/1.json
-def show
+  def show
     @vachana = Vachana.includes(:vachanakaara).find(params[:id])
     return if fresh_when(@vachana, public: true)
-    script = (params[:script] || session[:script] || :kannada).to_sym
-    session[:script] = script
-    converted_vachana = ScriptConversionService.convert(@vachana.vachana, script)
-    vachana_text = converted_vachana.to_s.truncate(160, separator: ' ')
+    vachana_text = @vachana.vachana.to_s.truncate(160, separator: ' ')
     set_meta_tags(
       title:       "#{@vachana.vachanakaara.name} - ವಚನ #{@vachana.vachanaid} - ವಚನ ಸಂಚಯ",
-      description: "#{@vachana.vachanakaara.name} ವಚನ:#{@vachana.vachanaid} – #{vachana_text}",
-      keywords:    "#{@vachana.vachanakaara.name}, ವಚನ, ಕನ್ನಡ ಸಾಹಿತ್ಯ, vachana sahithya"
+      description: "#{vachana_text}",
+      keywords:    "#{@vachana.vachanakaara.name}, ವಚನ, ವಚನ ಸಾಹಿತ್ಯ, ಕನ್ನಡ ಸಾಹಿತ್ಯ"
     )
 
     begin

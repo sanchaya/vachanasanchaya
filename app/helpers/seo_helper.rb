@@ -6,6 +6,7 @@ module SeoHelper
   DEFAULT_KEYWORDS    = "ವಚನ, ವಚನ ಸಾಹಿತ್ಯ, ಕನ್ನಡ ಸಾಹಿತ್ಯ, ವಚನಕಾರರು, ಬಸವಣ್ಣ, ಅಲ್ಲಮ ಪ್ರಭು, ಅಕ್ಕಮಹಾದೇವಿ, ಸಂಶೋಧನೆ, ಪದಪುಂಜ, ಕನ್ನಡ"
   SITE_NAME           = "ವಚನ ಸಂಚಯ"
   SITE_URL            = "https://vachana.sanchaya.net"
+  ENGLISH_TITLE       = "Vachana Sanchaya"
 
   def set_meta_tags(options = {})
     @meta_tags = {
@@ -26,7 +27,9 @@ module SeoHelper
   end
 
   def page_title
-    meta_tags[:title]
+    title = meta_tags[:title].to_s
+    return title if title.include?(ENGLISH_TITLE)
+    "#{title} | #{ENGLISH_TITLE}"
   end
 
   def page_description

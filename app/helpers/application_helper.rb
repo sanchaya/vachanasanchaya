@@ -72,8 +72,4 @@ module ApplicationHelper
 		end 
 	end
 
-  def self.select_script_name(script)
-    ScriptConversionService::SCRIPT_NAMES[script.to_sym] || 'Kannada'
-  end
-
 end

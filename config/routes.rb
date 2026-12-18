@@ -115,7 +115,6 @@ scope module: :v1, constraints: ApiConstraints.new(version: 1, default: :true) d
 
   resources :homes
   match "/today_vachana" => "homes#today_vachana"
-  match "/about_scripts" => "homes#about_scripts"
 
   resources :vachanas do
     collection do

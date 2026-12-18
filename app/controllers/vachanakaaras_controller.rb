@@ -33,11 +33,11 @@ def show
     @vachanas = all_vachanas.start_letter(@start_letter).paginate(:page => params[:page], :per_page => 15)
   end
 
-vachanakaara_desc = @vachanakaara.information.to_s.truncate(160, separator: ' ')
+  vachanakaara_desc = @vachanakaara.information.to_s.truncate(160, separator: ' ')
   set_meta_tags(
     title:       "#{@vachanakaara.name} - ವಚನಕಾರರ ಪುಟ - ವಚನ ಸಂಚಯ",
-    description: "#{@vachanakaara.name} ವಚನಕಾರರು Kannada vachana sahitya vibhaga. #{vachanakaara_desc}",
-    keywords:    "#{@vachanakaara.name}, #{@vachanakaara.ankitha_naama}, ವಚನ, ಕನ್ನಡ ಸಾಹಿತ್ಯ, vachana sahithya"
+    description: "#{@vachanakaara.name} ಅವರ ವಚನಗಳು ಮತ್ತು ಪರಿಚಯ. #{vachanakaara_desc}",
+    keywords:    "#{@vachanakaara.name}, #{@vachanakaara.ankitha_naama}, ವಚನಕಾರರು, ವಚನ ಸಂಚಯ"
   )
   respond_to do |format|
    format.html

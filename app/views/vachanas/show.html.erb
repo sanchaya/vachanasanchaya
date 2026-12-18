@@ -41,7 +41,7 @@
   <tbody>
 
     <tr>
-      <td><%= raw ScriptConversionService.convert(@vachana.vachana, script).gsub(/\n/, '<br />') %></td> <!-- or we can use simple_format() rails helper -->
+      <td><%= raw @vachana.vachana.gsub(/\n/, '<br />') %></td> <!-- or we can use simple_format() rails helper -->
     </tr>
     <tr>
   <td><%=  @vachana.meaning %></td>

@@ -77,47 +77,17 @@
           <% end %>
           </ul>
           
- <ul class="nav pull-right">
-            <li>
-              <%= link_to("https://www.facebook.com/vachanasanchaya", target: "_blank" , class: "social-nav-right ") do %>
-              <i class="fa fa-facebook fa-2x"></i>
-              <% end %>
-            </li>
-            <li>
-              <%= link_to("https://twitter.com/vachanasanchaya" , target: "_blank",class: "social-nav-right ") do %>
-              <i class="fa fa-twitter fa-2x"></i> 
-              <% end %>
-            </li>
-
-            <li>
-              <%= link_to("https://plus.google.com/share?url=https://vachana.sanchaya.net" , target: "_blank",class: "social-nav-right ") do %>
-              <i class="fa fa-google-plus fa-2x"></i> 
-              <% end %>
-            </li>
-
-            <li class="dropdown">
-              <a href="#" class="dropdown-toggle" data-toggle="dropdown">
-                <i class="fa fa-font"></i> #{ScriptConversionService::select_script_name(session[:script] || :kannada)}
-                <b class="caret"></b>
-              </a>
-              <ul class="dropdown-menu">
-                <li <%= session[:script] == :kannada ? 'class="active"' : '' %>><%= link_to "Kannada (Original)", vachanas_path(script: :kannada) %></li>
-                <li <%= session[:script] == :iso_15919 ? 'class="active"' : '' %>><%= link_to "ISO 15919", vachanas_path(script: :iso_15919) %></li>
-                <li <%= session[:script] == :iast ? 'class="active"' : '' %>><%= link_to "IAST", vachanas_path(script: :iast) %></li>
-                <li <%= session[:script] == :itrans ? 'class="active"' : '' %>><%= link_to "ITRANS", vachanas_path(script: :itrans) %></li>
-                <li <%= session[:script] == :ipa ? 'class="active"' : '' %>><%= link_to "IPA", vachanas_path(script: :ipa) %></li>
-                <li class="divider"></li>
-                <li <%= session[:script] == :devanagari ? 'class="active"' : '' %>><%= link_to "Devanagari", vachanas_path(script: :devanagari) %></li>
-                <li <%= session[:script] == :bengali ? 'class="active"' : '' %>><%= link_to "Bengali", vachanas_path(script: :bengali) %></li>
-                <li <%= session[:script] == :telugu ? 'class="active"' : '' %>><%= link_to "Telugu", vachanas_path(script: :telugu) %></li>
-                <li <%= session[:script] == :tamil ? 'class="active"' : '' %>><%= link_to "Tamil", vachanas_path(script: :tamil) %></li>
-                <li <%= session[:script] == :malayalam ? 'class="active"' : '' %>><%= link_to "Malayalam", vachanas_path(script: :malayalam) %></li>
-                <li <%= session[:script] == :gujarati ? 'class="active"' : '' %>><%= link_to "Gujarati", vachanas_path(script: :gujarati) %></li>
-                <li <%= session[:script] == :gurmukhi ? 'class="active"' : '' %>><%= link_to "Gurmukhi", vachanas_path(script: :gurmukhi) %></li>
-                <li class="divider"></li>
-                <li><%= link_to "About Scripts", about_scripts_path %></li>
-              </ul>
-            </li>
+          <ul class="nav pull-right">
+           <li>
+             <%= link_to("https://www.facebook.com/vachanasanchaya", target: "_blank" , class: "social-nav-right ") do %>
+             <i class="fa fa-facebook fa-2x"></i>
+             <% end %>
+           </li>
+           <li>
+             <%= link_to("https://twitter.com/vachanasanchaya" , target: "_blank",class: "social-nav-right ") do %>
+             <i class="fa fa-twitter fa-2x"></i> 
+             <% end %>
+           </li>
 
           </ul>
        </div><!-- /.nav-collapse -->

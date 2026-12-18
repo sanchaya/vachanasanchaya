@@ -12,8 +12,8 @@
 {
   "@context": "https://schema.org",
   "@type": "DefinedTerm",
-  "name": <%= @keyword.word.to_json %>,
-  "description": <%= "#{@keyword.word} ಪದವು ವಚನ ಸಾಹಿತ್ಯದಲ್ಲಿ ಬಳಕೆಯಾಗುವ ಪದ".to_json %>,
+  "name": <%= raw @keyword.word.to_json %>,
+  "description": <%= raw "#{@keyword.word} ಪದವು ವಚನ ಸಾಹಿತ್ಯದಲ್ಲಿ ಬಳಕೆಯಾಗುವ ಪದ".to_json %>,
   "inDefinedTermSet": {
     "@type": "DefinedTermSet",
     "name": "ವಚನ ಸಂಚಯ ಪದಪುಂಜ",
