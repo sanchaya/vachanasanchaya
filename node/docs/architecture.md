@@ -34,6 +34,8 @@ browser ── nginx ── Node.js (Fastify) ── SQLite file, or MySQL / Mar
 
 **SQL is written once** for all databases. Avoid functions that only one of them has. The tests run on both.
 
+**Saved vachanas can be read without a connection.** Saving one stores the saved list and its texts in the browser. `public/sw.js` shows them when the network fails, and does nothing otherwise.
+
 **An edit says what it was based on.** Each form carries a fingerprint of the values it showed, and the database only accepts the change if they are still there.
 
 ## Security

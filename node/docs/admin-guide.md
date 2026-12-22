@@ -9,7 +9,7 @@ Sign in at `/login`. Administrators then see **Admin**, reviewers and publishers
 | Administrator | Everything. |
 | Publisher | Publish or send back reviews. Add reviewers and scholars, suspend them, and assign vachanakaras. Cannot make or change administrators or other publishers. |
 | Reviewer | Propose corrections for the vachanakaras assigned to them. |
-| Scholar | Keep notes on vachanas. Anyone may open this kind of account. |
+| Scholar | Keep notes on vachanas. Anyone may ask for this kind of account, and an administrator or publisher approves it under People. |
 
 - **Add a person** on the People page. They get a link by email to choose their password. If the site cannot send email, copy the link from the person's page.
 - **Suspend** someone who should no longer have access. Their work and history stay. This takes effect at once.

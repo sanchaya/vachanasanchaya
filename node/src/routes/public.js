@@ -197,7 +197,7 @@ export default async function publicRoutes(app, site) {
   app.get('/vachanas/saved', async (req, reply) => {
     const { c } = req;
     const ids = idList(req.query);
-    if (ids.length) return reply.page(html`${(await db.byIds(VACHANAS, ids)).map((v) => vachanaItem(c, v))}`);
+    if (ids.length) return reply.page(html`${(await db.byIds(VACHANAS, ids)).map((v) => vachanaItem(c, v, { lines: Infinity }))}`);
     return reply.page(layout(c, { title: c.t('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas'), active: 'saved', noindex: true, body: html`<h1>${c.t('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas')}</h1>
       <p class="lead">${c.t('ಇವು ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತವೆ. ಬೇರೆಡೆ ಬಳಸಲು ಪಟ್ಟಿಯನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.', 'These stay on this device. Download the list to use it elsewhere.')}</p>
       <div data-saved data-empty-title="${c.t('ಇನ್ನೂ ಏನೂ ಉಳಿಸಿಲ್ಲ', 'Nothing saved yet')}"><noscript>${c.t('ಉಳಿಸಿದ ವಚನಗಳನ್ನು ನೋಡಲು ಜಾವಾಸ್ಕ್ರಿಪ್ಟ್ ಬೇಕು.', 'Saved vachanas need JavaScript.')}</noscript></div>` }));

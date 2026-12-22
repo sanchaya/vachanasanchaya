@@ -158,11 +158,29 @@ document.addEventListener('click', (e) => {
   else all[$('[data-saved] select')?.value ?? 'default'].push(id);
   keep(all);
   showSaved();
+  offline();
   toast(had ? t('ಪಟ್ಟಿಯಿಂದ ತೆಗೆಯಲಾಗಿದೆ', 'Removed from saved') : t('ಉಳಿಸಲಾಗಿದೆ', 'Saved'));
 });
 showSaved();
 
-const savedBox = $('[data-saved]');
+/** Stores the saved list and its texts, so that sw.js can show them without a connection. */
+async function storeSaved() {
+  if (!globalThis.caches || !navigator.serviceWorker) return;
+  await navigator.serviceWorker.register('/sw.js');
+  const page = $('a[href$="/saved"]').href;
+  const loaded = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(`${location.origin}/assets/`));
+  const texts = Object.values(lists()).filter((ids) => ids.length).map((ids) => `${page}?ids=${ids.slice(0, 500).join(',')}`);
+  const urls = new Set([page, ...texts, ...loaded]);
+  const saved = await caches.open('saved');
+  for (const url of urls) {
+    const r = await fetch(url, { credentials: 'omit' });
+    if (r.ok) await saved.put(url, r);
+  }
+  for (const r of await saved.keys()) if (!urls.has(r.url)) await saved.delete(r);
+}
+const offline = () => storeSaved().catch(() => {}); // the site works without it
+
+const savedBox =$('[data-saved]');
 if (savedBox) {
   const label = (k) => (k === 'default' ? t('ಮುಖ್ಯ ಪಟ್ಟಿ', 'Main list') : k);
   const name = (was = '') => {
@@ -201,6 +219,7 @@ if (savedBox) {
     if (!r?.ok) { results.replaceWith(el('p', { class: 'notice notice-bad' }, t('ಪಠ್ಯ ತರಲು ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.', 'The texts could not be fetched. Check your connection.'))); return; }
     results.innerHTML = await r.text();
     showSaved(results);
+    offline();
   };
   draw();
 }
