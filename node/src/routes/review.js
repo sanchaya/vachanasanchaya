@@ -174,7 +174,7 @@ ${r?.review_vachana ?? v.vachana}</textarea></label></section></div>
     await site.changed(true);
     return reply.flash(c.t('ಪ್ರಕಟಿಸಲಾಗಿದೆ.', 'Published.')).go(list);
   });
-  // The old site published everything from a plain link; that must not happen from a prefetch.
+  // Publishing needs a form; the address on its own only opens the list.
   app.get('/users/:uid/publishers/publish_all_vachanas', (req, reply) => reply.go(`/users/${Number(req.params.uid) || 0}/publishers`));
   app.post('/users/:uid/publishers/publish_all_vachanas', { preHandler: [publishers.preHandler, mine] }, async (req, reply) => {
     const { c } = req;
