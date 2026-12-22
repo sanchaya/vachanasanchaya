@@ -1,0 +1,26 @@
+import { randomBytes } from 'node:crypto';
+
+const env = process.env;
+const production = env.NODE_ENV === 'production';
+if (production && (env.SECRET_KEY ?? '').length < 32) {
+  throw new Error('Set SECRET_KEY to at least 32 random characters, for example from: openssl rand -hex 32');
+}
+
+export const config = {
+  production,
+  host: env.HOST ?? '127.0.0.1',
+  port: Number(env.PORT ?? 3000),
+  site: env.SITE || 'vachana',
+  // A SQLite file, or mysql://user:password@host/name for MySQL or MariaDB.
+  database: env.DATABASE ?? `data/${env.SITE || 'vachana'}.sqlite3`,
+  secret: env.SECRET_KEY || randomBytes(32).toString('hex'),
+  siteUrl: (env.SITE_URL ?? 'https://vachana.sanchaya.net').replace(/\/$/, ''),
+  // Only these proxies may set X-Forwarded-For.
+  trustProxy: env.TRUST_PROXY ?? 'loopback',
+  smtpUrl: env.SMTP_URL ?? 'smtp://localhost:25',
+  mailFrom: env.MAIL_FROM ?? 'info@sanchaya.net',
+  razorpayWebhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+  // The code from Google Search Console, when ownership is proved by a tag on the page.
+  googleVerification: env.GOOGLE_SITE_VERIFICATION ?? '',
+  analyticsId: env.ANALYTICS_ID ?? '',
+};
