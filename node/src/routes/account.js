@@ -23,7 +23,7 @@ export async function resetLink(site, user) {
 
 export default async function accountRoutes(app, site) {
   const { db, mailer, config } = site;
-  const next = (s) => (/^\/(?![/\\])/.test(String(s ?? '')) ? String(s) : null);
+  const next = (s) => (/^\/(?!\/)[^\\\x00-\x1f]*$/.test(String(s ?? '')) ? String(s) : null);
   const card = (c, title, body, extra) => layout(c, { title, noindex: true, body: html`<div class="card-page"><h1>${title}</h1>${body}${extra ?? ''}</div>` });
   const field = (label, attrs) => html`<label class="field"><span>${label}</span><input ${attrs}></label>`;
 

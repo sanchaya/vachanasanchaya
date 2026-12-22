@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS vachanas (
 CREATE INDEX IF NOT EXISTS ix_vachanas_letter ON vachanas(vachana_first_letter, substr(vachana, 1, 40), id);
 CREATE INDEX IF NOT EXISTS ix_vachanas_number ON vachanas(vachanaid);
 CREATE INDEX IF NOT EXISTS ix_vachanas_poet ON vachanas(vachanakaara_id, vachana_first_letter);
+CREATE INDEX IF NOT EXISTS ix_vachanas_next ON vachanas(vachanakaara_id, id);
 
 CREATE TABLE IF NOT EXISTS glossaries (
   id INTEGER PRIMARY KEY, word VARCHAR(255), meanings TEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);

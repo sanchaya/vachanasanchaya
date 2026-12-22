@@ -19,7 +19,7 @@ export async function openDb(address, { readOnly = false } = {}) {
   const { query, run } = driver;
 
   const db = {
-    ...driver,
+    ...driver, address,
     all: (sql, ...args) => query(sql, args),
     get: async (sql, ...args) => (await query(sql, args))[0],
     value: async (sql, ...args) => Object.values((await query(sql, args))[0] ?? {})[0],

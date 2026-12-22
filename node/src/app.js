@@ -50,11 +50,15 @@ export async function buildApp({ db, config, mailer, literature }) {
   let glossary;
   let timer;
   const forget = () => { cache.clear(); glossary = null; };
+  const closing = new AbortController();
+  let again = false;
   const recount = () => {
-    // Edits often come in groups, so wait a little and count once.
-    timer ??= setTimeout(() => {
-      timer = null;
-      site.loading = site.loading.then(async () => { site.corpus = await loadCorpus(db); forget(); }).catch((e) => app.log.error(e));
+    // Edits often come in groups, so wait a little and count once. Edits made during a count ask for one more.
+    if (timer) { again = true; return; }
+    timer = setTimeout(() => {
+      again = false;
+      site.loading = loadCorpus(db, closing.signal).then((corpus) => { site.corpus = corpus; forget(); }, (e) => { if (!closing.signal.aborted) app.log.error(e); })
+        .then(() => { timer = null; if (again && !closing.signal.aborted) recount(); });
     }, config.recountAfter ?? 5000).unref();
   };
 
@@ -88,7 +92,7 @@ export async function buildApp({ db, config, mailer, literature }) {
       seen = v;
     } catch (e) { app.log.error(e); }
   }, 3000).unref();
-  app.addHook('onClose', async () => { clearInterval(watch); clearTimeout(timer); await site.loading; });
+  app.addHook('onClose', async () => { clearInterval(watch); clearTimeout(timer); closing.abort(); await site.loading; });
   app.decorate('site', site);
   app.decorateRequest('c', null);
   app.decorateReply('private', false);

@@ -74,7 +74,7 @@ export default async function publicRoutes(app, site) {
       ${searchField(c, { value: q, label: c.t('ಪದ ಅಥವಾ ಸಾಲು', 'A word or a phrase'), focus: Boolean(query.focus) })}
       <div class="filters">${select('search_type', c.t('ಹೊಂದಿಕೆ', 'Match'), MODES.map(([v, kn, en]) => [v, c.t(kn, en)]), type)}
       ${select('vachanakaara', c.t('ವಚನಕಾರ', 'Vachanakara'), poetOptions(c, c.t('ಎಲ್ಲರೂ', 'Everyone')), poet)}
-      ${select('start_letter', c.t('ವಚನದ ಮೊದಲ ಅಕ್ಷರ', 'Vachana begins with'), [['', c.t('ಯಾವುದಾದರೂ', 'Any letter')], ...[...new Set([...(letter ? [letter] : []), ...availableLetters()])].map((l) => [l, l])], letter)}</div></form>`;
+      ${select('start_letter', c.t('ವಚನದ ಮೊದಲ ಅಕ್ಷರ', 'Vachana begins with'), [['', c.t('ಯಾವುದಾದರೂ', 'Any letter')], ...[...new Set([...(letter ? [letter] : []), ...site.corpus.letters])].map((l) => [l, l])], letter)}</div></form>`;
 
     if (!q) {
       if (kwic) return reply.page(layout(c, { title: c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'), active: '/researches', body: html`<h1>${c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance')}</h1>${researchTabs(c, '/vachanas?view=kwic')}
@@ -86,7 +86,7 @@ export default async function publicRoutes(app, site) {
       const rows = await db.all(`${VACHANAS} > 0 AND v.vachana > '' ${where} ORDER BY ${letter ? 'substr(v.vachana, 1, 40), v.id' : 'v.id'} LIMIT ? OFFSET ?`, ...args, PER_PAGE, (page - 1) * PER_PAGE);
       return reply.page(layout(c, {
         title: letter ? c.t(`"${c.u(letter)}" ಅಕ್ಷರದಿಂದ ಆರಂಭವಾಗುವ ವಚನಗಳು`, `Vachanas beginning with ${c.u(letter)}`) : c.t('ವಚನಗಳು', 'Vachanas'), active: '/vachanas', canonical: c.with({ focus: null }).replace(/^\/en/, '') || '/',
-        body: html`<h1>${c.t('ವಚನಗಳು', 'Vachanas')}</h1>${form}${letters(c, letter, (l) => c.with({ start_letter: l, page: null, focus: null }), new Set(availableLetters()))}
+        body: html`<h1>${c.t('ವಚನಗಳು', 'Vachanas')}</h1>${form}${letters(c, letter, (l) => c.with({ start_letter: l, page: null, focus: null }), new Set(site.corpus.letters))}
         <p class="count">${c.t(`${c.n(total)} ವಚನಗಳು`, `${c.n(total)} vachanas`)}</p>
         ${rows.length ? html`<ul class="verses">${rows.map((v) => vachanaItem(c, v))}</ul>${pager(c, page, total, PER_PAGE)}` : empty(c.t('ಇಲ್ಲಿ ವಚನಗಳಿಲ್ಲ', 'No vachanas here'), c.t('ಬೇರೆ ಅಕ್ಷರ ಅಥವಾ ವಚನಕಾರರನ್ನು ಆರಿಸಿ.', 'Choose another letter or vachanakara.'))}`,
       }));
@@ -159,7 +159,6 @@ export default async function publicRoutes(app, site) {
     }));
   });
 
-  const availableLetters = () => [...new Set(site.corpus.docs.map((d) => d.letter))].filter((l) => l && isKannada(l)).sort();
   async function countSearch(q, type) {
     const col = type === 'exact_search' ? 'exact_search_count' : 'like_search_count';
     const row = await db.get('SELECT id FROM word_lists WHERE name = ?', q);

@@ -180,13 +180,17 @@ export default async function researchRoutes(app, site) {
 
   // ---- Words people searched for
 
+  // Sorting every searched word takes a third of a second, so the list is an hour old at most.
+  let searched;
   app.get('/word_lists', async (req, reply) => {
     const { c } = req;
     const page = pageNumber(req.query);
     // Shown once at least three searches asked for it, so that a private slip never becomes public.
     const where = "WHERE name > '' AND exact_search_count + like_search_count >= 3";
-    const total = await db.value(`SELECT COUNT(*) FROM word_lists ${where}`);
-    const rows = await db.all(`SELECT name, exact_search_count + like_search_count AS n FROM word_lists ${where} ORDER BY n DESC, name LIMIT 100 OFFSET ?`, (page - 1) * 100);
+    if (!searched || searched.until < Date.now()) searched = { until: Date.now() + 36e5, rows: db.all(`SELECT name, exact_search_count + like_search_count AS n FROM word_lists ${where} ORDER BY n DESC, name`) };
+    const all = await searched.rows.catch((e) => { searched = null; throw e; });
+    const total = all.length;
+    const rows = all.slice((page - 1) * 100, page * 100);
     return reply.page(layout(c, { title: c.t('ಹುಡುಕಿದ ಪದಗಳು', 'Searched words'), body: html`<h1>${c.t('ಹುಡುಕಿದ ಪದಗಳು', 'Searched words')}</h1><p class="lead">${c.t('ಈ ತಾಣದಲ್ಲಿ ಜನರು ಹೆಚ್ಚು ಹುಡುಕಿರುವ ಪದಗಳು.', 'What people search for most on this site.')}</p>
       <div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದ', 'Word')}</th><th scope="col">${c.t('ಹುಡುಕಾಟಗಳು', 'Searches')}</th></tr></thead><tbody>${rows.map((r) => html`<tr><th scope="row" lang="kn"><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(r.name)}`)}" rel="nofollow">${r.name}</a></th><td class="num">${c.n(r.n)}</td></tr>`)}</tbody></table></div>${pager(c, page, total, 100)}
       <p><a href="${c.href('/word_lists/download_keyword_csv')}">${c.t('ಎಲ್ಲ ಪದಗಳು (CSV)', 'All words in the texts (CSV)')}</a>, <a href="${c.href('/word_lists/download_vachanakaara_keyword_csv')}">${c.t('ವಚನಕಾರರ ಪ್ರಕಾರ ಪದಗಳು (CSV)', 'Words by vachanakara (CSV)')}</a></p>` }));

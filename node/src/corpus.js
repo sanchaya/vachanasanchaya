@@ -1,19 +1,19 @@
 import { Worker } from 'node:worker_threads';
 import { century, fold, isKannada, tokens, wordKey } from './text.js';
 
-const TEXTS = "SELECT id, vachanakaara_id AS poet, vachana_first_letter AS letter, vachana FROM vachanas WHERE vachana > '' ORDER BY id";
-const AUTHORS = 'SELECT id, name, time_period, ankitha_naama FROM vachanakaaras ORDER BY id';
+export const TEXTS = "SELECT id, vachanakaara_id AS poet, vachana_first_letter AS letter, vachana FROM vachanas WHERE vachana > '' ORDER BY id";
+export const AUTHORS = 'SELECT id, name, time_period, ankitha_naama FROM vachanakaaras ORDER BY id';
 
 /** Reads and counts all texts on another thread, so that visitors do not wait for it. */
-export async function loadCorpus(db) {
-  const rows = await db.all(TEXTS);
-  const authors = await db.all(AUTHORS);
-  const worker = new Worker(new URL('./corpus-worker.js', import.meta.url), { workerData: { rows, authors } });
+export async function loadCorpus(db, signal) {
+  const worker = new Worker(new URL('./corpus-worker.js', import.meta.url), { workerData: db.address });
+  const stop = () => worker.terminate();
+  signal?.addEventListener('abort', stop);
   const index = await new Promise((done, failed) => {
     worker.once('message', done);
     worker.once('error', failed);
     worker.once('exit', (code) => failed(new Error(`Counting words stopped with code ${code}`)));
-  });
+  }).finally(() => signal?.removeEventListener('abort', stop));
   return openCorpus(index);
 }
 
@@ -400,10 +400,17 @@ export function openCorpus(index) {
     return { tokens: p?.tokens ?? 0, docs: p?.docs ?? 0, types, once, average: p?.docs ? p.tokens / p.docs : 0 };
   }
 
+  /** The index never changes, so an answer about a vachanakara is worked out once. */
+  const once = (answer) => {
+    const known = new Map();
+    return (...args) => { const key = args.join(); if (!known.has(key)) { if (known.size > 500) known.clear(); known.set(key, answer(...args)); } return known.get(key); };
+  };
+
   return {
     size: { tokens: N, types: words.length, docs: docs.length, poets: poets.size },
     poets, docs, words, wordId, freq, matchWords, search, byVachana, distribution, concordance, collocates, frequencies, profile, family,
-    suggest, complete, related, phrases, keyness, vocabulary,
+    suggest, complete, related, phrases, keyness: once(keyness), vocabulary: once(vocabulary),
+    letters: [...new Set(docs.map((d) => d.letter))].filter((l) => l && isKannada(l)).sort(),
     /** A text of readable length, or any text. */
     random() {
       const some = docs.filter((d, i) => docStart[i + 1] - docStart[i] >= 12 && docStart[i + 1] - docStart[i] <= 90);

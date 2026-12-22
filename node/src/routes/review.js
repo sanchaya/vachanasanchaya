@@ -105,8 +105,8 @@ ${r?.review_vachana ?? v.vachana}</textarea></label></section></div>
     if (r.published === 1) return reply.flash(c.t('ಇದು ಈಗಾಗಲೇ ಪ್ರಕಟವಾಗಿದೆ.', 'This is already published.'), 'error').go(back);
     const row = values(body);
     if (!row.review_vachana.trim()) return reply.flash(c.t('ವಚನ ಖಾಲಿ ಇರಬಾರದು.', 'The vachana cannot be empty.'), 'error').go(`${back}/${r.id}/edit`);
-    const { changes } = body.seen === seenHash(r, FIELDS) ? { changes: await db.update('review_vachanas', r.id, row, r) } : { changes: false };
-    if (!changes) {
+    const saved = body.seen === seenHash(r, FIELDS) && await db.update('review_vachanas', r.id, row, r);
+    if (!saved) {
       const theirs = await db.get('SELECT * FROM review_vachanas WHERE id = ?', r.id);
       return reply.code(409).page(layout(c, { title: c.t('ಬದಲಾವಣೆ', 'Changed meanwhile'), noindex: true, wide: true, body: conflict(c, { fields: [['review_vachana', c.t('ವಚನ', 'Vachana')], ['review_vachanaid', c.t('ಸಂಖ್ಯೆ', 'Number')], ['review_name', c.t('ಶೀರ್ಷಿಕೆ', 'Title')]], theirs, mine: row, action: c.href(`${back}/${r.id}`), hidden: { comment: body.comment ?? '' }, link: c.href(`${back}/${r.id}/edit`) }) }));
     }
