@@ -91,7 +91,7 @@ export default async function researchRoutes(app, site) {
   app.get('/words/:word', { preHandler: app.limit('suggest', 240, 60) }, async (req, reply) => {
     const p = site.corpus.profile(req.params.word);
     const word = p?.word ?? wordKey(req.params.word);
-    return reply.send({ word, roman: romanize(word), count: p?.count ?? 0, docs: p?.docs ?? 0, meanings: await meanings(site, word), url: req.c.href(wordPath(word)) });
+    return reply.send({ word, roman: romanize(word), count: p?.count ?? 0, docs: p?.docs ?? 0, meanings: (await meanings(site, word)).map((m) => ({ ...m, meaning: shorten(m.meaning, 400) })), url: req.c.href(wordPath(word)) });
   });
 
   // ---- Comparing words
@@ -174,7 +174,7 @@ export default async function researchRoutes(app, site) {
     return reply.page(layout(c, { title: c.t('ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare vachanakaras'), active: '/researches', wide: true, noindex: Boolean(query.a), body: html`<h1>${c.t('ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare vachanakaras')}</h1>${researchTabs(c, '/compare')}
       <p class="lead">${c.t('ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರಿಗಿಂತ ಸಾಂಖ್ಯಿಕವಾಗಿ ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು. ಅಂಕಿಗಳು ೧೦,೦೦೦ ಪದಗಳಿಗೆ ಎಷ್ಟು ಬಾರಿ ಎಂದು ತೋರಿಸುತ್ತವೆ.', 'Words that one uses clearly more than the other. Figures are uses per 10,000 words.')}</p>
       <form class="filters">${select('a', c.t('ವಚನಕಾರ', 'Vachanakara'), poetOptions(c, '').slice(1), a)}${select('b', c.t('ಯಾರೊಂದಿಗೆ', 'Compared with'), poetOptions(c, c.t('ಉಳಿದ ಎಲ್ಲರು', 'Everyone else')), b)}<button class="button">${c.t('ಹೋಲಿಸು', 'Compare')}</button></form>
-      <div class="scroll"><table class="data"><thead><tr><th></th><th scope="col" lang="kn">${name(a)}</th>${vb ? html`<th scope="col" lang="kn">${name(b)}</th>` : ''}</tr></thead><tbody>${figure('ವಚನಗಳು', 'Vachanas', c.n(va.docs), c.n(vb?.docs))}${figure('ಪದಗಳು', 'Words', c.n(va.tokens), c.n(vb?.tokens))}${figure('ಬೇರೆ ಬೇರೆ ಪದರೂಪಗಳು', 'Different word forms', c.n(va.types), c.n(vb?.types))}${figure('ಒಮ್ಮೆ ಮಾತ್ರ ಬಳಸಿದವು', 'Used only once', c.n(va.once), c.n(vb?.once))}${figure('ವಚನವೊಂದರಲ್ಲಿ ಸರಾಸರಿ ಪದಗಳು', 'Words in an average vachana', c.d(va.average), c.d(vb?.average))}</tbody></table></div>
+      <div class="scroll"><table class="data"><thead><tr><td></td><th scope="col" lang="kn">${name(a)}</th>${vb ? html`<th scope="col" lang="kn">${name(b)}</th>` : ''}</tr></thead><tbody>${figure('ವಚನಗಳು', 'Vachanas', c.n(va.docs), c.n(vb?.docs))}${figure('ಪದಗಳು', 'Words', c.n(va.tokens), c.n(vb?.tokens))}${figure('ಬೇರೆ ಬೇರೆ ಪದರೂಪಗಳು', 'Different word forms', c.n(va.types), c.n(vb?.types))}${figure('ಒಮ್ಮೆ ಮಾತ್ರ ಬಳಸಿದವು', 'Used only once', c.n(va.once), c.n(vb?.once))}${figure('ವಚನವೊಂದರಲ್ಲಿ ಸರಾಸರಿ ಪದಗಳು', 'Words in an average vachana', c.d(va.average), c.d(vb?.average))}</tbody></table></div>
       <div class="split">${side(c.t(`${c.u(name(a))} ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು`, `Used more by ${c.u(name(a))}`), more, a)}${side(b ? c.t(`${c.u(name(b))} ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು`, `Used more by ${c.u(name(b))}`) : c.t('ಉಳಿದವರು ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು', 'Used more by everyone else'), less, b)}</div>` }));
   });
 

@@ -1,0 +1,53 @@
+# Administrator's guide
+
+Sign in at `/login`. Administrators then see **Admin**, reviewers and publishers see their own lists.
+
+## People
+
+| Role | May do |
+| --- | --- |
+| Administrator | Everything. |
+| Publisher | Publish or send back reviews. Add reviewers and scholars, suspend them, and assign vachanakaras. Cannot make or change administrators or other publishers. |
+| Reviewer | Propose corrections for the vachanakaras assigned to them. |
+| Scholar | Keep notes on vachanas. Anyone may open this kind of account. |
+
+- **Add a person** on the People page. They get a link by email to choose their password. If the site cannot send email, copy the link from the person's page.
+- **Suspend** someone who should no longer have access. Their work and history stay. This takes effect at once.
+- The last administrator cannot be suspended or changed to another role.
+
+## Texts
+
+Vachanas, vachanakaras, glossary and reference books each have a list with search, a form, and a history.
+
+- **Every edit of a vachana keeps the earlier text.** Open History to compare and restore.
+- **Deleting** leaves a full copy in the activity log. A vachanakara who still has vachanas cannot be deleted.
+- **Readers see an edit at once.** Searches and word counts follow a few seconds later.
+
+### When two people edit the same text
+
+The second person to save sees both versions side by side and chooses. Nothing is overwritten without a warning. This holds for vachanas, vachanakaras, glossary, books, pages and reviews. For people, the second save is refused with a message, and the form shows the current values.
+
+## Review
+
+1. An administrator or publisher assigns vachanakaras to a reviewer.
+2. The reviewer opens a vachana, corrects it, and sends it with a note.
+3. The publisher sees the current and the corrected text with the differences marked, and publishes it or sends it back.
+4. **Publish all** skips any vachana that was edited after its review, so that someone looks at it.
+
+## Glossary from a spreadsheet
+
+Save the sheet as CSV with the word in the first column and the meaning in the second. Open Glossary, Import. Words that are already there are kept, unless you tick the box to replace them.
+
+## Data quality
+
+Lists what probably needs attention: badly converted characters, empty vachanas, missing numbers, missing vachanakaras, Latin letters inside the text, and vachanas entered more than once. The lists are suggestions. The app never changes a text on its own.
+
+## Other pages
+
+- **Reader reports**: mistakes that readers reported. Mark them done or delete them.
+- **Public notes**: notes that scholars want to share. They appear to others only after approval. Private notes are never shown here.
+- **Searches**: what people look for, and often searched words that the texts do not contain.
+- **Pages**: your own text for pages such as About and Help. Delete it to return to the built-in text.
+- **Donation reminders**: addresses of people who asked to be reminded. Only administrators can see them.
+- **Activity**: who changed what, and when.
+- **Downloads**: vachanas, vachanakaras, glossary, word counts and searches as CSV.

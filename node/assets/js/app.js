@@ -377,6 +377,7 @@ if (reader) {
 
 // The searched word starts in the middle, however narrow the screen is.
 for (const box of $$('.scroll')) {
+  if (box.scrollWidth > box.clientWidth) box.tabIndex = 0; // so that the arrow keys can scroll it
   const word = $('.kwic mark', box);
   if (word) box.scrollLeft += word.getBoundingClientRect().left + word.offsetWidth / 2 - box.getBoundingClientRect().left - box.clientWidth / 2;
 }

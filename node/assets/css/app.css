@@ -26,7 +26,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 *, ::before, ::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--bar) + 16px); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding: calc(var(--bar) + 16px) 0 96px; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.55 var(--ui); overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
 [lang="kn"], :lang(kn) { line-height: 1.7; }
 h1, h2, h3, p, ul, dl, dd, figure, blockquote, fieldset, table { margin: 0; padding: 0; }
@@ -48,7 +48,7 @@ main:focus { outline: 0; }
 .skip:focus { transform: none; }
 .quiet { color: var(--quiet); }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-mark { background: var(--turmeric); color: inherit; border-radius: 4px; padding: .06em .14em; margin: 0 -.14em; }
+mark { background: var(--turmeric); color: var(--ink); border-radius: 4px; padding: .06em .14em; margin: 0 -.14em; }
 
 /* Frame */
 .bar { position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset-top); background: color-mix(in srgb, var(--ground) 82%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
@@ -196,7 +196,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .data caption, .bars caption { text-align: left; font-weight: 650; padding: 12px 0 8px; }
 .scroll .data caption { padding-left: 16px; }
 .data th, .data td { padding: 10px 16px; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
-.data thead th { border-top: 0; font-size: .9375rem; font-weight: 500; color: var(--quiet); white-space: nowrap; vertical-align: bottom; }
+.data thead th, .data thead td { border-top: 0; font-size: .9375rem; font-weight: 500; color: var(--quiet); white-space: nowrap; vertical-align: bottom; }
 .data thead a { color: inherit; } .data [aria-sort] a { color: var(--accent); font-weight: 650; }
 .data tbody th { font-weight: 500; }
 .data .num, .bars .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -277,7 +277,7 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
   .side a { flex: none; background: var(--surface); min-height: var(--tap); }
   .filters { gap: 10px; }
   .filters .field { flex-basis: 140px; }
-  .letters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+  .letters { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 0 16px; scrollbar-width: none; }
   .letters::-webkit-scrollbar { display: none; }
   .search .button { padding: 8px 14px; }
   .search-big { padding: 5px 5px 5px 14px; border-radius: 16px; font-size: 1.0625rem; }
