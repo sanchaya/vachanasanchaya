@@ -14,7 +14,7 @@
 
 The old site showed the same page under many addresses: with and without `www`, with `http`, without the code after the number, and with repeated `id`, `locale` or `start_letter`. All of them now lead to the one address with a permanent redirect, so that their standing is added together.
 
-All 1,000 addresses in the Search Console export of December 2026 were requested from the new app. Every one ended on a page: 301 directly, 672 after one redirect, 27 in other ways (single words with punctuation, which go to the search). Together the 1,000 addresses became 751 pages.
+The addresses that Google knew for the old site were requested from the new app, and every one ended on a page.
 
 ## At launch
 

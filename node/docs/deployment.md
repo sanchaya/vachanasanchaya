@@ -104,4 +104,3 @@ Run it every night with cron, keep some copies on another machine, and try one n
 5. Import once more into a new file, and compare the counts it prints.
 6. Point nginx to the new app. Keep the Rails app and its database for a month. Going back means pointing nginx to it again. Edits made on the new site in between would have to be entered again.
 7. Submit the new sitemap in Search Console.
-8. Change the secret keys in the Rails app's `config/initializers`. They are in the public history of this repository.
