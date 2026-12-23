@@ -113,7 +113,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .tool.on { background: var(--accent); color: var(--on-accent); }
 .tool select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; cursor: pointer; }
 .tool:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
-.script { display: flex; align-items: center; gap: 8px; color: var(--quiet); } .script[hidden] { display: none; } .script select { min-height: var(--tap); max-width: 58vw; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--quiet) 70%, transparent); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.script { display: flex; align-items: center; gap: 8px; color: var(--quiet); } .script[hidden] { display: none; } .script select { min-height: var(--tap); max-width: 43vw; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--quiet) 70%, transparent); border-radius: 10px; background: var(--surface); color: var(--ink); }
 .today .tools { margin-top: 14px; }
 @media (hover: hover) {
   .tool > span { position: absolute; z-index: 5; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; padding: 4px 10px; border-radius: 9px; background: var(--ink); color: var(--ground); font-size: .875rem; line-height: 1.5; white-space: nowrap; opacity: 0; pointer-events: none; }
