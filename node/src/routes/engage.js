@@ -1,9 +1,10 @@
-import { addDays, byline, guard, listIds, monday, seedResearch, sender, senderFields, suspicion, weeklyWord } from '../engage.js';
+import { addDays, byline, guard, listIds, monday, seed, sender, senderFields, suspicion, weeklyWord } from '../engage.js';
 import { html, icon } from '../html.js';
 import { shareAddress } from '../share.js';
-import { istDate, latin, squish, tokens } from '../text.js';
+import { fold, istDate, latin, squish, tokens } from '../text.js';
+import { archiveName } from '../books.js';
 import { layout } from '../views/layout.js';
-import { VACHANAS, empty, firstLine, roman, shareButton, shareRows, shareUses, shorten, vachanaItem, vachanaPath, verse, wordPath } from '../views/ui.js';
+import { VACHANAS, empty, firstLine, roman, searchField, select, shareButton, shareRows, shareUses, shorten, vachanaItem, vachanaPath, verse, wordPath } from '../views/ui.js';
 import { lineItem, meanings } from './research.js';
 import { paragraphs } from './public.js';
 
@@ -13,7 +14,8 @@ const whatsapp = (c, text, path) => html`<a class="button button-plain" rel="noo
 /** What readers and scholars give to the site and take from it together. */
 export default async function engageRoutes(app, site) {
   const { db } = site;
-  await seedResearch(db, site.literature.citedBy);
+  await seed(db, 'citing_works', site.literature.citedBy?.map((w) => ({ ...w, status: 'accepted' })), 'cited_by');
+  await seed(db, 'theses', site.literature.theses);
   const problemNote = (problem) => (problem ? html`<p class="notice notice-bad" role="alert">${problem}</p>` : '');
   const accepted = async (table) => await db.value(`SELECT COUNT(*) FROM ${table} WHERE status = 'accepted'`) > 0;
   const people = () => db.all(`SELECT name, affiliation, SUM(fixes) AS fixes, SUM(lists) AS lists FROM (
@@ -29,6 +31,7 @@ export default async function engageRoutes(app, site) {
       ['/vachanas', 'ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ', 'Suggest a correction', 'ವಚನವೊಂದನ್ನು ತೆರೆದು ಪೆನ್ಸಿಲ್ ಚಿಹ್ನೆ ಒತ್ತಿ. ಪರಿಶೀಲಕರು ಒಪ್ಪಿದ ನಂತರ ಪಠ್ಯ ಬದಲಾಗುತ್ತದೆ.', 'Open a vachana and press the pencil. The text changes once a reviewer agrees.', 'edit'],
       word && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week', 'ಒಂದೇ ಪದವನ್ನು ಬೇರೆ ಬೇರೆ ವಚನಕಾರರು ಹೇಗೆ ಬಳಸಿದ್ದಾರೆ', 'How different vachanakaras used one word', 'spark'],
       ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'ತರಗತಿಗಾಗಿ ವಚನಗಳನ್ನು ಆರಿಸಿ ಹಂಚಿಕೊಳ್ಳಿ', 'Choose vachanas and share them with a class', 'list'],
+      site.literature.theses && ['/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses', 'ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ನಡೆದ ಸಂಶೋಧನೆ, ಉಚಿತವಾಗಿ ಓದಲು', 'University research, free to read', 'book'],
       ['/cited-by', 'ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site', 'ಪ್ರಬಂಧಗಳು, ಪುಸ್ತಕಗಳು ಮತ್ತು ದತ್ತಾಂಶಗಳು', 'Papers, books and datasets', 'quote'],
       ['/contributors', 'ನೆರವಾದವರು', 'Contributors', 'ತಿದ್ದುಪಡಿ ಮತ್ತು ಪಟ್ಟಿಗಳನ್ನು ನೀಡಿದವರು', 'People who gave corrections and lists', 'people'],
       await accepted('voices') && ['/reviews', 'ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners', 'ವಿದ್ವಾಂಸರ ಮಾತು, ಜೊತೆಗಿರುವ ಸಂಸ್ಥೆಗಳು', 'What scholars say, and institutions that work with us', 'heart'],
@@ -193,6 +196,38 @@ ${b.note}</textarea></label>${senderFields(c, b, c.t('ಪಟ್ಟಿಯ ಜೊ�
     return reply.page(layout(c, { title: c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site'), active: '/take-part', body: html`<h1>${c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site')}</h1><p class="lead">${c.t(`${c.u(site.literature.name[0])} ತಾಣವನ್ನು ಆಕರವಾಗಿ ಹೆಸರಿಸಿದ ಕೃತಿಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ನೋಡಿ ಖಚಿತಪಡಿಸಿ ಸೇರಿಸಲಾಗಿದೆ.`, `Works that name ${site.literature.name[1]} as a source. Each was checked before it was added.`)}</p>
       ${rows.length ? html`<ul class="works">${rows.map((w) => html`<li><h2>${w.url ? html`<a href="${w.url}">${w.title}</a>` : w.title}</h2><p>${[w.authors?.replace(/\.$/, ''), w.venue, w.published_year].filter(Boolean).join('. ')}</p>${w.note || w.note_en ? html`<p class="quiet">${(c.en ? w.note_en : w.note) || w.note || w.note_en}</p>` : ''}</li>`)}</ul>` : empty(c.t('ಇನ್ನೂ ಏನೂ ಸೇರಿಸಿಲ್ಲ', 'Nothing here yet'), '')}
       <p class="quiet">${c.t('ನಿಮ್ಮ ಸಂಶೋಧನೆಯಲ್ಲಿ ವಚನವನ್ನು ಉಲ್ಲೇಖಿಸಲು, ಅದರ ಪುಟದ "ಉಲ್ಲೇಖ" ಗುಂಡಿ ಬಳಸಿ.', 'To cite a vachana in your own work, use the Cite button on its page.')}</p>` }));
+  });
+  // The list is short enough to search in memory, in either script.
+  if (site.literature.theses) app.get('/theses', async (req, reply) => {
+    const { c } = req;
+    const q = squish(req.query.q).slice(0, 100);
+    const topic = squish(req.query.topic).slice(0, 100);
+    const degree = ['PhD', 'MPhil'].includes(req.query.degree) ? req.query.degree : '';
+    const all = (await db.all('SELECT * FROM theses')).map((t) => ({ ...t, topics: String(t.topics ?? '').split(',').map((x) => x.trim()).filter(Boolean) }));
+    const counts = new Map();
+    for (const t of all) for (const x of t.topics) counts.set(x, (counts.get(x) ?? 0) + 1);
+    const known = counts.has(topic) ? topic : '';
+    const rows = all.filter((t) => (!known || t.topics.includes(known)) && (!degree || t.degree === degree) && (!q || fold(`${t.title} ${t.title_en ?? ''} ${t.author ?? ''} ${t.topics.join(' ')} ${t.published_year ?? ''}`).includes(fold(q))))
+      .sort((a, b) => (Number(b.published_year) || 0) - (Number(a.published_year) || 0) || a.id - b.id);
+    const degrees = { PhD: c.t('ಪಿಎಚ್.ಡಿ', 'PhD'), MPhil: c.t('ಎಂ.ಫಿಲ್', 'MPhil') };
+    const item = (t) => {
+      const scan = archiveName(t);
+      const title = html`<span lang="${/[\u0c80-\u0cff]/.test(t.title) ? 'kn' : 'en'}">${t.title}</span>`;
+      const inLatin = c.en && (t.title_en || latin(t.title));
+      const href = scan && site.literature.bookSearch ? c.href(`/books/read/${scan}`) : t.read_url;
+      return html`<li><h3>${href ? html`<a href="${href}">${title}</a>` : title}</h3>${inLatin && inLatin !== t.title ? html`<p class="quiet">${inLatin}</p>` : ''}<p>${[t.author, degrees[t.degree], t.university, t.published_year && c.n(t.published_year).replace(/,/g, '')].filter(Boolean).join(', ')}</p>
+        ${t.topics.length || t.uses ? html`<p class="quiet">${t.topics.join(', ')}${t.topics.length && t.uses ? ' · ' : ''}${t.uses ? c.t(`"ವಚನ" ಸುಮಾರು ${c.n(t.uses)} ಬಾರಿ`, `ವಚನ about ${c.n(t.uses)} times`) : ''}</p>` : ''}</li>`;
+    };
+    const part = (title, list) => (list.length ? html`<section><h2>${title} <span class="quiet">${c.n(list.length)}</span></h2><ul class="works">${list.map(item)}</ul></section>` : '');
+    const title = c.t('ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses');
+    const field = (name, label, options, value) => select(name, label, [['', c.t('ಎಲ್ಲ', 'All')], ...options], value, true);
+    return reply.page(layout(c, { title: known ? `${title}: ${known}` : title, description: c.t('ವಚನ ಸಾಹಿತ್ಯ ಮತ್ತು ವಚನಕಾರರ ಬಗ್ಗೆ ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ಸಿದ್ಧವಾದ ಪ್ರಬಂಧಗಳು, ಉಚಿತವಾಗಿ ಓದಲು.', 'University theses on the vachanas and their authors, free to read.'), active: '/theses', noindex: Boolean(q || degree || known), body: html`<h1>${title}</h1>
+      <p class="lead">${c.t('ಕನ್ನಡ ವಿಶ್ವವಿದ್ಯಾಲಯ, ಹಂಪಿಯ ಪಿಎಚ್.ಡಿ ಮತ್ತು ಎಂ.ಫಿಲ್ ಪ್ರಬಂಧಗಳಲ್ಲಿ ವಚನ ಸಾಹಿತ್ಯಕ್ಕೆ ಸಂಬಂಧಿಸಿದವು. ಸರ್ವಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ ಇವನ್ನು ಡಿಜಿಟಲೀಕರಿಸಿದೆ.', 'PhD and MPhil theses of Kannada University, Hampi that concern vachana literature, digitised by Servants of Knowledge.')}</p>
+      <form class="searchform">${searchField(c, { name: 'q', value: q, label: c.t('ಶೀರ್ಷಿಕೆ, ಸಂಶೋಧಕ ಅಥವಾ ವಿಷಯ', 'Title, researcher or subject'), suggest: false })}
+      <div class="filters">${field('topic', c.t('ವಿಷಯ', 'Subject'), [...counts].sort((a, b) => b[1] - a[1]).map(([x, n]) => [x, `${x} (${c.n(n)})`]), known)}${field('degree', c.t('ಪದವಿ', 'Degree'), Object.entries(degrees), degree)}</div></form>
+      ${rows.length ? '' : empty(c.t('ಪ್ರಬಂಧ ಸಿಗಲಿಲ್ಲ', 'No theses found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
+      ${part(c.t('ವಚನ ಸಾಹಿತ್ಯ ಮತ್ತು ಶರಣರ ಬಗ್ಗೆ', 'About vachana literature and the sharanas'), rows.filter((t) => t.about))}
+      ${part(c.t('ಸಂಬಂಧಿಸಿದ ಇತರ ಪ್ರಬಂಧಗಳು', 'Other related theses'), rows.filter((t) => !t.about))}` }));
   });
   app.get('/reviews', async (req, reply) => {
     const { c } = req;

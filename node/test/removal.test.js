@@ -40,7 +40,7 @@ test('an administrator records the decision, and deleting leaves no personal det
   assert.equal(await db.value("SELECT COUNT(*) FROM activities WHERE parameters LIKE '%suma@%'"), 0);
 });
 test('the terms say whose the texts are, and exist only where a site has them', async () => {
-  assert.match((await ask('/en/terms')).body, /Nobody owns the rights/);
+  assert.match((await ask('/en/terms')).body, /Nobody owns the rights[^]*by-sa\/3\.0\/">CC BY-SA 3\.0<\/a>/);
   assert.equal((await ask('/terms')).statusCode, 200);
   const dasa = await start({ site: 'dasa' });
   try { assert.equal((await dasa.ask('/terms')).statusCode, 404); assert.doesNotMatch((await dasa.ask('/help')).body, /href="\/terms"/); } finally { await dasa.stop(); }
