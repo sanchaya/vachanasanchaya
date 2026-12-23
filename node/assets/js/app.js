@@ -341,7 +341,7 @@ async function partOf(link) {
   return null;
 }
 // Arrows on what scrolls sideways, on each side that has more to see. Swiping and the arrow keys work as before.
-const SIDEWAYS = '.segmented, .letters, .scroll, .side, .shelf, .split > :has(> table)';
+const SIDEWAYS = '.segmented, .letters, .scroll, .side, .shelf, .peek, .split > :has(> table)';
 /** How far an arrow goes: on a shelf to the first book that is not whole yet, elsewhere most of the width. */
 const stride = (box) => { const [a] = box.children; const col = box.matches('.shelf') && a.offsetWidth + parseFloat(getComputedStyle(box).columnGap); return col ? Math.max(1, Math.floor((box.clientWidth + 1) / col)) * col : box.clientWidth * 0.75; };
 function slideArrows(root = document) {
@@ -528,10 +528,11 @@ async function readBeside(link) {
 }
 if (beside && wideEnough.matches && $('.lines a')) readBeside($('.lines a'));
 document.addEventListener('click', async (e) => {
-  const link = e.target.closest('.verse-link, .kwic th a, .lines a, [data-cite]');
+  const link = e.target.closest('.verse-link, .kwic th a, .lines a, [data-cite], [data-look]');
   if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !getSelection().isCollapsed) return;
   e.preventDefault();
   if (link.matches('[data-cite]')) { const cites = await openOver(link, t('ಉಲ್ಲೇಖ', 'Citation'), 'cites'); if (cites) copyButtons(cites); return; }
+  if (link.matches('[data-look]')) { const look = await openOver(link, t('ಪ್ರಬಂಧ', 'Thesis'), 'looking'); if (look) slideArrows(look); return; }
   if (beside && wideEnough.matches && link.matches('.lines a')) { readBeside(link); return; }
   const sheet = await openOver(link, t('ವಚನ', 'Vachana'), '');
   if (!sheet) return;
@@ -714,7 +715,7 @@ if (reader) {
 const bookIcon = el('template');
 bookIcon.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-13C17 4.5 14 5 12 6.5Zm0 0v13"/></svg>';
 const uncovered = (img) => img.replaceWith(el('span', { class: 'nocover' }, bookIcon.content.cloneNode(true)));
-document.addEventListener('error', (e) => { if (e.target.matches?.('.books img')) uncovered(e.target); }, true);
+document.addEventListener('error', (e) => { if (e.target.matches?.('.books img')) uncovered(e.target); else if (e.target.matches?.('.peek img')) e.target.parentNode.remove(); }, true);
 for (const img of $$('.books img')) if (img.complete && img.currentSrc && !img.naturalWidth) uncovered(img);
 
 // The searched word starts in the middle, however narrow the screen is.

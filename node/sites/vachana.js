@@ -113,7 +113,9 @@ export default {
     },
     'ವಿದ್ಯಾಶಂಕರ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೧೯೯೩': {
       hidden: ['ಬೆಡಗಿನ ಅರ್ಥ', 'Hidden meaning in bedagu vachanas'],
-      read: 'shn.vachanaparibhash0000drsv', // used with permission
+      read: 'shn.vachanaparibhash0000drsv',
+      // Volume 15 of the set that the Department of Kannada and Culture released in 2014: https://commons.wikimedia.org/wiki/File:Kannada_and_culture_department_Govt_of_Karnataka_Declaration.pdf
+      licence: ['CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/'],
       page: (n) => `https://archive.org/details/shn.vachanaparibhash0000drsv/page/n${n + 23}`,
     },
   },
