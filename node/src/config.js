@@ -29,6 +29,8 @@ export const config = {
   // The code from Google Search Console, when ownership is proved by a tag on the page.
   googleVerification: env.GOOGLE_SITE_VERIFICATION ?? '',
   analyticsId: env.ANALYTICS_ID ?? '',
+  // A spreadsheet file (CSV) for readers' feedback, outside the database. Without it there is no feedback page.
+  feedbackFile: env.FEEDBACK_FILE ?? '',
   // The Amazon.in Associates tag of this site, added to its links to that store.
   amazonTag: env.AMAZON_TAG ?? '',
 };

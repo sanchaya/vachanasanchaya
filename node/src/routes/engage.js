@@ -32,7 +32,7 @@ export default async function engageRoutes(app, site) {
       ['/cited-by', 'ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site', 'ಪ್ರಬಂಧಗಳು, ಪುಸ್ತಕಗಳು ಮತ್ತು ದತ್ತಾಂಶಗಳು', 'Papers, books and datasets', 'quote'],
       ['/contributors', 'ನೆರವಾದವರು', 'Contributors', 'ತಿದ್ದುಪಡಿ ಮತ್ತು ಪಟ್ಟಿಗಳನ್ನು ನೀಡಿದವರು', 'People who gave corrections and lists', 'people'],
       await accepted('voices') && ['/reviews', 'ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners', 'ವಿದ್ವಾಂಸರ ಮಾತು, ಜೊತೆಗಿರುವ ಸಂಸ್ಥೆಗಳು', 'What scholars say, and institutions that work with us', 'heart'],
-      app.hasRoute({ method: 'GET', url: '/feedback' }) && ['/feedback', 'ಅನಿಸಿಕೆ ತಿಳಿಸಿ', 'Tell us what you think', 'ಏನು ಚೆನ್ನಾಗಿದೆ, ಏನು ಅಡ್ಡಿಯಾಯಿತು', 'What works and what got in your way', 'note'],
+      app.hasRoute({ method: 'GET', url: '/feedback' }) && ['/feedback', 'ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ', 'Give feedback', 'ಏನು ಚೆನ್ನಾಗಿದೆ, ಏನು ಅಡ್ಡಿಯಾಯಿತು', 'What works and what got in your way', 'note'],
     ].filter(Boolean);
     return reply.page(layout(c, { title: c.t('ಭಾಗವಹಿಸಿ', 'Take part'), description: c.t('ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ, ತರಗತಿಗೆ ಓದುವ ಪಟ್ಟಿ ಮಾಡಿ, ವಾರದ ಪದ ಹಂಚಿಕೊಳ್ಳಿ.', 'Suggest corrections, make reading lists for a class, share the word of the week.'), active: '/take-part', body: html`<h1>${c.t('ಭಾಗವಹಿಸಿ', 'Take part')}</h1>
       <p class="lead">${c.t('ಈ ಸಂಗ್ರಹ ಓದುಗರು, ಶಿಕ್ಷಕರು ಮತ್ತು ಸಂಶೋಧಕರ ನೆರವಿನಿಂದ ಉತ್ತಮವಾಗುತ್ತದೆ.', 'Readers, teachers and researchers make this collection better.')}</p>

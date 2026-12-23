@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { cover, stores } from '../src/books.js';
 import { vachanaPath, vachanakaaraPath } from '../src/text.js';
@@ -433,4 +436,36 @@ test('the site can be installed, and what it needs without a connection exists',
   // sw.js keeps only pages that say "public".
   assert.match((await ask(await path(1))).headers['cache-control'], /public/);
   assert.doesNotMatch((await ask(await path(1), { as: 'scholar' })).headers['cache-control'], /public/);
+});
+
+test('feedback goes to a file, also on a preview, and no page shows it', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'feedback-'));
+  const file = join(dir, 'feedback.csv');
+  const other = await start({ preview: true, feedbackFile: file });
+  try {
+    assert.match((await other.ask('/en/about_us')).body, /href="\/en\/feedback"/);
+    assert.equal((await other.ask('/feedback', { form: { name: 'x' } })).statusCode, 400);
+    assert.equal((await other.ask('/feedback', { form: { tried: 'spam', gotcha: 'x' } })).statusCode, 303);
+    assert.equal((await other.ask('/feedback', { form: { tried: 'x' }, headers: { 'sec-fetch-site': 'cross-site' } })).statusCode, 403);
+    assert.throws(() => readFileSync(file), /ENOENT/);
+    assert.equal((await other.ask('/en/feedback', { form: { tried: '=1+1', worked: 'ಹುಡುಕಾಟ, "ಚೆನ್ನ"\nಎರಡು', name: 'ರೀಡರ್', quote: '1' } })).statusCode, 303);
+    assert.equal((await other.ask('/feedback', { form: { wanted: 'ಇನ್ನಷ್ಟು' } })).statusCode, 303);
+    const saved = readFileSync(file, 'utf8');
+    assert.equal(saved.match(/date \(UTC\)/g).length, 1);
+    assert.equal(saved.match(/\ufeff/g).length, 1);
+    assert.match(saved, /,'=1\+1,"ಹುಡುಕಾಟ, ""ಚೆನ್ನ""\nಎರಡು",,,ರೀಡರ್,,,yes\r\n/);
+    assert.match(saved, /,,,,ಇನ್ನಷ್ಟು,,,,no\r\n$/);
+    assert.doesNotMatch((await other.ask('/feedback')).body, /ರೀಡರ್/);
+  } finally { await other.stop(); rmSync(dir, { recursive: true }); }
+  assert.equal((await ask('/feedback')).statusCode, 404);
+});
+test('hidden meanings are labelled and come after the ordinary ones', async () => {
+  const fresh = await start();
+  try {
+    for (const [meaning, source] of [['ಮಾಯೆ', 'ವಿದ್ಯಾಶಂಕರ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೧೯೯೩'], ['ಹಾಲು ಕೊಡುವ ಪ್ರಾಣಿ', 'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧']]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source, page) VALUES (?, ?, ?, ?)', 'ಎಮ್ಮೆ', meaning, source, 287);
+    const { body } = await fresh.ask('/glossaries?q=ಎಮ್ಮೆ');
+    assert.ok(body.indexOf('ಹಾಲು ಕೊಡುವ') < body.indexOf('ಬೆಡಗಿನ ಅರ್ಥ'));
+    assert.match(body, /ಬೆಡಗಿನ ಅರ್ಥ<\/span> ಮಾಯೆ[^]*page\/n310"/);
+    assert.deepEqual((await fresh.ask('/words/ಎಮ್ಮೆ')).json().meanings.map((m) => m.meaning), ['ಹಾಲು ಕೊಡುವ ಪ್ರಾಣಿ', 'ಮಾಯೆ']);
+  } finally { await fresh.stop(); }
 });

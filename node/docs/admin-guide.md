@@ -27,6 +27,36 @@ Vachanas, vachanakaras, glossary and reference books each have a list with searc
 
 `npm run import-glossary -- FILE DATABASE` loads the entries of a printed glossary into the search of ಪದಕೋಶ and into the meanings shown while reading. Run it again with a newer file and it replaces the entries of the same source. Load only text that may be published, and give the credit under `dictionaries` in the site's settings. References such as (೮:೮೮೯) become links where volume and number belong to one vachana only. Keep the files out of the repository.
 
+Meanings that are not the ordinary ones, such as those of bedagu vachanas, get a label with `hidden` in the same settings and come last.
+
+### Titles of the reference books
+
+`npm run repair-titles` puts right eight titles of the reference books (numbers 8 to 15), whose volume numbers did not match the printed books. `npm run repair-titles -- --undo` puts the earlier titles back. Set `DATABASE` as for the app.
+
+### Feedback from readers
+
+With `FEEDBACK_FILE` set, every page links to a short form in Kannada and English. Each answer becomes a row in that file, which Numbers, Excel or LibreOffice can open. The file is outside the database, so replacing the database or updating the app does not touch it. No page shows its contents. It may hold names and contact details, so share it with care.
+
+### Corrections suggested by readers
+
+Every vachana has a pencil that opens a form with its text. What a reader sends waits under **Suggested corrections** and is shown to nobody else.
+
+- **Administrators and publishers decide**, because accepting a correction publishes it. The page shows the current and the suggested text side by side. Change the text there first if only part of it is right.
+- **Accept and publish** saves the text and keeps the earlier one in the history. If the vachana was edited in the meantime, nothing is saved until you look again.
+- **Names** appear with the vachana and on the Contributors page only if the person ticked the box for it. You can correct or take down a name, but not add one for somebody who did not agree. Email addresses are never public.
+- **Delete** removes the suggestion with the details of its sender. The text stays as it is.
+
+The form refuses robots, forms sent within three seconds, more than three links, and floods of messages.
+
+On a preview, set `INBOX` to the path of a small file of its own. `npm run suggestions -- INBOX` prints what has arrived. `npm run suggestions -- INBOX DATABASE` moves it into the database of the real site, each entry once, where it waits for a reviewer.
+
+### Reading lists, word of the week, research and reviews
+
+- **Reading lists.** A teacher saves vachanas and presses "Share with a class" on the Saved page. That link works at once and holds only the numbers of the vachanas. A list with a title and a note waits under Reading lists until an administrator sets it to "Shown to everyone".
+- **Word of the week** changes every Monday, from `weeklyWords` in the site's settings. To choose another word or add a note, add an entry with any day of that week. The word must occur in the vachanas.
+- **Research that cites us.** Add only works in which you have seen the site named.
+- **Reviews and partners.** The page does not exist until the first entry is set to "Shown to everyone". Each entry needs a line on who gave permission, when and how. Only administrators see that line.
+
 ### Books to read and buy
 
 Books on the admin panel holds the list on the public books page, the oldest first. A book can have an address to read it for free, addresses of stores, or both. Books with a store also appear under "To buy". Until the list has its first book, the page shows the search at the Internet Archive, which stays as a tab afterwards.

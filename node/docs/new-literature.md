@@ -1,6 +1,6 @@
 # Another literature
 
-Each site is one settings file, one database and one running copy of the app. The code is shared, so an improvement for one reaches all. Vachana Sanchaya is the first; `sites/dasa.js` is a worked example for Dasa Sahitya.
+Each site is one settings file, one database and one running copy of the app. The code is shared, so an improvement for one reaches all. Vachana Sanchaya is the first; `sites/dasa.js` is a worked example for Dasa Sahitya. A site without `weeklyWords` has no word of the week, and `citedBy` may be left out.
 
 The example follows the table names in the `sanchaya/dasasanchaya` repository and has been tried with made-up texts only. Before it is used, the wording needs a Kannada reader and the import needs the real database.
 
