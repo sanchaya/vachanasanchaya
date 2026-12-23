@@ -78,6 +78,7 @@ mark { font-weight: 600; background: var(--found); color: var(--on-found); borde
 /* What does not fit in the bar is in the menu. */
 @media (max-width: 1240px) { .bar-more { display: none; } }
 @media (max-width: 1000px) { .bar-nav { display: none; } }
+@media (min-width: 1131px) { .bar .bar-in { gap: 12px; } .bar .bar-nav a { padding: 0 7px; } .bar .bar-end .round { width: 40px; } .bar-end .themes.themes label span { width: 31px; } }
 @media (max-width: 1130px) and (min-width: 1001px), (max-width: 600px) { .bar-end .themes.themes { display: none; } .menu .themes:not([hidden]) { display: flex; width: auto; margin-bottom: 8px; } .menu .themes label { flex: 1; } .themes.themes.themes label span { width: auto; min-height: 40px; } }
 .bar-nav a { display: flex; align-items: center; min-height: var(--tap); padding: 0 10px; white-space: nowrap; border-radius: 10px; color: var(--ink); text-decoration: none; }
 .bar-nav a[aria-current] { color: var(--accent); font-weight: 600; }
