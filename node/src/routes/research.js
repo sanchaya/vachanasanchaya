@@ -185,8 +185,8 @@ export default async function researchRoutes(app, site) {
   app.get('/word_lists', async (req, reply) => {
     const { c } = req;
     const page = pageNumber(req.query);
-    // Shown once at least three searches asked for it, so that a private slip never becomes public.
-    const where = "WHERE name > '' AND exact_search_count + like_search_count >= 3";
+    // Shown once at least three searches asked for it, so that a private slip never becomes public. An email address never shows.
+    const where = "WHERE name > '' AND name NOT LIKE '%@%' AND exact_search_count + like_search_count >= 3";
     if (!searched || searched.until < Date.now()) searched = { until: Date.now() + 36e5, rows: db.all(`SELECT name, exact_search_count + like_search_count AS n FROM word_lists ${where} ORDER BY n DESC, name`) };
     const all = await searched.rows.catch((e) => { searched = null; throw e; });
     const total = all.length;
