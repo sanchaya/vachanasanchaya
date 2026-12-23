@@ -1,6 +1,7 @@
-import { setImmediate } from 'node:timers/promises';
 import { fold, isKannada, latin, romanize, squish, tokens, wordKey } from '../text.js';
 import { html, icon } from '../html.js';
+import { headword } from '../lexicon.js';
+import { MEANINGS_AN_HOUR, crawlLimit } from '../security.js';
 import { layout } from '../views/layout.js';
 import { bars, empty, letters, pageNumber, pager, poetOptions, researchTabs, roman, searchField, segmented, select, shorten, verse, vachanaPath, wordPath, VACHANAS } from '../views/ui.js';
 import { ask, PROVIDERS } from '../ai.js';
@@ -33,32 +34,18 @@ export function lineItem(c, v, { index, length, poet }, query) {
   return html`<li><a href="${c.href(vachanaPath(v))}?${query}"><span class="near">${near(text.slice(0, from), -1)}</span> <span>${text.slice(from, first.start)}<mark>${text.slice(first.start, last.end)}</mark>${text.slice(last.end, to)}</span> <span class="near">${near(text.slice(to), 0)}</span><small>${c.site.corpus.poets.get(poet)?.name}</small></a></li>`;
 }
 
-/** The text in pieces, with some of its words changed. change(word) gives the new word, or null to keep it. */
-function replaceTokens(text, change) {
-  const out = [];
-  let at = 0;
-  for (const t of tokens(text)) {
-    out.push(text.slice(at, t.start), change(t.text) ?? t.text);
-    at = t.end;
-  }
-  return [...out, text.slice(at)];
+/** Meanings from the glossary, then from the dictionary. An inflected word is looked up by its headword. */
+export async function meanings(site, word) {
+  const { glossary, dictionary } = await site.lexicon();
+  const ownHead = headword(word, (k) => glossary.has(k)) ?? '';
+  const head = headword(word, (k) => dictionary.has(k)) ?? '';
+  // The small glossary often holds only a shorter, unrelated beginning of the word: ಮಾಡ, a house, for ಮಾಡಿದಡೆ.
+  const own = (ownHead.length >= head.length && glossary.get(ownHead) || []).map((g) => ({ word: g.word, meaning: g.meanings, source: null }));
+  const heads = dictionary.get(head) ?? [];
+  return [...own, ...(heads.length ? await site.db.all(`SELECT word, meaning, source FROM dictionary WHERE word IN (${heads.map(() => '?')}) ORDER BY id`, ...heads) : [])];
 }
 
-/** Meanings from the glossary, then from the dictionary, trying shorter forms of an inflected word. */
-export async function meanings(site, word) {
-  const key = wordKey(word);
-  const own = (await site.glossary()).filter((g) => g.key === key).map((g) => ({ word: g.word, meaning: g.meanings, source: null }));
-  const forms = [key];
-  const parts = key.match(/[\p{L}\p{N}][\p{M}]*/gu) ?? [];
-  // Kannada adds endings to words, so drop up to four letters from the end and close with the usual vowels.
-  for (let n = 1; n <= 4 && parts.length - n >= 1; n++) {
-    const stem = parts.slice(0, -n).join('') + parts.at(-n).replace(/\p{M}+$/u, '');
-    forms.push(...['', 'ು', '್', 'ೆ', 'ಿ'].map((e) => stem + e), parts.slice(0, -n).join(''));
-  }
-  const rows = await site.db.all(`SELECT word, meaning, source FROM dictionary WHERE word IN (${forms.map(() => '?')})`, ...forms);
-  const best = forms.find((f) => [...f].length > 1 && rows.some((r) => r.word === f));
-  return [...own, ...rows.filter((r) => r.word === best)];
-}
+const WORDS_SHOWN = 500;
 
 export default async function researchRoutes(app, site) {
   const { db } = site;
@@ -72,7 +59,9 @@ export default async function researchRoutes(app, site) {
     const letter = String(query.start_letter ?? '').slice(0, 2);
     const poet = poetId(query.vachanakaara);
     const sort = ['word', 'ending'].includes(query.sort) ? query.sort : 'count';
-    const page = pageNumber(query);
+    // Enough to study, too little to copy the word list. Members see all of it.
+    const deep = c.user ? Infinity : WORDS_SHOWN;
+    const page = Math.min(pageNumber(query), deep / 100);
     const list = corpus.frequencies({ q: q || letter, mode: q ? mode : 'starts', poet, sort, offset: (page - 1) * 100, limit: 100 });
     const max = Math.max(...list.rows.map((r) => r.count), 1);
     return reply.page(layout(c, { title: c.t('ಪದಗಳು', 'Words'), description: c.t('ವಚನಗಳಲ್ಲಿ ಬಳಕೆಯಾದ ಎಲ್ಲ ಪದಗಳು ಮತ್ತು ಅವುಗಳ ಬಳಕೆಯ ಸಂಖ್ಯೆ.', 'Every word used in the vachanas and how often it occurs.'), active: '/researches', wide: true, noindex: Boolean(q || poet), canonical: `/researches${letter || page > 1 ? `?${new URLSearchParams({ ...(letter && { start_letter: letter }), ...(page > 1 && { page }) })}` : ''}`, body: html`<h1>${c.t('ಪದಗಳು', 'Words')}</h1>${researchTabs(c, '/researches')}
@@ -80,11 +69,11 @@ export default async function researchRoutes(app, site) {
       <div class="filters">${select('mode', c.t('ಹೊಂದಿಕೆ', 'Match'), [['starts', c.t('ಪದದ ಆರಂಭ', 'Beginning')], ['ends', c.t('ಪದದ ಕೊನೆ', 'Ending')], ['contains', c.t('ಯಾವುದೇ ಭಾಗ', 'Any part')]], mode)}${select('vachanakaara', c.t('ವಚನಕಾರ', 'Vachanakara'), poetOptions(c, c.t('ಎಲ್ಲರೂ', 'Everyone')), poet)}${select('sort', c.t('ಜೋಡಣೆ', 'Sort'), [['count', c.t('ಬಳಕೆಯ ಸಂಖ್ಯೆ', 'Most used')], ['word', c.t('ಅಕ್ಷರ ಕ್ರಮ', 'Alphabetical')], ['ending', c.t('ಕೊನೆಯ ಅಕ್ಷರದಿಂದ', 'By word ending')]], sort)}</div></form>
       ${letters(c, letter, (l) => c.with({ start_letter: l, q: null, page: null }), poet ? null : corpus.wordLetters())}
       <div class="results-head"><p class="count">${c.t(`${c.n(list.total)} ಪದರೂಪಗಳು, ಒಟ್ಟು ${c.n(list.occurrences)} ಬಳಕೆಗಳು`, `${c.n(list.total)} word forms, used ${c.n(list.occurrences)} times`)}</p></div>
-      ${list.rows.length ? html`<div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದ', 'Word')}</th><th scope="col">${c.t('ಉಚ್ಚಾರ', 'In Latin letters')}</th><th scope="col">${c.t('ಬಳಕೆ', 'Uses')}</th><th scope="col">${c.t('ವಚನಗಳು', 'Vachanas')}</th><th scope="col">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</th><th scope="col">${c.t('೧೦,೦೦೦ ಪದಗಳಿಗೆ', 'Per 10,000 words')}</th></tr></thead><tbody>${list.rows.map((r) => html`<tr><th scope="row" lang="kn"><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(r.word)}&search_type=exact_search${poet ? `&vachanakaara=${poet}` : ''}`)}" rel="nofollow">${r.word}</a></th><td><a href="${c.href(wordPath(r.word))}" title="${c.t('ಅರ್ಥ ಮತ್ತು ಪೂರ್ಣ ವಿವರ', 'Meaning and full profile')}">${roman(r.word)}</a></td><td class="num"><span class="track"><i style="width:${((r.count / max) * 100).toFixed(0)}%"></i></span>${c.n(r.count)}</td><td class="num">${c.n(r.docs)}</td><td class="num">${c.n(r.poets)}</td><td class="num">${c.d(r.rate)}</td></tr>`)}</tbody></table></div>${pager(c, page, list.total, 100)}` : empty(c.t('ಪದ ಸಿಗಲಿಲ್ಲ', 'No words match'), c.t('ಚಿಕ್ಕ ಭಾಗ ಅಥವಾ ಬೇರೆ ಹೊಂದಿಕೆ ಬಳಸಿ.', 'Try a shorter part or another kind of match.'))}` }));
+      ${list.rows.length ? html`<div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದ', 'Word')}</th><th scope="col">${c.t('ಉಚ್ಚಾರ', 'In Latin letters')}</th><th scope="col">${c.t('ಬಳಕೆ', 'Uses')}</th><th scope="col">${c.t('ವಚನಗಳು', 'Vachanas')}</th><th scope="col">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</th><th scope="col">${c.t('೧೦,೦೦೦ ಪದಗಳಿಗೆ', 'Per 10,000 words')}</th></tr></thead><tbody>${list.rows.map((r) => html`<tr><th scope="row" lang="kn"><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(r.word)}&search_type=exact_search${poet ? `&vachanakaara=${poet}` : ''}`)}" rel="nofollow">${r.word}</a></th><td><a href="${c.href(wordPath(r.word))}" title="${c.t('ಅರ್ಥ ಮತ್ತು ಪೂರ್ಣ ವಿವರ', 'Meaning and full profile')}">${roman(r.word)}</a></td><td class="num"><span class="track"><i style="width:${((r.count / max) * 100).toFixed(0)}%"></i></span>${c.n(r.count)}</td><td class="num">${c.n(r.docs)}</td><td class="num">${c.n(r.poets)}</td><td class="num">${c.d(r.rate)}</td></tr>`)}</tbody></table></div>${pager(c, page, Math.min(list.total, deep), 100)}${list.total > deep ? html`<p class="quiet">${c.t(`ಮೊದಲ ${c.n(WORDS_SHOWN)} ಪದಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ. ಬೇರೆ ಪದಗಳಿಗೆ ಅಕ್ಷರ ಆರಿಸಿ ಅಥವಾ ಪದದ ಭಾಗ ಬರೆಯಿರಿ.`, `Only the first ${WORDS_SHOWN} words are shown. For others, choose a letter or type part of a word.`)}</p>` : ''}` : empty(c.t('ಪದ ಸಿಗಲಿಲ್ಲ', 'No words match'), c.t('ಚಿಕ್ಕ ಭಾಗ ಅಥವಾ ಬೇರೆ ಹೊಂದಿಕೆ ಬಳಸಿ.', 'Try a shorter part or another kind of match.'))}` }));
   });
 
   // The old site also linked words by number; those numbers belonged to a table that is gone.
-  app.get('/researches/:word', async (req, reply) => {
+  app.get('/researches/:word', { preHandler: app.limit('wordpage', (req) => (crawlLimit(req.headers['user-agent']) > 1500 ? 36000 : MEANINGS_AN_HOUR), 3600) }, async (req, reply) => {
     const { c } = req;
     const { corpus } = site;
     const word = wordKey(req.params.word);
@@ -111,57 +100,23 @@ export default async function researchRoutes(app, site) {
   });
 
   /** For the word sheet in the reader. */
-  app.get('/words/:word', { preHandler: app.limit('suggest', 240, 60) }, async (req, reply) => {
+  /** The words of a vachana, and whether a meaning is known. */
+  app.get('/vachanas/:id/words', { preHandler: app.limit('suggest', 240, 60) }, async (req, reply) => {
+    const v = await db.get('SELECT vachana FROM vachanas WHERE id = ?', parseInt(req.params.id, 10) || 0);
+    if (!v) return reply.callNotFound();
+    const { glossary, dictionary } = await site.lexicon();
+    const has = (k) => glossary.has(k) || dictionary.has(k);
+    const words = new Map([...tokens(verse(v.vachana))].filter((x) => isKannada(x.text)).map((x) => [wordKey(x.text), x.text]));
+    return reply.send([...words].map(([key, word]) => ({ word, known: headword(key, has) !== null })));
+  });
+
+  app.get('/words/:word', { preHandler: app.limit('meanings', MEANINGS_AN_HOUR, 3600) }, async (req, reply) => {
     const p = site.corpus.profile(req.params.word);
     const word = p?.word ?? wordKey(req.params.word);
     return reply.send({ word, roman: romanize(word), count: p?.count ?? 0, docs: p?.docs ?? 0, meanings: (await meanings(site, word)).map((m) => ({ ...m, meaning: shorten(m.meaning, 400) })), url: req.c.href(wordPath(word)) });
   });
 
   // ---- Comparing words
-
-  // ---- Spell checker
-
-  const SPELL_LENGTH = 10000;
-  const SPELL_WORDS = 100;
-  /** Marks words that neither the texts nor the dictionary know. The text is never stored. */
-  async function spell(req, reply) {
-    const { c } = req;
-    const { corpus } = site;
-    const b = req.body ?? {};
-    let text = String(b.text ?? '').replace(/\r\n?/g, '\n').slice(0, SPELL_LENGTH);
-    const [from, to] = String(b.change ?? '').split(' ');
-    if (to) text = replaceTokens(text, (word) => (wordKey(word) === from ? to : null)).join('');
-    const unknown = new Map(); // word -> is it unknown
-    let count = 0;
-    const marked = replaceTokens(text, (word) => {
-      if (!/^[\u0c85-\u0cde]/.test(word)) return null;
-      count++;
-      const key = wordKey(word);
-      if (!unknown.has(key)) unknown.set(key, !corpus.spelt(key));
-      return unknown.get(key) ? html`<mark>${word}</mark>` : null;
-    });
-    const words = [...unknown.keys()].filter((w) => unknown.get(w));
-    const near = [];
-    for (const w of words.slice(0, SPELL_WORDS)) {
-      near.push([w, corpus.suggest(w, 5, true)]);
-      await setImmediate(); // a long text must not hold up other visitors
-    }
-    reply.header('cache-control', 'no-store');
-    return reply.page(layout(c, { title: c.t('ಕನ್ನಡ ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ', 'Kannada spell checker'), description: c.t('ಕನ್ನಡ ಪಠ್ಯದ ಕಾಗುಣಿತವನ್ನು ಸಾಹಿತ್ಯದ ಪದಗಳು, ಪದಕೋಶ ಮತ್ತು ನಿಘಂಟಿನೊಂದಿಗೆ ಹೋಲಿಸಿ ನೋಡಿ.', 'Check the spelling of Kannada text against the words of the literature, the glossary and the dictionary.'), active: '/spell', noindex: req.method === 'POST', body: html`
-      <header class="page-head"><h1>${c.t('ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ', 'Spell checker')}</h1><p>${c.t('ಇಲ್ಲಿನ ಸಾಹಿತ್ಯ, ಪದಕೋಶ ಮತ್ತು ನಿಘಂಟಿನಲ್ಲಿ ಇಲ್ಲದ ಪದಗಳನ್ನು ಗುರುತಿಸುತ್ತದೆ. ನಿಮ್ಮ ಪಠ್ಯವನ್ನು ಉಳಿಸುವುದಿಲ್ಲ.', 'Marks words that are not in this literature, the glossary or the dictionary. Your text is not stored.')}</p></header>
-      <form id="spell" class="stack" method="post" action="${c.href('/spell')}#result">
-        <label class="field"><span>${c.t('ಕನ್ನಡ ಪಠ್ಯ', 'Kannada text')}</span><textarea name="text" lang="kn" rows="8" maxlength="${SPELL_LENGTH}" required spellcheck="false" data-ime>${text}</textarea></label>
-        <button class="button">${c.t('ಪರೀಕ್ಷಿಸು', 'Check')}</button></form>
-      ${req.method === 'POST' ? html`<section id="result"><h2>${!count ? c.t('ಕನ್ನಡ ಪದಗಳು ಕಾಣಲಿಲ್ಲ', 'No Kannada words found') : words.length ? c.t(`${c.n(count)} ಪದಗಳಲ್ಲಿ ಪರಿಚಯವಿಲ್ಲದ ${c.n(words.length)} ಪದಗಳು`, `${c.n(words.length)} unfamiliar ${words.length === 1 ? 'word' : 'words'} among ${c.n(count)}`) : c.t(`ಎಲ್ಲ ${c.n(count)} ಪದಗಳು ಪರಿಚಿತ`, `All ${c.n(count)} words are familiar`)}</h2>
-        ${words.length ? html`<p class="quiet">${c.t('ಗುರುತಿಸಿದ ಪದ ತಪ್ಪೇ ಆಗಿರಬೇಕೆಂದಿಲ್ಲ. ಹೊಸ ಪದಗಳು ಮತ್ತು ಹೆಸರುಗಳು ಇಲ್ಲಿ ಇಲ್ಲದಿರಬಹುದು. ಬದಲಿಸಲು ಸಲಹೆಯನ್ನು ಒತ್ತಿ.', 'A marked word is not always wrong: modern words and names may be missing here. Press a suggestion to use it.')}</p>
-        <p class="checked" lang="kn">${marked}</p>
-        <dl class="spellings">${near.map(([w, close]) => html`<div><dt lang="kn">${w}</dt><dd>${close.length ? close.map((x) => html`<button class="chip" form="spell" name="change" value="${w} ${x}" lang="kn" aria-label="${c.t(`${w} ಬದಲು ${x}`, `Replace ${w} with ${x}`)}">${x}</button> `) : html`<span class="quiet">${c.t('ಸಲಹೆಗಳಿಲ್ಲ', 'No suggestions')}</span>`}</dd></div>`)}</dl>
-        ${words.length > SPELL_WORDS ? html`<p class="quiet">${c.t(`ಮೊದಲ ${c.n(SPELL_WORDS)} ಪದಗಳಿಗೆ ಮಾತ್ರ ಸಲಹೆಗಳಿವೆ.`, `Suggestions are shown for the first ${SPELL_WORDS} words.`)}</p>` : ''}` : ''}</section>` : ''}` }));
-  }
-  if (site.literature.spellChecker) {
-    app.get('/spell', spell);
-    app.post('/spell', { preHandler: app.limit('spell', 30, 60) }, spell);
-  }
 
   app.get('/ngram', async (req, reply) => {
     const { c, query } = req;

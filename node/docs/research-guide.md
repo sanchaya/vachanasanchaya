@@ -34,7 +34,13 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 | Compare | Which words set two vachanakaras apart? |
 | Word page | All of the above for one word, with its meaning. |
 
-Each vachana can be downloaded as TEI XML and JSON, and cited in MLA, APA, Chicago and BibTeX.
+Each vachana can be cited in MLA, APA, Chicago and BibTeX.
+
+## Meanings while reading
+
+Press a word of an open vachana, or the Meanings button, which lists all its words; words without a known meaning are faint. The site's own glossary comes first, unless it only has a shorter beginning of the word, then Kittel's dictionary of 1894. An inflected word is looked up by its headword, with the same rules as on classicalkannada.org: ಭಕ್ತನ finds ಭಕ್ತ. The headword that was found is always shown, because the rules can hit a different word that begins the same way. A link leads on to Pada Sanchaya.
+
+The glossary answers searches and does not list its words: 20 results at most. The table of words shows the first 500 of any choice; members who sign in see all of it. This keeps programs from copying the word lists.
 
 ## How things are counted
 
@@ -47,19 +53,10 @@ Each vachana can be downloaded as TEI XML and JSON, and cited in MLA, APA, Chica
 - **Centuries** are read from the period recorded for the vachanakara. Those without a usable period are left out of this view only.
 - **Similar vachanas** share uncommon words (tf-idf with cosine similarity).
 
-## Spell checker
-
-Paste Kannada text at `/spell`. A word is familiar when it occurs in the texts, the glossary or the dictionary, or when it is a dictionary word, or a word the texts use at least three times, with an ending that is common in the texts. Every other word is marked, with up to five close words; press one to put it in place everywhere.
-
-- A marked word is not always wrong. The dictionary is Kittel's of 1894, so modern words and names are often missing.
-- A word that was misspelt in the texts themselves counts as familiar.
-- The text is read in memory and never stored. One check takes 10,000 letters and gives suggestions for the first 100 words.
-
 ## Notes
 
 Select a passage on a vachana and write. A private note is seen only by its author. A public note appears after an administrator approves it. Notes stay with their passage when the text is corrected, if the passage can still be found. Public notes are available in the W3C Web Annotation format at `/vachanas/<address>/annotations.jsonld`.
 
 ## For programs
 
-- `/api/search?q=kayaka&offset=0&limit=20`: search as JSON
-- `.json` or `.xml` after the address of a vachana
+- `/api/search?q=kayaka&offset=0&limit=20`: search as JSON, 20 at a time and the first 220 at most

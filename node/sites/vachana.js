@@ -47,11 +47,9 @@ export default {
       <p>${c.t('ವಚನ ಸಂಚಯ (Vachana Sanchaya) ಈ ವಚನಗಳನ್ನು ಒಂದೆಡೆ ಉಚಿತವಾಗಿ ಓದಲು, ಹುಡುಕಲು ಮತ್ತು ಸಂಶೋಧಿಸಲು ಇರುವ ಮುಕ್ತ ತಾಣ.', 'Vachana Sanchaya (ವಚನ ಸಂಚಯ) is a free and open site to read, search and research these vachanas in one place.')} <a href="${c.href('/about_us')}">${c.t('ಯೋಜನೆಯ ಬಗ್ಗೆ', 'About the project')}</a></p>`,
   },
   examples: ['ಕಾಯಕ', 'ಭಕ್ತಿ', 'ಲಿಂಗ', 'ಅನುಭಾವ', 'ದಾಸೋಹ'],
-  hint: 'ಕಾಯಕ, ಕೂಡಲಸಂಗಮದೇವ, kayaka',
+  hint: 'ಕಾಯಕ, kayaka',
   /** Books at the Internet Archive. Leave out to hide the page. */
   bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
-  /** The spell checker in the top menu. It learns from the texts, the glossary and the dictionary. */
-  spellChecker: true,
   social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter']],
   /** Public id of the payment button. Leave out to hide the support page. */
   razorpayButton: 'pl_FTB1pZqrFP6jrt',

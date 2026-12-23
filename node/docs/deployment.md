@@ -64,7 +64,7 @@ as_site npm run import-dictionary -- /srv/classical-kannada/texts/lex $DB
 as_site env DATABASE=$DB npm run repair-text -- /srv/vachana-data/repair.csv --apply
 ```
 
-Compare the counts the import prints with the Rails site. `repair.csv` lists every corrected word and those a person should decide. Without the dictionary, word pages have fewer meanings and the spell checker knows fewer words. Afterwards, remove the MySQL user: `DROP USER 'mover'@'127.0.0.1';`.
+Compare the counts the import prints with the Rails site. `repair.csv` lists every corrected word and those a person should decide. Without the dictionary, words have fewer meanings. Afterwards, remove the MySQL user: `DROP USER 'mover'@'127.0.0.1';`.
 
 If nobody can sign in as an administrator, make one with `npm run create-admin` ([README](../README.md)).
 

@@ -1,6 +1,5 @@
 import { Worker } from 'node:worker_threads';
 import { century, fold, isKannada, tokens, wordKey } from './text.js';
-import { isSpelt } from './spelling.js';
 
 export const TEXTS = "SELECT id, vachanakaara_id AS poet, vachana_first_letter AS letter, vachana FROM vachanas WHERE vachana > '' ORDER BY id";
 export const AUTHORS = 'SELECT id, name, time_period, ankitha_naama FROM vachanakaaras ORDER BY id';
@@ -96,9 +95,6 @@ export function openCorpus(index) {
   const { docs, poets, tok, docStart, docOf, freq, at, positions, df, norm, idf } = index;
   const words = index.words ? index.words.split('\n') : [];
   const folded = index.folded ? index.folded.split('\n') : [];
-  const heads = new Set(index.heads ? index.heads.split('\n') : []);
-  const endings = new Set(index.endings ? index.endings.split('\n') : []);
-  let byShape; // words by first letter and length, for suggestions
   const N = tok.length;
   const docIndex = new Map(docs.map((d, i) => [d.id, i]));
   let ranks;
@@ -318,31 +314,12 @@ export function openCorpus(index) {
   }
 
   /** Close spellings for a word that was not found. */
-  function suggest(word, limit = 6, withDictionary = false) {
+  function suggest(word, limit = 6) {
     const f = fold(word);
     const max = f.length >= 8 ? 2 : 1;
     if (f.length < 3) return [];
-    // shortcut: a wrong first letter is only caught when fold() makes it the same, compare all words if readers miss it.
-    if (!byShape) {
-      byShape = new Map();
-      const add = (w, g, n) => { if (!g) return; const k = g[0] + g.length; if (!byShape.has(k)) byShape.set(k, []); byShape.get(k).push({ word: w, folded: g, n }); };
-      folded.forEach((g, i) => add(words[i], g, freq[i]));
-      for (const w of heads) if (wordId(w) < 0) add(w, fold(w), 0);
-    }
-    const key = wordKey(word);
-    const close = [];
-    for (let n = f.length - max; n <= f.length + max; n++) {
-      for (const x of byShape.get(f[0] + n) ?? []) {
-        if (!x.n && !withDictionary) continue;
-        const d = distance(x.folded, f, max);
-        if (d <= max) close.push([x, d, distance(x.word, key, 3)]);
-      }
-    }
-    return close.sort(([x, d, e], [y, g, h]) => d - g || e - h || y.n - x.n).slice(0, limit).map(([x]) => x.word);
+    return pick(folded, (w) => distance(w, f, max) <= max).sort((a, b) => freq[b] - freq[a]).slice(0, limit).map((i) => words[i]);
   }
-
-  /** Is the word in the texts or the dictionary, or a dictionary word with a usual ending? */
-  const spelt = (word) => isSpelt(word, { known: (w) => wordId(w) >= 0, heads, endings });
 
   /** Word completions: beginnings first, by frequency. */
   function complete(q, limit = 10) {
@@ -445,7 +422,7 @@ export function openCorpus(index) {
   return {
     size: { tokens: N, types: words.length, docs: docs.length, poets: poets.size },
     poets, docs, words, wordId, freq, matchWords, search, byVachana, distribution, concordance, collocates, frequencies, profile, family,
-    suggest, spelt, complete, related, phrases, keyness: once(keyness), vocabulary: once(vocabulary),
+    suggest, complete, related, phrases, keyness: once(keyness), vocabulary: once(vocabulary),
     letters: [...new Set(docs.map((d) => d.letter))].filter((l) => l && isKannada(l)).sort(),
     /** Vachanas by first letter, of everyone or of one poet. */
     vachanaLetters: once((poet) => tally(poet ? docs.filter((d) => d.poet === poet) : docs, 'letter')),

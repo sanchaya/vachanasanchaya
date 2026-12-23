@@ -34,7 +34,7 @@ test('a test address asks search engines to stay away, the real one does not', a
   assert.equal((await ask('/')).headers['x-robots-tag'], undefined);
   const other = await start({ noindex: true });
   try {
-    for (const p of ['/', '/', '/vachanas/1.json', '/nope']) assert.equal((await other.ask(p)).headers['x-robots-tag'], 'noindex, nofollow', p);
+    for (const p of ['/', '/', '/vachanas/1', '/nope']) assert.equal((await other.ask(p)).headers['x-robots-tag'], 'noindex, nofollow', p);
   } finally { await other.stop(); }
 });
 test('a preview takes no accounts, messages or donations', async () => {
@@ -54,20 +54,41 @@ test('a preview takes no accounts, messages or donations', async () => {
     })) assert.equal((await other.ask(p, { form })).statusCode, 403, p);
     for (const t of ['user_feedbacks', 'donation_reminders', 'donations']) assert.equal(await other.db.value(`SELECT COUNT(*) FROM ${t}`), 0, t);
     assert.equal(await other.db.value('SELECT COUNT(*) FROM users'), people);
-    assert.equal((await other.ask('/en/spell', { form: { text: 'ಕಾಯಕ' } })).statusCode, 200);
+    assert.equal((await other.ask('/glossaries/search', { form: { q: 'ಕಾಯಕ' } })).statusCode, 303);
   } finally { await other.stop(); }
 });
-test('the spell checker marks unknown words and puts a suggestion in their place', async () => {
-  assert.match((await ask('/en')).body, /href="\/en\/spell"/);
-  const r = await ask('/en/spell', { form: { text: 'ಖಾಯಕ ಸತ್ಯ,\r\nಖಾಯಕ <b> abc' } });
-  assert.equal(r.statusCode, 200);
-  assert.equal(r.headers['cache-control'], 'no-store');
-  assert.match(r.body, /1 unfamiliar word among 3/);
-  assert.match(r.body, /<mark>ಖಾಯಕ<\/mark> ಸತ್ಯ,\n<mark>ಖಾಯಕ<\/mark> &lt;b/);
-  assert.match(r.body, /name="change" value="ಖಾಯಕ ಕಾಯಕ"/);
-  const fixed = await ask('/en/spell', { form: { text: 'ಖಾಯಕ ಸತ್ಯ, ಖಾಯಕ', change: 'ಖಾಯಕ ಕಾಯಕ' } });
-  assert.match(fixed.body, />ಕಾಯಕ ಸತ್ಯ, ಕಾಯಕ<\/textarea>/);
-  assert.match(fixed.body, /All 3 words are familiar/);
+test('no JSON or TEI copies of a vachana', async () => {
+  for (const ext of ['json', 'xml']) {
+    const r = await ask(`/vachanas/1.${ext}`);
+    assert.equal(r.statusCode, 301);
+    assert.equal(decodeURI(r.headers.location), await path(1));
+  }
+  assert.doesNotMatch((await ask(await path(1))).body, /TEI|\.xml"/);
+});
+test('the words of a vachana, with meanings for inflected forms', async () => {
+  const words = (await ask('/vachanas/1/words')).json();
+  assert.deepEqual(words.slice(0, 2), [{ word: 'ಕಾಯಕವೇ', known: true }, { word: 'ಕೈಲಾಸ', known: false }]);
+  assert.equal((await ask('/words/ಕಾಯಕವೇ')).json().meanings[0].word, 'ಕಾಯಕ');
+  const other = await start();
+  try {
+    await other.db.insert('glossaries', { word: 'ಮಾಡ', meanings: 'ಮನೆ' });
+    await other.db.run('INSERT INTO dictionary (word, meaning, source) VALUES (?, ?, ?)', 'ಮಾಡಿ', 'having done', 'x');
+    assert.deepEqual((await other.ask('/words/ಮಾಡಿದಡೆ')).json().meanings.map((m) => m.word), ['ಮಾಡಿ']);
+  } finally { await other.stop(); }
+  assert.match((await ask(`${await path(1)}?part=1`)).body, /data-meanings="1"/);
+});
+test('the glossary answers searches and cannot be listed', async () => {
+  const fresh = await start();
+  try {
+    for (let i = 0; i < 30; i++) await fresh.db.insert('glossaries', { word: `ಪರೀಕ್ಷೆ${i}`, meanings: 'ಗುಟ್ಟು' });
+    const count = async (p) => ((await fresh.ask(p)).body.match(/<dd>/g) ?? []).length;
+    for (const p of ['/glossaries', '/glossaries?page=2', '/glossaries?start_letter=ಪ', '/glossaries?q=ಪ']) assert.equal(await count(p), 0, p);
+    assert.equal(await count('/glossaries?q=ಪರೀಕ್ಷೆ'), 20);
+    assert.equal(await count('/glossaries?q=ಪರೀಕ್ಷೆ&page=2'), 20);
+    assert.equal(await count('/glossaries?q=kayaka'), 1);
+    assert.equal((await fresh.ask('/glossaries/1')).headers.location, '/glossaries');
+    assert.doesNotMatch((await fresh.ask('/sitemap-index.xml')).body, /words/);
+  } finally { await fresh.stop(); }
 });
 test('the concordance shows whole lines, and the aligned view stays', async () => {
   const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&view=kwic');
@@ -280,7 +301,7 @@ test('glossary from a file', async () => {
   await ask('/admin/glossaries/import', { as: 'admin', form: { csv: 'word,meaning\nಭಕ್ತಿ,ನಿಷ್ಠೆ\nಕಾಯಕ,ಬೇರೆ' } });
   assert.deepEqual((await db.all('SELECT word, meanings FROM glossaries ORDER BY id')).map((g) => g.meanings), ['ದುಡಿಮೆ', 'ನಿಷ್ಠೆ']);
   await ask('/admin/glossaries/import', { as: 'admin', form: { csv: 'ಕಾಯಕ,ಬೇರೆ', replace: 1 } });
-  assert.match((await ask('/glossaries')).body, /ಬೇರೆ/);
+  assert.match((await ask('/glossaries?q=ಕಾಯಕ')).body, /ಬೇರೆ/);
 });
 test('a vachanakara with vachanas cannot be deleted; other deletions leave a copy', async () => {
   await ask('/admin/vachanakaaras/1/delete', { as: 'admin', form: { a: 1 } });
@@ -318,4 +339,9 @@ test('only a signed message completes a donation', async () => {
   assert.equal((await hook('00')).statusCode, 400);
   assert.equal((await hook(createHmac('sha256', 'hook').update(body).digest('hex'))).statusCode, 200);
   assert.deepEqual({ ...await db.get('SELECT status, amount FROM donations') , amount: 0 }, { status: 'completed', amount: 0 });
+});
+
+test('the lines of a pasted biography flow together again', async () => {
+  const { unwrap } = await import('../src/routes/public.js');
+  assert.deepEqual(unwrap('ಒಂದು ಸಾಲು,\r\nಮುಂದಿನ ಸಾಲು.\r\nಹೊಸ ಭಾಗ\n\nಇನ್ನೊಂದು\n೧. ಕೃತಿ\n'), ['ಒಂದು ಸಾಲು, ಮುಂದಿನ ಸಾಲು.', 'ಹೊಸ ಭಾಗ', 'ಇನ್ನೊಂದು', '೧. ಕೃತಿ']);
 });

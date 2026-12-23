@@ -5,6 +5,7 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import nodemailer from 'nodemailer';
 import { loadCorpus } from './corpus.js';
+import { headKey } from './lexicon.js';
 import { compress, pageCache, pickEncoding } from './cache.js';
 import { BLOCKED_BOTS, ROLES, crawlLimit, parseCookies, rateLimiter, sealer } from './security.js';
 import { addresses, loadSite, wording } from './sites.js';
@@ -52,8 +53,9 @@ export async function buildApp({ db, config, mailer, literature }) {
   const versions = async () => Object.fromEntries((await db.all("SELECT name, value FROM meta WHERE name IN ('content', 'texts')")).map((r) => [r.name, r.value]));
   let seen = await versions();
   let glossary;
+  let lexicon;
   let timer;
-  const forget = () => { cache.clear(); glossary = null; };
+  const forget = () => { cache.clear(); glossary = null; lexicon = null; };
   const closing = new AbortController();
   let again = false;
   const recount = () => {
@@ -83,6 +85,11 @@ export async function buildApp({ db, config, mailer, literature }) {
       if (texts) recount();
     },
     /** Glossary entries with the keys they are searched by. */
+    /** The glossary and the dictionary by headword, spelt as headword() asks for them. */
+    lexicon: () => (lexicon ??= Promise.all([site.glossary(), db.all('SELECT DISTINCT word FROM dictionary')]).then(([own, rows]) => {
+      const byHead = (list, value) => { const m = new Map(); for (const x of list) { const k = headKey(x.word); if (!m.has(k)) m.set(k, []); m.get(k).push(value(x)); } return m; };
+      return { glossary: byHead(own, (g) => g), dictionary: byHead(rows, (r) => r.word) };
+    }).catch((e) => { lexicon = null; throw e; })),
     glossary: () => (glossary ??= db.all("SELECT id, word, meanings FROM glossaries WHERE word > '' ORDER BY word")
       .then((rows) => rows.map((g) => ({ id: g.id, word: g.word.trim(), meanings: (g.meanings ?? '').trim(), key: wordKey(g.word), fold: fold(g.word) })).sort((x, y) => (x.key < y.key ? -1 : 1)))),
     log: (user, key, type, id, details) => db.insert('activities', { trackable_id: id, trackable_type: type, owner_id: user?.id ?? null, owner_type: 'User', key: `${type.toLowerCase()}.${key}`, parameters: details ? JSON.stringify(details) : null }),
@@ -198,11 +205,11 @@ export async function buildApp({ db, config, mailer, literature }) {
     req.c = context(site, req, { locale, user, flash, cookies });
   });
 
-  // A preview takes nothing in but text to check or look up.
+  // A preview takes nothing in but words to look up.
   if (config.preview) {
     app.addHook('preValidation', async (req, reply) => {
       const path = req.routeOptions.url ?? '';
-      if (req.method === 'POST' ? ['/spell', '/glossaries/search'].includes(path) : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
+      if (req.method === 'POST' ? path === '/glossaries/search' : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
       return reply.code(403).page(errorPage(req.c, 'preview'));
     });
   }
@@ -251,7 +258,7 @@ export async function buildApp({ db, config, mailer, literature }) {
     return reply.code(429).header('retry-after', '60').type('text/plain; charset=utf-8').send('ತುಂಬಾ ವಿನಂತಿಗಳು. ಒಂದು ನಿಮಿಷ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ. Too many requests. Please try again in a minute.');
   }
   app.decorate('limit', (name, max, seconds) => async (req, reply) => {
-    if (!allow(`${name}:${req.ip}`, max, seconds)) return tooMany(req, reply);
+    if (!allow(`${name}:${req.ip}`, typeof max === 'function' ? max(req) : max, seconds)) return tooMany(req, reply);
   });
   /** Only these roles may enter. Without roles, anyone signed in. */
   app.decorate('only', (...roles) => async (req, reply) => {

@@ -135,7 +135,9 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .field .key { position: absolute; right: 0; bottom: 0; }
 .field.typed { position: relative; }
 .field.typed > input { padding-right: 52px; }
+.field.find { position: relative; } .field.find .suggest { min-width: min(20rem, 80vw); } .find .suggest.leftward { left: auto; right: 0; }
 .suggest { position: absolute; z-index: 10; top: calc(100% + 8px); left: 0; right: 0; margin: 0; padding: 6px; list-style: none; border-radius: var(--r); background: var(--raised); box-shadow: 0 12px 40px rgb(0 0 0 / .22), 0 0 0 1px var(--line); font-size: 1.0625rem; }
+.suggest { max-height: min(22rem, 60vh); overflow-y: auto; overscroll-behavior: contain; }
 .suggest li { display: flex; align-items: baseline; gap: 10px; min-height: var(--tap); padding: 7px 12px; border-radius: 9px; cursor: pointer; }
 .suggest li[aria-selected="true"], .suggest li:hover { background: var(--fill); }
 .suggest .num { margin-left: auto; color: var(--quiet); }
@@ -167,7 +169,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .letters a[aria-current] small { color: inherit; }
 .letters a { border: 1px solid var(--line); }
 .letters a[aria-current], .pager a[aria-current] { background: var(--accent); color: var(--on-accent); }
-.pager .more { flex-basis: 100%; max-width: 320px; margin: 0 calc(50% - 160px) 8px; }
+.pager .more:not([hidden]) { flex-basis: 100%; max-width: 320px; margin: 0 calc(50% - 160px) 8px; }
 .pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-top: 28px; }
 .pager a:not(.round) { display: grid; place-items: center; min-width: var(--tap); height: var(--tap); padding: 0 6px; border-radius: 12px; color: var(--ink); text-decoration: none; }
 .count { color: var(--quiet); }
@@ -237,8 +239,12 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 /* Home */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 0 4px; }
 .hero h1 { font-size: clamp(2rem, 1.4rem + 3vw, 3rem); font-family: var(--verse); font-weight: 600; }
-@media (min-width: 1000px) { .front { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; } .front > section { margin-top: 0; padding-top: 0; } }
-.front > section + section { margin-top: 32px; }
+@media (min-width: 1000px) { .front { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 14px 40px; padding-top: 20px; }
+  /* Both halves share their rows, so the vachana of the day starts level with the search field. */
+  .front > section { display: grid; grid-template-rows: subgrid; grid-row: span 4; align-items: start; padding-top: 0; }
+  .front .hero-form { margin: 0; }
+  .front > section + section > h2 { align-self: end; margin: 0; } .front .today { grid-row: 2 / -1; margin: 0; } }
+@media (max-width: 999.98px) { .front > section + section { margin-top: 32px; } }
 .tabbed { margin-top: 8px; }
 .tabbed:has(label:nth-of-type(1) :checked) > section:not(:nth-of-type(1)), .tabbed:has(label:nth-of-type(2) :checked) > section:not(:nth-of-type(2)), .tabbed:has(label:nth-of-type(3) :checked) > section:not(:nth-of-type(3)) { display: none; }
 .tabbed .segmented { margin: 0 0 14px; }
@@ -288,6 +294,14 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .figures div { flex: 1 1 140px; padding: 14px 16px; background: var(--surface); }
 .figures dt { font-size: .9375rem; color: var(--quiet); } .figures dd { font-size: 1.5rem; font-weight: 600; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 24px; }
+@media (min-width: 861px) {
+  .about-poet, .poet-search { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; }
+  .about-poet .facts { grid-template-columns: 1fr; align-content: start; }
+  .about-poet .prose { max-width: none; }
+  .poet-search { align-items: center; }
+  #vachanas > .concord { margin-top: 24px; }
+}
+@media (max-width: 860px) { .about-poet > * + * { margin-top: 20px; } .poet-search > * + * { margin-top: 12px; } }
 .facts dt { font-size: .9375rem; color: var(--quiet); }
 .glossary > div, .meanings > div, .versions > div { padding: 14px 0; border-top: 1px solid var(--line); }
 .glossary > div:first-child, .meanings > div:first-child, .versions > div:first-child { border-top: 0; }
@@ -327,6 +341,14 @@ del { background: color-mix(in srgb, var(--bad) 20%, transparent); border-radius
 /* Floating things */
 .card { position: fixed; inset: auto; margin: 0; width: min(340px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; padding: 16px 18px; border: 0; border-radius: 18px; background: var(--raised); color: inherit; box-shadow: 0 16px 50px rgb(0 0 0 / .3), 0 0 0 1px var(--line); }
 .card > * + * { margin-top: 8px; }
+.words-panel { margin: 14px 0; padding: 14px 16px; border-radius: 18px; background: var(--fill); }
+.words-panel .chip { background: var(--raised); }
+.words-panel .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.words-panel .unknown:not([aria-pressed="true"]) { background: none; font-weight: 400; color: var(--quiet); }
+.word-meaning { margin-top: 12px; }
+.word-meaning > * + * { margin-top: 8px; }
+.word-meaning h2 { font-family: var(--verse); }
+.word-meaning .meaning { white-space: pre-line; }
 .card h2 { font-family: var(--verse); }
 .card .meaning { white-space: pre-line; max-height: 9em; overflow: auto; }
 .pick { position: absolute; z-index: 15; box-shadow: 0 8px 28px rgb(0 0 0 / .3); }
@@ -371,11 +393,6 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 }
 @media (prefers-reduced-transparency: reduce) { .bar, .tabs { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-contrast: more) { :root { --quiet: var(--ink); --line: currentColor; } }
-.checked { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 2; }
-.spellings > div { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; align-items: center; gap: 4px 16px; padding: 6px 0; border-top: 1px solid var(--line); }
-.spellings dt { font-weight: 600; overflow-wrap: anywhere; }
-.spellings dd { margin: 0; }
-@media (max-width: 560px) { .spellings > div { grid-template-columns: 1fr; } }
 @media (forced-colors: active) { mark, .track i { forced-color-adjust: none; } .segmented [aria-current], .segmented input:checked + span { outline: 2px solid; } }
 @media print {
   .bar, .tabs, .foot, .actions, .reader-tools, .turn, .disclosure, .hint, #notes, .pager, form { display: none !important; }

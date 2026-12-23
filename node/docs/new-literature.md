@@ -27,7 +27,6 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 | `seo` | Title, description, keywords, other names and opening text for search engines. |
 | `about` | The About page. |
 | `bookSearch` | Search for books at the Internet Archive. Leave out to hide the page. |
-| `spellChecker` | `true` puts the spell checker in the top menu. It knows the words of this literature, its glossary and the dictionary, so import the dictionary first. |
 | `social` | Links to social pages: address, Kannada name, English name. |
 | `razorpayButton` | Payment button. Leave out to hide the Support page. |
 

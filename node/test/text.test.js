@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isSpelt, learnEndings } from '../src/spelling.js';
+import { headword } from '../src/lexicon.js';
 import { load, transliterate } from '../assets/js/ime.js';
 import { century, fold, latin, romanize } from '../src/kannada.js';
 import { diff, seenHash } from '../src/edit.js';
@@ -67,11 +67,12 @@ test('words damaged by an old font are put right only when undamaged text suppor
   assert.deepEqual(repair(sound), { text: sound, changes: [] });
 });
 
-test('a dictionary word is known with the endings the texts use', () => {
-  const heads = new Set(['ಮಾಡು', 'ನೋಡು', 'ಹೇಳು', 'ಮನೆ']);
-  const endings = new Set(learnEndings(['ಮಾಡಿದ', 'ನೋಡಿದ', 'ಮನೆಯಲ್ಲಿ'], heads, 2));
-  const spelt = (w) => isSpelt(w, { known: () => false, heads, endings });
-  assert.ok(endings.has('ಿದ') && !endings.has('ಯಲ್ಲಿ'));
-  assert.ok(spelt('ಹೇಳು') && spelt('ಹೇಳಿದ'));
-  assert.ok(!spelt('ಹೆಳಿದ') && !spelt('ಮನೆಯಲ್ಲಿ'));
+test('an inflected word finds its headword', () => {
+  const heads = new Set(['ಮಾಡು', 'ಎಂಬಂತೆ', 'ಮನೆ', 'ಅರಸು']);
+  const find = (w) => headword(w, (k) => heads.has(k));
+  assert.equal(find('ಮಾಡಿದಡೆ'), 'ಮಾಡು');
+  assert.equal(find('ಮನೆಯಲ್ಲಿ'), 'ಮನೆ');
+  assert.equal(find('ಎಮ್ಬನ್ತೆ'), 'ಎಂಬಂತೆ');
+  assert.equal(find('ಅಱಸು'), 'ಅರಸು');
+  assert.equal(find('ಗಿಡ'), null);
 });

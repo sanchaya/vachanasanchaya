@@ -6,9 +6,10 @@
 - Every page names its one true address and its version in the other language.
 - Structured data describes each vachana as a creative work with its author, each vachanakara as a person, and the path to the page.
 - The home page explains what Vachana Sahitya is and names the site in both scripts. These texts are in `sites/vachana.js`, under `seo`.
-- `/sitemap-index.xml` lists all pages, vachanakaras, words and vachanas. It is always up to date.
+- `/sitemap-index.xml` lists all pages, vachanakaras and vachanas. It is always up to date. Words are left out, so that the glossary cannot be copied from it; search engines reach the word pages through links.
+- Long lists go on as the reader scrolls. The page numbers are in the HTML, so search engines follow them as before.
 - Search result pages are not indexed, apart from single words, which point to the page of that word.
-- Google and other search engines may read up to 3,000 new pages in five minutes. Other robots may read 300. Aggressive scrapers that the old site blocked are still blocked.
+- Google and other search engines may read up to 3,000 new pages in five minutes. Other robots may read 300. One address may look up 1,200 meanings in an hour. Aggressive scrapers that the old site blocked are still blocked.
 
 ## Old addresses
 

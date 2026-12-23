@@ -38,8 +38,8 @@ export default async function apiRoutes(app, site) {
   app.get('/api/search', { preHandler: app.limit('search', 60, 60) }, async (req, reply) => {
     const q = squish(req.query.q).slice(0, 200);
     if (!q) return reply.code(400).send({ error: 'q is required' });
-    const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const offset = Math.min(200, Math.max(0, parseInt(req.query.offset, 10) || 0)) // enough to show results, too little to copy the texts;
+    const limit = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const { corpus, literature } = site;
     const found = corpus.search(q, ['exact', 'starts', 'ends', 'contains', 'all'].includes(req.query.match) ? req.query.match : engineMode(req.query.search_type));
     const hits = corpus.byVachana(found);

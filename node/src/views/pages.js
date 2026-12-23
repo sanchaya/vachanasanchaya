@@ -17,8 +17,8 @@ const PARTS = (c) => [
     c.t('ಪದಗಳನ್ನು ಬರೆದ ರೂಪದಲ್ಲೇ ಎಣಿಸಲಾಗಿದೆ. ಸಂಧಿ ಮತ್ತು ವಿಭಕ್ತಿಗಳನ್ನು ಬಿಡಿಸಿಲ್ಲ, ಹಾಗಾಗಿ ಒಂದೇ ಪದದ ರೂಪಗಳು ಬೇರೆ ಬೇರೆ ಎಣಿಕೆಯಾಗುತ್ತವೆ.', 'Words are counted as written. Sandhi and case endings are not split, so forms of one word are counted apart.'),
   ]],
   [c.t('ವಚನದ ಪುಟ', 'The page of a vachana'), [
-    c.t('ಪದವನ್ನು ಒತ್ತಿದರೆ ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ಕಾಣುತ್ತದೆ. ಅಕ್ಷರದ ಗಾತ್ರ, ಲಿಪಿ (ಕನ್ನಡ ಅಥವಾ ISO 15919) ಬದಲಿಸಬಹುದು. ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇದ್ದರೆ ಓದಿ ಕೇಳಿಸುವ ಗುಂಡಿ ಕಾಣುತ್ತದೆ.', 'Press a word for its meaning and use. You can change the size of the letters and the script (Kannada or ISO 15919). If your device has a Kannada voice, a button reads the text aloud.'),
-    c.t('ಉಲ್ಲೇಖಿಸಿ: ಎಂಎಲ್‌ಎ, ಎಪಿಎ, ಚಿಕಾಗೊ ಮತ್ತು BibTeX ಮಾದರಿಗಳು. TEI XML: ಡಿಜಿಟಲ್ ಮಾನವಿಕ ಸಂಶೋಧನೆಗೆ ಬಳಸುವ ಮಾದರಿ.', 'Cite gives MLA, APA, Chicago and BibTeX. TEI XML is the format used in digital humanities.'),
+    c.t('ಪದವನ್ನು ಒತ್ತಿದರೆ ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ಕಾಣುತ್ತದೆ. "ಪದಗಳ ಅರ್ಥ" ಗುಂಡಿ ವಚನದ ಎಲ್ಲ ಪದಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಅಕ್ಷರದ ಗಾತ್ರ, ಲಿಪಿ (ಕನ್ನಡ ಅಥವಾ ISO 15919) ಬದಲಿಸಬಹುದು. ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇದ್ದರೆ ಓದಿ ಕೇಳಿಸುವ ಗುಂಡಿ ಕಾಣುತ್ತದೆ.', 'Press a word for its meaning and use. The Meanings button lists every word of the vachana. You can change the size of the letters and the script (Kannada or ISO 15919). If your device has a Kannada voice, a button reads the text aloud.'),
+    c.t('ಉಲ್ಲೇಖಿಸಿ: ಎಂಎಲ್‌ಎ, ಎಪಿಎ, ಚಿಕಾಗೊ ಮತ್ತು BibTeX ಮಾದರಿಗಳು.', 'Cite gives MLA, APA, Chicago and BibTeX.'),
   ]],
   [c.t('ಉಳಿಸುವುದು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು', 'Saving and notes'), [
     c.t('ಉಳಿಸಿದ ವಚನಗಳು ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ, ವರ್ಗಗಳಾಗಿ ಜೋಡಿಸಬಹುದು, ಕಡತವಾಗಿ ತೆಗೆದು ಬೇರೆ ಸಾಧನದಲ್ಲಿ ಸೇರಿಸಬಹುದು.', 'Saved vachanas stay on this device. Sort them into categories, and move them to another device as a file.'),
@@ -30,4 +30,4 @@ const PARTS = (c) => [
 ];
 export const HELP = (c) => html`<h1>${c.t('ಸಹಾಯ', 'Help')}</h1><div class="prose">${PARTS(c).map(([title, list]) => html`<h2>${title}</h2>${list.map((p) => html`<p>${p}</p>`)}`)}
   <h2>${c.t('ತಪ್ಪು ಕಂಡರೆ', 'If you find a mistake')}</h2><p>${c.t('ಪ್ರತಿ ವಚನ ಮತ್ತು ವಚನಕಾರರ ಪುಟದ ಕೊನೆಯಲ್ಲಿ ತಿಳಿಸುವ ಅವಕಾಶವಿದೆ. ಪ್ರವೇಶ ಬೇಕಿಲ್ಲ.', 'Every page of a vachana or vachanakara ends with a form to tell us. You do not need to sign in.')}</p>
-  <h2>${c.t('ತಂತ್ರಾಂಶಗಳಿಗೆ', 'For programs')}</h2><p>${c.t('ಯಾವುದೇ ವಚನದ ವಿಳಾಸಕ್ಕೆ .json ಅಥವಾ .xml ಸೇರಿಸಿ. ಹುಡುಕಾಟಕ್ಕೆ', 'Add .json or .xml to the address of any vachana. To search, use')} <code>/api/search?q=${c.site.literature.examples[0]}</code></p></div>`;
+  <h2>${c.t('ತಂತ್ರಾಂಶಗಳಿಗೆ', 'For programs')}</h2><p>${c.t('ಹುಡುಕಾಟಕ್ಕೆ', 'To search, use')} <code>/api/search?q=${c.site.literature.examples[0]}</code></p></div>`;

@@ -61,4 +61,7 @@ export const BLOCKED_BOTS = /Amazonbot|Amzn-SearchBot|SemrushBot|AhrefsBot|MJ12b
  */
 export const crawlLimit = (agent = '') => (/googlebot|google-inspectiontool|bingbot|duckduckbot|applebot/i.test(agent) ? 3000 : /bot|crawl|spider|slurp|python|curl|wget|scrapy|headless/i.test(agent) || !agent ? 300 : 1500);
 
+/** Meanings one address may look up in an hour. A class of students stays below it; a program that copies the glossary does not. */
+export const MEANINGS_AN_HOUR = 1200;
+
 export const ROLES = { admin: 1, reviewer: 2, publisher: 3, scholar: 4 };
