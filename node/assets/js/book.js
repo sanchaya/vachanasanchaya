@@ -8,8 +8,11 @@ export function openBook({ $, el, t }, box) {
   const place = $('[data-frame]', box);
   const show = (part) => { for (const p of box.querySelectorAll('[data-part]')) p.hidden = p.dataset.part !== part; };
 
+  const wait = $('[data-part="wait"]', box);
+
   async function open() {
     place.replaceChildren();
+    wait.classList.remove('aside');
     show('wait');
     let book;
     try {
@@ -24,6 +27,8 @@ export function openBook({ $, el, t }, box) {
     const frame = el('iframe', { src: `https://archive.org/embed/${id}`, title: `${t('ಪುಸ್ತಕ', 'Book')}: ${title ?? ''}`, allow: 'fullscreen', sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads' });
     const late = setTimeout(() => { place.replaceChildren(); show('down'); }, OPEN);
     frame.addEventListener('load', () => { clearTimeout(late); show(null); }, { once: true });
+    // The pages often show before the frame says that it is ready, so the message soon makes way for them.
+    setTimeout(() => wait.classList.add('aside'), 4000);
     place.append(frame);
   }
 
