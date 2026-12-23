@@ -4,6 +4,7 @@ import { load, transliterate } from '../assets/js/ime.js';
 import { century, fold, latin, romanize } from '../src/kannada.js';
 import { diff, seenHash } from '../src/edit.js';
 import { esc, html, json } from '../src/html.js';
+import { repairer } from '../src/repair.js';
 import { parseCsv } from '../src/routes/admin.js';
 import { locate } from '../src/routes/notes.js';
 import { addresses, wording } from '../src/sites.js';
@@ -54,4 +55,13 @@ test('wording and addresses of another literature', () => {
   assert.equal(outward('/vachanas/1?x=1'), '/poems/1?x=1');
   assert.equal(outward('/vachanasx'), '/vachanasx');
   assert.equal(inward('/poems'), '/vachanas');
+});
+test('words damaged by an old font are put right only when undamaged text supports it', () => {
+  const repair = repairer(['ಜ್ಞಾನ', 'ಸುಜ್ಞಾನದ', 'ಚೌಡಯ್ಯ', 'ಸ್ಮೃತಿ', 'ಸೂಕ್ಷ್ಮ', 'ಹೋಯಿತ್ತು', 'ಸಾಧಿಸಿ', 'ಮೀರಿ', 'ತ್ರೈಜಗ']);
+  assert.equal(repair('ಜಾÕನ, Zõ್ಞಡಯ್ಯ\nಸ್ಮøತಿ ಸೂಕ್ಷ ್ಮ ಹೋುತ್ತು. ಸಾದ್ಥಿಸಿ ವಿೂರಿ ತ್ರೆ ೈಜಗ').text, 'ಜ್ಞಾನ, ಚೌಡಯ್ಯ\nಸ್ಮೃತಿ ಸೂಕ್ಷ್ಮ ಹೋಯಿತ್ತು. ಸಾಧಿಸಿ ಮೀರಿ ತ್ರೈಜಗ');
+  const doubtful = repair('ಕÀಠಪಾವಡ ಶWದಘೆ');
+  assert.equal(doubtful.text, 'ಕÀಠಪಾವಡ ಶWದಘೆ', 'nothing is guessed');
+  assert.deepEqual(doubtful.changes.map((c) => c.sure), [false, false]);
+  const sound = 'ಕೂಡಲಸಂಗಮದೇವಾ (೧೨) "abc" ಶಾಂತಿ ಃ\r\nಬಸವಣ್ಣ — 423';
+  assert.deepEqual(repair(sound), { text: sound, changes: [] });
 });

@@ -11,6 +11,7 @@
     "build": "node scripts/build.js",
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "import": "node --disable-warning=ExperimentalWarning scripts/import.js",
+    "repair-text": "node --disable-warning=ExperimentalWarning scripts/repair-text.js",
     "import-dictionary": "node --disable-warning=ExperimentalWarning scripts/import-dictionary.js",
     "create-admin": "node --disable-warning=ExperimentalWarning scripts/create-admin.js",
     "pretest": "npm run build",

@@ -42,6 +42,20 @@ Save the sheet as CSV with the word in the first column and the meaning in the s
 
 Lists what probably needs attention: badly converted characters, empty vachanas, missing numbers, missing vachanakaras, Latin letters inside the text, and vachanas entered more than once. The lists are suggestions. The app never changes a text on its own.
 
+### Words damaged by old fonts
+
+Some texts came from Nudi or Baraha fonts, and the conversion broke letters: ಜಾÕನ for ಜ್ಞಾನ, ಸಂಬಂದ್ಥಿ for ಸಂಬಂಧಿ. One command puts them right:
+
+```sh
+npm run repair-text -- report.csv            # only lists them
+npm run repair-text -- report.csv --apply    # also saves the corrections
+```
+
+- A word is corrected only when the same letters stand together in undamaged vachanas, the glossary or the dictionary.
+- Every other damaged word stays as it is and is listed as "to check", with a suggestion where there is one.
+- The earlier text stays in the History of each vachana, and can be restored there.
+- Restart the app afterwards, so that searches use the corrected words.
+
 ## Other pages
 
 - **Reader reports**: mistakes that readers reported. Mark them done or delete them.

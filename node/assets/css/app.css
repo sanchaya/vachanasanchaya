@@ -196,6 +196,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
   .concord-index .scroll { max-height: none; }
   .index-short { grid-template-rows: auto; overflow-y: auto; }
   .page-wide .searchform { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); align-items: end; }
+  .page-wide .searchform .filters { flex-wrap: nowrap; } .page-wide .searchform .field { flex: 1 1 0; min-width: 0; }
   .concord .letters { gap: 4px; } .concord .letters a { min-width: 0; width: calc((100% - 24px) / 7); padding: 6px 0 5px; font-size: 1rem; }
 }
 @media (min-width: 1060px) { .page-wide .verses { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .page-wide .verses.packed { grid-auto-rows: 1px; row-gap: 0; } .page-wide .packed > li { grid-row-end: span var(--rows, 300); } }
