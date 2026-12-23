@@ -40,6 +40,7 @@ const ICONS = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.5 5 11.5 0 17-5-5.5-5-11.5 0-17Z"/>',
   keyboard: '<path d="M3 6.5h18v11H3ZM6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>',
+  full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   download: '<path d="M12 4v11.5M8 12l4 3.5 4-3.5M5 20h14"/>',
   edit: '<path d="M4 20l1-4.5L16 4.5 19.5 8 8.5 19Z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',

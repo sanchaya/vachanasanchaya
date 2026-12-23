@@ -107,6 +107,11 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
     assert.match(all, /rel="sponsored noopener" href="https:\/\/www\.amazon\.in\/dp\/1\?tag=ours-21"/);
     assert.match(all, /As an Amazon Associate I earn from qualifying purchases\./);
     assert.doesNotMatch((await fresh.ask('/books?buy=1')).body, /ಹಳೆಯದು/);
+    assert.match(all, /href="\/books\/read\/abc"/);
+    const book = await fresh.ask('/books/read/abc');
+    assert.match(book.body, /<h1>ಹಳೆಯದು<\/h1>/);
+    assert.match(book.headers['content-security-policy'], /frame-src [^;]*https:\/\/archive\.org/);
+    assert.equal((await fresh.ask('/books/read/a%22b')).statusCode, 404);
   } finally { await fresh.stop(); }
 });
 test('the glossary answers searches and cannot be listed', async () => {

@@ -752,6 +752,7 @@ if (analytics) {
 // ---- As an app
 
 if (navigator.serviceWorker && !navigator.connection?.saveData) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {})); // the site works without it
+if ($('[data-book]')) import('./book.js').then(({ openBook }) => openBook({ $, el, t }, $('[data-book]')));
 import('./install.js').then(({ install }) => install({ $, el, t, store, icon: (name) => $('[data-icons]').content.querySelector(`[data-icon="${name}"] svg`).cloneNode(true) }));
 const readBox = $('[data-read]');
 if (readBox) {

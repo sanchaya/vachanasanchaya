@@ -27,6 +27,7 @@ Vachanas, vachanakaras, glossary and reference books each have a list with searc
 
 Books on the admin panel holds the list on the public books page, the oldest first. A book can have an address to read it for free, addresses of stores, or both. Books with a store also appear under "To buy". Until the list has its first book, the page shows the search at the Internet Archive, which stays as a tab afterwards.
 
+- **Reading.** A book at the Internet Archive opens in its reader inside this site, below the header. If the Archive does not answer within 15 seconds, readers see a message, a button to try again and a link. Other addresses open as ordinary links.
 - **Import CSV** loads a list. The first line names the columns: `title, author, publisher, year, language, isbn, read_url, cover_url, buy_urls`. Several stores are separated by spaces. A book that is already there is left alone unless you tick the box to replace it.
 - **Amazon.** Paste the plain address of the product. The site adds its own Associates tag (`AMAZON_TAG` in the settings) and shows the notice that Amazon requires. Add the address of this site to the list of websites in the Associates account.
 - **What Amazon does not allow:** keeping copies of its cover pictures, and prices that are typed in by hand. Use a cover from the publisher or the Internet Archive, and leave prices out.

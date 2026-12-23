@@ -4,7 +4,7 @@ import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens
 import { layout } from '../views/layout.js';
 import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
-import { cover, readAddress, stores } from '../books.js';
+import { archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
 import { MEANINGS_AN_HOUR, sha256 } from '../security.js';
 import { HELP } from '../views/pages.js';
@@ -447,7 +447,8 @@ export default async function publicRoutes(app, site) {
       const found = own.filter((b) => (view === 'list' || b.stores.length) && (!q || fold(`${b.title} ${b.author ?? ''}`).includes(fold(q))));
       const shown = found.slice((page - 1) * 30, page * 30);
       const card = (b) => {
-        const read = readAddress(b); const picture = cover(b);
+        const scan = archiveName(b);
+        const read = scan ? c.href(`/books/read/${scan}`) : readAddress(b); const picture = cover(b);
         const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span>${b.title}</span><small>${b.author}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
         return html`<li>${read ? html`<a href="${read}">${face}</a>` : html`<div>${face}</div>`}<p>${read ? html`<a class="chip" href="${read}" aria-label="${c.t('ಓದಿ', 'Read')}: ${b.title}">${c.t('ಓದಿ', 'Read')}</a>` : ''}${b.stores.map((s) => html`<a class="chip" data-store rel="sponsored noopener" href="${s.href}" aria-label="${s.name}: ${b.title}">${s.name}</a>`)}</p></li>`;
       };
@@ -477,7 +478,23 @@ export default async function publicRoutes(app, site) {
     return reply.page(layout(c, { title: c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), body: html`<h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}<p class="lead">${c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್‌ನ ಸರ್ವಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ ಸಂಗ್ರಹದಿಂದ.', 'From the Servants of Knowledge collection at the Internet Archive.')}</p>
       <form class="searchform">${own.length ? html`<input type="hidden" name="from" value="archive">` : ''}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form>
       ${!data ? empty(c.t('ಪುಸ್ತಕಗಳ ಪಟ್ಟಿ ಈಗ ಸಿಗುತ್ತಿಲ್ಲ', 'The list of books is not available now'), c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್ ಉತ್ತರಿಸಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ.', 'The Internet Archive did not answer. Please try again shortly.'), html`<p><a class="button" href="https://archive.org/details/ServantsOfKnowledge">archive.org</a></p>`)
-        : data.books.length ? html`<ul class="books">${data.books.slice((page - 1) * 30, page * 30).map((b) => html`<li><a href="https://archive.org/details/${encodeURIComponent(b.identifier)}"><img src="https://archive.org/services/img/${encodeURIComponent(b.identifier)}" alt="" loading="lazy" width="120" height="160"><span>${first(b.title)}</span><small>${first(b.creator)}${b.year ? ` (${b.year})` : ''}</small></a></li>`)}</ul>${pager(c, page, data.books.length, 30)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
+        : data.books.length ? html`<ul class="books">${data.books.slice((page - 1) * 30, page * 30).map((b) => html`<li><a href="${c.href(`/books/read/${encodeURIComponent(b.identifier)}`)}"><img src="https://archive.org/services/img/${encodeURIComponent(b.identifier)}" alt="" loading="lazy" width="120" height="160"><span>${first(b.title)}</span><small>${first(b.creator)}${b.year ? ` (${b.year})` : ''}</small></a></li>`)}</ul>${pager(c, page, data.books.length, 30)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
+  });
+  /** A book in the reader of the Internet Archive. assets/js/book.js asks the Archive first and opens the frame. */
+  if (site.literature.bookSearch) app.get('/books/read/:name', async (req, reply) => {
+    const { c, params: { name } } = req;
+    if (!/^[\w.-]{1,120}$/.test(name)) return reply.callNotFound();
+    const listed = (await db.all('SELECT title, author, read_url FROM books')).find((b) => archiveName(b) === name);
+    const there = `https://archive.org/details/${name}`;
+    const message = (part, title, help, action) => html`<div class="empty" data-part="${part}" role="${part === 'wait' ? 'status' : 'alert'}" hidden><h2>${title}</h2>${help ? html`<p>${help}</p>` : ''}${action}</div>`;
+    const link = html`<a class="button button-plain" href="${there}">${c.t('archive.org ನಲ್ಲಿ ತೆರೆಯಿರಿ', 'Open on archive.org')}</a>`;
+    return reply.page(layout(c, { title: listed?.title ?? c.t('ಪುಸ್ತಕ ಓದಿ', 'Read a book'), active: '/books', noindex: true, wide: true, body: html`<div class="book" data-book="${name}"${listed ? html` data-listed` : ''}>
+      <div class="book-bar"><a class="round" href="${c.href('/books')}" aria-label="${c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books')}">${icon('back')}</a><h1>${listed?.title ?? c.t('ಪುಸ್ತಕ', 'Book')}</h1><button type="button" class="round" data-full aria-label="${c.t('ಪೂರ್ಣ ಪರದೆ', 'Full screen')}" title="${c.t('ಪೂರ್ಣ ಪರದೆ', 'Full screen')}" hidden>${icon('full')}</button><a class="book-out" href="${there}">archive.org</a></div>
+      <div class="book-frame"><div data-frame></div>
+        ${message('wait', c.t('ಪುಸ್ತಕ ತೆರೆಯುತ್ತಿದೆ…', 'Opening the book…'))}
+        ${message('down', c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್ ಈಗ ಸಿಗುತ್ತಿಲ್ಲ', 'The Internet Archive is not accessible now'), c.t('ಪುಸ್ತಕ ಇರುವುದು ಅಲ್ಲಿ. ಸ್ವಲ್ಪ ಸಮಯ ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 'The book is kept there. Please try again after a while.'), html`<p class="actions"><button type="button" class="button" data-again>${c.t('ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', 'Try again')}</button>${link}</p>`)}
+        ${message('missing', c.t('ಈ ಪುಸ್ತಕ ಇಲ್ಲಿ ತೆರೆಯುವುದಿಲ್ಲ', 'This book cannot be opened here'), '', html`<p class="actions">${link}</p>`)}
+        <noscript><div class="empty"><p>${link}</p></div></noscript></div></div>` }));
   });
   app.get('/reference_books', async (req, reply) => {
     const { c } = req;

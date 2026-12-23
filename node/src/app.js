@@ -143,8 +143,8 @@ export async function buildApp({ db, config, mailer, literature }) {
   const cspScripts = ["'self'", 'https://checkout.razorpay.com', ...(config.analyticsId ? ['https://www.googletagmanager.com'] : [])];
   const CSP = [
     "default-src 'self'", `script-src ${cspScripts.join(' ')}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https:",
-    "font-src 'self'", "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com",
-    'frame-src https://*.razorpay.com', "object-src 'none'", "base-uri 'self'", "form-action 'self' https://*.razorpay.com", "frame-ancestors 'self'",
+    "font-src 'self'", "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://archive.org",
+    'frame-src https://*.razorpay.com https://archive.org', "object-src 'none'", "base-uri 'self'", "form-action 'self' https://*.razorpay.com", "frame-ancestors 'self'",
   ].join('; ');
 
   const home = new URL(config.siteUrl);

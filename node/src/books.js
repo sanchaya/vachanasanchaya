@@ -20,10 +20,12 @@ export function stores(text, tag) {
 }
 
 export const readAddress = (book) => addressesIn(book.read_url)[0]?.href;
+/** The book's name at the Internet Archive, when it is read there. */
+export const archiveName = (book) => readAddress(book)?.match(/^https?:\/\/(?:www\.)?archive\.org\/(?:details|embed)\/([\w.-]+)/)?.[1];
 /** The cover, or the first page of the scan at the Internet Archive. Amazon's own pictures may not be kept, so an address there is passed over. */
 export function cover(book) {
   const own = addressesIn(book.cover_url)[0];
   if (own && !/(^|\.)(amazon\.[a-z.]+|media-amazon\.com|ssl-images-amazon\.com)$/.test(own.hostname)) return own.href;
-  const scan = readAddress(book)?.match(/^https?:\/\/(?:www\.)?archive\.org\/(?:details|embed)\/([^/?#]+)/)?.[1];
+  const scan = archiveName(book);
   return scan && `https://archive.org/services/img/${scan}`;
 }
