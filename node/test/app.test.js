@@ -346,3 +346,20 @@ test('the lines of a pasted biography flow together again', async () => {
   const { unwrap } = await import('../src/routes/public.js');
   assert.deepEqual(unwrap('ಒಂದು ಸಾಲು,\r\nಮುಂದಿನ ಸಾಲು.\r\nಹೊಸ ಭಾಗ\n\nಇನ್ನೊಂದು\n೧. ಕೃತಿ\n'), ['ಒಂದು ಸಾಲು, ಮುಂದಿನ ಸಾಲು.', 'ಹೊಸ ಭಾಗ', 'ಇನ್ನೊಂದು', '೧. ಕೃತಿ']);
 });
+
+test('a shared link has a picture of its page and keeps its settings', async () => {
+  const meta = (r, name) => r.body.match(new RegExp(`property="${name}" content="([^"]*)"`))[1].replaceAll('&amp;', '&');
+  const picture = (r) => new URL(meta(r, 'og:image')).pathname;
+  const ngram = await ask('/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ&fbclid=abc');
+  assert.equal(new URL(meta(ngram, 'og:url')).search, `?${new URLSearchParams({ words: 'ಕಾಯಕ,ಭಕ್ತಿ' })}`);
+  for (const r of [ngram, await ask(await path(1)), await ask('/en/vachanas?vachana=ಭಕ್ತನ'), await ask('/compare?a=1&b=2'), await ask('/help')]) {
+    const p = await ask(picture(r));
+    assert.equal(p.headers['content-type'], 'image/png');
+    assert.equal(p.rawPayload.readUInt32BE(16), 1200);
+  }
+  // Words that are not in the texts are never drawn, and a changed address draws nothing.
+  assert.match(picture(await ask('/ngram?words=ಯಾರದೋ ಮಾತು')), /^\/icons\//);
+  const [, body, sign] = picture(ngram).match(/^\/share\/(.+)\.(.+)\.png$/);
+  assert.equal((await ask(`/share/${body}A.${sign}.png`)).statusCode, 404);
+  assert.equal((await ask(`/share/${body}.${'A'.repeat(22)}.png`)).statusCode, 404);
+});

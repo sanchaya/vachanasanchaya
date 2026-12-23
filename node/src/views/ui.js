@@ -1,5 +1,5 @@
 import { html, icon, raw } from '../html.js';
-import { LETTERS, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
+import { LETTERS, latin, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
 
 /** Vachana text as it is shown and as notes count its characters. */
 export const verse = (s) => String(s ?? '').replace(/\r\n?/g, '\n').trim();
@@ -68,6 +68,21 @@ export function verseTools(c, v, { meanings = true } = {}) {
   const tool = (attribute, name, kn, en, hidden = true) => html`<button type="button" class="tool" ${raw(attribute)}${hidden ? html` hidden` : ''}>${icon(name)}<span>${c.t(kn, en)}</span></button>`;
   return html`<div class="tools" role="group" aria-label="${c.t('ಈ ವಚನಕ್ಕೆ', 'For this vachana')}">${meanings ? tool(`data-meanings="${Number(v.id)}" aria-expanded="false"`, 'book', 'ಅರ್ಥ', 'Meaning') : ''}${tool(`data-save="${Number(v.id)}" aria-pressed="false"`, 'bookmark', 'ಉಳಿಸು', 'Save', false)}${tool('data-speak aria-pressed="false"', 'speaker', 'ಕೇಳಿ', 'Listen')}${tool('data-copy-verse', 'copy', 'ನಕಲಿಸು', 'Copy')}${tool('data-share', 'share', 'ಹಂಚಿ', 'Share')}<a class="tool" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}">${icon('quote')}<span>${c.t('ಉಲ್ಲೇಖ', 'Cite')}</span></a></div>`;
 }
+
+/** Shares the page with its settings. Shown by app.js. */
+export const shareButton = (c) => html`<button type="button" class="button button-plain" data-share-page hidden>${icon('share')}${c.t('ಹಂಚಿ', 'Share')}</button>`;
+
+// ---- What the picture beside a shared link shows; src/share.js draws it
+
+const nameFor = (c, name) => (c.en ? latin(name) : name);
+export function shareVerse(c, v) {
+  const lines = verse(v.vachana).split('\n').map((l) => l.trim()).filter(Boolean);
+  return { l: lines.slice(0, 5).map((l) => shorten(l, 110)), more: lines.length > 5, b: c.en ? `${latin(v.poet)}  ${v.poet}` : v.poet, n: v.vachanaid ? c.t(`ವಚನ ${c.n(v.vachanaid)}`, `Vachana ${v.vachanaid}`) : undefined };
+}
+/** Names or words with a count each, as bars, the largest first. */
+export const shareRows = (c, all, most, names = true) => { const list = [...all].sort((a, b) => b.count - a.count).slice(0, most); const max = Math.max(...list.map((r) => r.count), 1); return list.map((r) => [names ? nameFor(c, r.name) : r.word, c.n(r.count), Number((r.count / max).toFixed(3))]); };
+/** How often a word is used, in how many vachanas and by how many people. */
+export const shareUses = (c, uses, docs, poets) => [[c.n(uses), c.t('ಬಳಕೆ', 'Uses')], [c.n(docs), c.t('ವಚನಗಳು', 'Vachanas')], ...(poets > 1 ? [[c.n(poets), c.t('ವಚನಕಾರರು', 'Vachanakaras')]] : [])];
 
 /** One vachana in a list, in full. */
 export const vachanaItem = (c, v, { at = [], length, count, query } = {}) => html`<li class="verse-item"><a class="verse-link" href="${c.href(vachanaPath(v))}${query ? `?${query}` : ''}"><p class="verse-text" lang="kn">${mark(verse(v.vachana), at, length)}</p></a>

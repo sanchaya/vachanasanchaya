@@ -17,6 +17,7 @@ browser ── nginx ── Node.js (Fastify) ── SQLite file, or MySQL / Mar
 | `src/kannada.js`, `src/text.js` | Words, transliteration, loose matching by sound, addresses |
 | `src/edit.js` | Differences between texts, and the warning when two people edit |
 | `src/security.js` | Roles, sealed cookies, limits, blocked robots |
+| `src/share.js` | The pictures that apps show with a shared link |
 | `src/routes/` | One file for each area of the site |
 | `src/views/` | The frame of a page and its building blocks |
 | `sites/` | Settings of each literature |
@@ -35,6 +36,8 @@ browser ── nginx ── Node.js (Fastify) ── SQLite file, or MySQL / Mar
 **SQL is written once** for all databases. Avoid functions that only one of them has. The tests run on both.
 
 **Saved vachanas can be read without a connection.** Saving one stores the saved list and its texts in the browser. `public/sw.js` shows them when the network fails, and does nothing otherwise.
+
+**A shared link shows its page.** The address of the picture holds what to draw, packed and signed, so nothing is stored and nobody can have other words drawn. Pictures are drawn one at a time, at most 20 wait, and beyond that the general picture is shown. With `SECRET_KEY` changed, old picture addresses stop working and apps fetch new ones.
 
 **An edit says what it was based on.** Each form carries a fingerprint of the values it showed, and the database only accepts the change if they are still there.
 

@@ -7,7 +7,7 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 ## Steps
 
 1. Copy `sites/dasa.js` to `sites/<id>.js`. The id has small letters, digits and hyphens.
-2. Add icons: `public/icons/<id>-180.png` and `public/icons/<id>-512.png`. With a logo, also add `<id>-logo.png` and a 1200 by 630 picture for shared links, `<id>-share.png`. Without one, the small icon in the browser tab is drawn from `mark` and `accent`.
+2. Add icons: `public/icons/<id>-180.png` and `public/icons/<id>-512.png`. With a logo, also add `<id>-logo.png` and a 1200 by 630 picture for shared links, `<id>-share.png`. That one stands for pages without a picture of their own; texts, authors, words and charts get theirs from `src/share.js`. Without one, the small icon in the browser tab is drawn from `mark` and `accent`.
 3. Import: `SITE=<id> npm run import -- mysql://... data/<id>.sqlite3`, and compare the counts.
 4. Start: `SITE=<id> SITE_URL=https://... PORT=3001 npm start`.
 5. Open the pages in both languages and read them through.

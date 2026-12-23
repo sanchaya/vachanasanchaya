@@ -1,4 +1,14 @@
 import { html, icon, json } from '../html.js';
+import { shareAddress } from '../share.js';
+
+/** What apps and mail programs add to an address to follow people. Never part of a page's own address. */
+const TRACKERS = /^(utm_|mc_|fbclid|gclid|igsh|si$|part$|focus$)/;
+function ownAddress(url) {
+  const [path, query] = url.split('?');
+  const q = new URLSearchParams(query);
+  for (const k of [...q.keys()]) if (TRACKERS.test(k) || !q.get(k)) q.delete(k);
+  return q.size ? `${path}?${q}` : path;
+}
 
 /** The tabs at the bottom of a phone show the first three. */
 const NAV = [
@@ -9,11 +19,13 @@ const NAV = [
 ];
 
 /** The page around every public view. */
-export function layout(c, { title, description, active, body, data, noindex, wide, canonical }) {
+export function layout(c, { title, description, active, body, data, noindex, wide, canonical, share }) {
   const { t, href, asset, site } = c;
   const { name } = c;
   const { literature } = site;
-  const plain = canonical ?? c.path;
+  const canonicalPath = canonical ?? c.path;
+  // A shared link opens what the sender saw, with the words and choices they made.
+  const here = c.url.startsWith('/') && (share || !noindex) ? ownAddress(c.url) : canonicalPath;
   const { seo, logo, wordmark } = literature;
   // Address, wording and whether it belongs in the bar as well as in the menu.
   const more = [
@@ -27,7 +39,9 @@ export function layout(c, { title, description, active, body, data, noindex, wid
   const item = ([p, kn, en]) => html`<a href="${href(p)}"${active === p || (c.path === p && !(active && NAV.some(([x]) => x === p))) ? html` aria-current="page"` : ''}>${t(kn, en)}</a>`;
   const full = title ? `${title} | ${name}` : seo ? t(...seo.title) : name;
   const about = description ?? (seo ? t(...seo.description) : t('ಕನ್ನಡ ಸಾಹಿತ್ಯದ ಹುಡುಕಾಟ, ಓದು ಮತ್ತು ಭಾಷಾ ಸಂಶೋಧನೆಗೆ ಮುಕ್ತ ವೇದಿಕೆ.', 'A free, open platform to search, read and study Kannada literature.'));
-  const link = (l) => site.config.siteUrl + (l === 'en' ? `/en${plain === '/' ? '' : site.outward(plain)}` : site.outward(plain));
+  const picture = share ?? (title && !noindex ? { t: title, s: about } : null);
+  const image = site.config.siteUrl + (picture ? shareAddress(picture, site.config.secret) : c.iconFile(logo ? 'share.png' : '512.png'));
+  const link = (l, plain = canonicalPath) => site.config.siteUrl + (l === 'en' ? `/en${plain === '/' ? '' : site.outward(plain)}` : site.outward(plain));
   const other = c.url.startsWith('/') ? (c.en ? site.outward(c.url) : `/en${c.url === '/' ? '' : site.outward(c.url)}`) : '/';
   return html`<!doctype html>
 <html lang="${c.locale}"${literature.accent ? html` style="--accent:light-dark(${literature.accent.join(',')})"` : ''}>
@@ -39,13 +53,13 @@ export function layout(c, { title, description, active, body, data, noindex, wid
 ${!title && seo && html`<meta name="keywords" content="${seo.keywords.join(', ')}">`}
 ${site.config.googleVerification && html`<meta name="google-site-verification" content="${site.config.googleVerification}">`}
 <meta name="robots" content="${noindex ? 'noindex' : 'max-snippet:-1, max-image-preview:large'}">
-<link rel="canonical" href="${link(c.locale)}">
+<link rel="canonical" href="${link(c.locale, noindex ? here : canonicalPath)}">
 <link rel="alternate" hreflang="kn" href="${link('kn')}">
 <link rel="alternate" hreflang="en" href="${link('en')}">
 <link rel="alternate" hreflang="x-default" href="${link('kn')}">
 <meta property="og:title" content="${full}"><meta property="og:site_name" content="${name}"><meta property="og:description" content="${about}"><meta property="og:type" content="${data && title ? 'article' : 'website'}"><meta property="og:locale" content="${t('kn_IN', 'en_IN')}"><meta property="og:locale:alternate" content="${t('en_IN', 'kn_IN')}">
-<meta property="og:url" content="${link(c.locale)}"><meta property="og:image" content="${site.config.siteUrl}${c.iconFile(logo ? 'share.png' : '512.png')}">
-<meta name="twitter:card" content="${logo ? 'summary_large_image' : 'summary'}">
+<meta property="og:url" content="${link(c.locale, here)}"><meta property="og:image" content="${image}">${picture ? html`<meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${full}">` : ''}
+<meta name="twitter:card" content="${picture || logo ? 'summary_large_image' : 'summary'}">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
 ${logo ? html`<link rel="icon" href="${c.iconFile('logo.png')}" type="image/png">` : html`<link rel="icon" href="/icon.svg" type="image/svg+xml">`}<link rel="apple-touch-icon" href="${c.iconFile('180.png')}"><link rel="manifest" href="/manifest.webmanifest">

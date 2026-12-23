@@ -250,6 +250,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .verse-foot .round { text-decoration: none; }
 .verse-foot .tool-row { flex: none; flex-wrap: nowrap; gap: 0; }
 .reader-head { display: grid; gap: 4px; }
+.with-share .button { justify-self: start; margin-top: 6px; }
 .reader-head h1:lang(kn), .reader h1 { font-family: var(--verse); }
 .reader > * + * { margin-top: 22px; }
 .reader-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }

@@ -471,6 +471,10 @@ function verseTools(root, verse, poet, url, text = verse.textContent) {
   share.hidden = false;
   share.addEventListener('click', () => { if (navigator.share) navigator.share({ title: `${text.trim().split('\n')[0]} (${poet.trim()})`, url }).catch(() => {}); else copy(url); });
 }
+for (const b of $$('[data-share-page]')) {
+  b.hidden = false;
+  b.addEventListener('click', () => { const url = $('meta[property="og:url"]').content; if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {}); else copy(url); });
+}
 const today = () => { const v = $('[data-today] .verse'); if (v) { showSaved($('[data-today]')); verseTools($('[data-today]'), v, v.dataset.poet, v.dataset.url); } };
 today();
 

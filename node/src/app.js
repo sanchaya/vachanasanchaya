@@ -6,6 +6,7 @@ import fastifyStatic from '@fastify/static';
 import nodemailer from 'nodemailer';
 import { loadCorpus } from './corpus.js';
 import { headKey } from './lexicon.js';
+import { shareRoutes } from './share.js';
 import { compress, pageCache, pickEncoding } from './cache.js';
 import { BLOCKED_BOTS, ROLES, crawlLimit, parseCookies, rateLimiter, sealer } from './security.js';
 import { addresses, loadSite, wording } from './sites.js';
@@ -274,6 +275,7 @@ export async function buildApp({ db, config, mailer, literature }) {
     return reply.code(code).page(errorPage(req.c ?? context(site, req, { locale: 'kn' }), code));
   });
 
+  shareRoutes(app, site);
   for (const routes of [publicRoutes, researchRoutes, noteRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
   return app;
 }
