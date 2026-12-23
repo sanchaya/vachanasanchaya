@@ -199,7 +199,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px 24px; }
 .page > .split > *, .split > * { margin-top: 0; min-width: 0; }
 .split h2 + * { margin-top: 12px; }
-.split > :has(> table) { overflow-x: auto; }
+.split > :has(> table), .split > .slide > section { overflow-x: auto; }
 .letters { display: flex; flex-wrap: wrap; gap: 4px; }
 .letters a { display: grid; place-items: center; min-width: var(--tap); height: var(--tap); padding: 0 8px; border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; font: 500 1.125rem/1 var(--verse); }
 .letters small { display: block; font: 400 .8125rem/1 var(--ui); color: var(--quiet); margin-top: 5px; }
