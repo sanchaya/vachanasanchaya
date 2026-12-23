@@ -1,5 +1,5 @@
 class HomeController < ApplicationController
-  before_filter :authenticate_user_role! , only: [:admin_panel, :feedbacks, :update_feedback]
+  before_filter :authenticate_user_role! , only: [:admin_panel, :feedbacks, :update_feedback, :donation_reminders]
   
   def index
     set_meta_tags(
