@@ -29,5 +29,5 @@ const PARTS = (c) => [
   ]],
 ];
 export const HELP = (c) => html`<h1>${c.t('ಸಹಾಯ', 'Help')}</h1><div class="parts">${PARTS(c).map(([title, list]) => html`<section><h2>${title}</h2>${list.map((p) => html`<p>${p}</p>`)}</section>`)}
-  <section><h2>${c.t('ತಪ್ಪು ಕಂಡರೆ', 'If you find a mistake')}</h2><p>${c.t('ಪ್ರತಿ ವಚನ ಮತ್ತು ವಚನಕಾರರ ಪುಟದ ಕೊನೆಯಲ್ಲಿ ತಿಳಿಸುವ ಅವಕಾಶವಿದೆ. ಪ್ರವೇಶ ಬೇಕಿಲ್ಲ.', 'Every page of a vachana or vachanakara ends with a form to tell us. You do not need to sign in.')}</p></section>
+  <section><h2>${c.t('ತಪ್ಪು ಕಂಡರೆ', 'If you find a mistake')}</h2><p>${c.t('ವಚನದ ಪುಟದಲ್ಲಿ ಪೆನ್ಸಿಲ್ ಚಿಹ್ನೆ ಒತ್ತಿ ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ. ಪರಿಶೀಲಕರು ಒಪ್ಪಿದ ನಂತರ ಅದು ಪ್ರಕಟವಾಗುತ್ತದೆ. ವಚನಕಾರರ ಪುಟದ ಕೊನೆಯಲ್ಲೂ ತಿಳಿಸುವ ಅವಕಾಶವಿದೆ. ಪ್ರವೇಶ ಬೇಕಿಲ್ಲ.', 'Press the pencil on the page of a vachana to suggest a correction. It is published once a reviewer agrees. The page of a vachanakara ends with a form to tell us. You do not need to sign in.')}</p></section>
   <section><h2>${c.t('ತಂತ್ರಾಂಶಗಳಿಗೆ', 'For programs')}</h2><p>${c.t('ಹುಡುಕಾಟಕ್ಕೆ', 'To search, use')} <code>/api/search?q=${c.site.literature.examples[0]}</code></p></section></div>`;

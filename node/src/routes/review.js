@@ -123,7 +123,7 @@ ${r?.review_vachana ?? v.vachana}</textarea></label></section></div>
     const { c } = req;
     const { uid } = req.params;
     const rows = await db.all(`${FIND} WHERE r.published IS NULL ORDER BY r.id LIMIT 500`);
-    return reply.page(layout(c, { title: c.t('ಪ್ರಕಟಣೆ', 'Publishing'), noindex: true, body: html`<h1>${c.t('ಪ್ರಕಟಣೆ', 'Publishing')}</h1>${publisherTabs(c, uid, '')}${rows.length ? html`<ul class="group group-tall">${rows.map((r) => item(c, r, `/users/${uid}/publishers/${r.id}`, r.reviewer))}</ul>
+    return reply.page(layout(c, { title: c.t('ಪ್ರಕಟಣೆ', 'Publishing'), noindex: true, body: html`<h1>${c.t('ಪ್ರಕಟಣೆ', 'Publishing')}</h1>${publisherTabs(c, uid, '')}<p><a href="${c.href('/admin/suggestions')}">${c.t('ಓದುಗರು ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Corrections suggested by readers')}</a> <span class="quiet">${c.n(await db.value("SELECT COUNT(*) FROM suggestions WHERE status = 'pending'"))}</span></p>${rows.length ? html`<ul class="group group-tall">${rows.map((r) => item(c, r, `/users/${uid}/publishers/${r.id}`, r.reviewer))}</ul>
       <form method="post" action="${c.href(`/users/${uid}/publishers/publish_all_vachanas`)}" data-confirm="${c.t(`ಎಲ್ಲ ${c.n(rows.length)} ಪರಿಶೀಲನೆಗಳನ್ನು ಪ್ರಕಟಿಸಬೇಕೇ?`, `Publish all ${rows.length} reviews?`)}"><button class="button button-plain">${c.t('ಎಲ್ಲವನ್ನೂ ಪ್ರಕಟಿಸು', 'Publish all')}</button></form>` : empty(c.t('ಯಾವುದೂ ಕಾಯುತ್ತಿಲ್ಲ', 'Nothing is waiting'), c.t('ಹೊಸ ಪರಿಶೀಲನೆಗಳು ಇಲ್ಲಿ ಕಾಣುತ್ತವೆ.', 'New reviews appear here.'))}` }));
   });
   app.get('/users/:uid/publishers/published_vachanas', { preHandler: [publishers.preHandler, mine] }, async (req, reply) => {

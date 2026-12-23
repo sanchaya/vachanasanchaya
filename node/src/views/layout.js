@@ -32,6 +32,7 @@ export function layout(c, { title, description, active, body, data, noindex, wid
     literature.bookSearch && ['/books', 'ಪುಸ್ತಕಗಳು', 'Books', true],
     ['/ngram', 'ಪದ ಬಳಕೆ (N-gram)', 'Word usage (N-gram)'], ['/vachanas/ai_search', 'ಎಐ ಸಂಶೋಧನೆ', 'AI research'],
     ['/reference_books', 'ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources'], ['/word_lists', 'ಹುಡುಕಿದ ಪದಗಳು', 'Searched words'],
+    literature.weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part'],
     ['/help', 'ಸಹಾಯ', 'Help'], ['/about_us', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About'],
     literature.razorpayButton && ['/support', 'ಬೆಂಬಲಿಸಿ', 'Support us'],
     ...(literature.social ?? []),

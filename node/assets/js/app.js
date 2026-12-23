@@ -314,6 +314,7 @@ if (savedBox) {
       button(t('ಹೊಸ ಪಟ್ಟಿ', 'New list'), () => { const n = name(); if (n) { const a = lists(); a[n] = []; keep(a); open = n; draw(); } }),
       open !== 'default' && button(t('ಹೆಸರು ಬದಲಿಸು', 'Rename'), () => { const n = name(open); if (n && n !== open) { const a = lists(); a[n] = a[open]; delete a[open]; keep(a); open = n; draw(); } }) || null,
       open !== 'default' && button(t('ಪಟ್ಟಿ ಅಳಿಸು', 'Delete list'), () => { if (confirm(t('ಈ ಪಟ್ಟಿಯನ್ನು ಅಳಿಸಬೇಕೇ?', 'Delete this list?'))) { const a = lists(); delete a[open]; keep(a); draw(); } }) || null,
+      ids.length ? el('a', { class: 'button', href: `${base}/reading-lists/view?v=${ids.slice(0, 60).join(',')}` }, t('ತರಗತಿಗೆ ಹಂಚಿ', 'Share with a class')) : null,
       button(t('ಡೌನ್‌ಲೋಡ್', 'Download'), () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ version: 2, categories: lists() })], { type: 'application/json' })), download: 'saved.json' }); a.click(); URL.revokeObjectURL(a.href); }),
       button(t('ಕಡತದಿಂದ ಸೇರಿಸು', 'Add from file'), () => file.click()), file,
       ids.length ? el('a', { class: 'button button-plain', href: `${base}/vachanas/export_bibtex?ids=${ids.slice(0, 500).join(',')}` }, 'BibTeX') : null);
@@ -729,6 +730,16 @@ function copyButtons(root = document) {
   for (const b of $$('[data-copy]', root)) { b.hidden = false; b.addEventListener('click', () => copy(b.parentElement.querySelector('pre, .answer').textContent.trim())); }
 }
 copyButtons();
+for (const b of $$('[data-print]')) { b.hidden = false; b.addEventListener('click', () => print()); }
+// Where the device can share files, the picture itself goes to WhatsApp and others. It is fetched beforehand, because sharing has to follow the press at once.
+for (const b of $$('[data-share-picture]')) {
+  if (!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] })) break;
+  fetch(b.dataset.sharePicture).then((r) => (r.ok ? r.blob() : Promise.reject(r))).then((blob) => {
+    const files = [new File([blob], 'word.png', { type: 'image/png' })];
+    b.hidden = false;
+    b.addEventListener('click', () => navigator.share({ files, text: `${b.dataset.text}\n${b.dataset.url}` }).catch(() => {}));
+  }).catch(() => {});
+}
 for (const s of $$('select[data-submit]')) s.addEventListener('change', () => s.form.requestSubmit());
 for (const f of $$('form')) {
   let dirty = false;

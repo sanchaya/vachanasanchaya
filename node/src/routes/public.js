@@ -7,6 +7,7 @@ import { tally } from '../corpus.js';
 import { archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
 import { MEANINGS_AN_HOUR, sha256 } from '../security.js';
+import { byline, creditsFor, weeklyWord } from '../engage.js';
 import { HELP } from '../views/pages.js';
 import { lineItem, lineRow } from './research.js';
 
@@ -48,6 +49,7 @@ export default async function publicRoutes(app, site) {
   app.get('/', async (req, reply) => {
     const { c } = req;
     const v = await dailyVachana(site);
+    const week = site.literature.weeklyWords && await weeklyWord(site);
     const { size } = site.corpus;
     const poets = [...site.corpus.poets.values()].sort((a, b) => b.docs - a.docs).slice(0, 8);
     return reply.page(layout(c, {
@@ -57,7 +59,7 @@ export default async function publicRoutes(app, site) {
       body: html`<div class="front"><section class="hero"><h1>${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ', 'Search the vachanas')}</h1>
         <form action="${c.href('/vachanas')}" class="hero-form">${searchField(c, { label: c.t('ಪದ ಅಥವಾ ಸಾಲು', 'A word or a phrase'), placeholder: `${c.t('ಉದಾ:', 'For example')} ${site.literature.hint}`, big: true })}
           <div class="filters">${matchSelect(c, 'like_search')}${poetSelect(c)}</div>${poetTags(c)}</form>
-        <p class="quiet">${c.t(`${c.n(size.poets)} ವಚನಕಾರರ ${c.n(size.docs)} ವಚನಗಳು, ${c.n(size.tokens)} ಪದಗಳು. ಕನ್ನಡದಲ್ಲಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `${c.n(size.docs)} vachanas by ${c.n(size.poets)} poets, ${c.n(size.tokens)} words in all. Type in Kannada or in Latin letters.`)}</p>
+        <p class="quiet">${c.t(`${c.n(size.poets)} ವಚನಕಾರರ ${c.n(size.docs)} ವಚನಗಳು, ${c.n(size.tokens)} ಪದಗಳು. ಕನ್ನಡದಲ್ಲಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `${c.n(size.docs)} vachanas by ${c.n(size.poets)} poets, ${c.n(size.tokens)} words in all. Type in Kannada or in Latin letters.`)}${week ? html` <a href="${c.href('/word-of-the-week')}">${c.t('ವಾರದ ಪದ', 'Word of the week')}: <span lang="kn">${week.word}</span></a>` : ''}</p>
         <div class="tabbed"><fieldset class="segmented"><legend class="sr">${c.t('ಏನನ್ನು ತೋರಿಸಬೇಕು', 'What to show')}</legend>${[c.t('ಮೊದಲ ಅಕ್ಷರ', 'First letter'), c.t('ವಚನಕಾರರು', 'Vachanakaras'), c.t('ಸಂಶೋಧನೆಗೆ', 'For research')].map((name, i) => html`<label><input type="radio" name="tab"${i ? '' : html` checked`}><span>${name}</span></label>`)}</fieldset>
         <section><h2 class="sr">${c.t('ಮೊದಲ ಅಕ್ಷರದಿಂದ ಓದಿ', 'Browse by first letter')}</h2>${letters(c, null, (l) => c.href(`/vachanas?start_letter=${l}`), site.corpus.vachanaLetters())}</section>
         <section><h2 class="sr">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</h2><ul class="group group-two">${poets.map((p) => html`<li><a href="${c.href(vachanakaaraPath(p))}"><span>${p.name}</span><span class="quiet">${c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}<li><a href="${c.href('/vachanakaaras')}"><span>${c.t('ಎಲ್ಲ ವಚನಕಾರರು', 'All vachanakaras')}</span>${icon('chevron')}</a></li></ul></section>
@@ -266,13 +268,14 @@ export default async function publicRoutes(app, site) {
       <div class="verse verse-main" lang="kn" data-verse data-url="${site.url(vachanaPath(v))}" data-poet="${v.poet}">${marked}</div>
       ${v.meaning?.trim() ? html`<p>${v.meaning}</p>` : ''}
       <div class="actions"><a class="button" href="${c.href(vachanaPath(v))}${q ? `?${new URLSearchParams({ q, m: req.query.m ?? '' })}` : ''}">${c.t('ಅಧ್ಯಯನ ಮಾಡಿ', 'Study')}</a>${verseTools(c, v, { script: true })}</div>
-      ${feedbackForm(c, 'Vachana', v.id)}`);
+      <p><a class="backlink" rel="nofollow" href="${c.href(`${vachanaPath(v)}/suggest`)}">${icon('edit')}&nbsp;${c.t('ತಪ್ಪು ಕಂಡಿತೇ? ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ', 'Found a mistake? Suggest a correction')}</a></p>`);
     // Inside a longer work the neighbours follow its order, otherwise the author's texts.
     const near = (cmp, order) => (v.book_id && v.position !== null
       ? db.get(`${VACHANAS} > 0 AND v.book_id = ? AND v.position ${cmp} ? ORDER BY v.position ${order} LIMIT 1`, v.book_id, v.position)
       : db.get(`${VACHANAS} ${cmp} ? AND v.vachanakaara_id = ? AND v.vachana > '' ORDER BY v.id ${order} LIMIT 1`, v.id, v.vachanakaara_id));
     const prev = await near('<', 'DESC');
     const next = await near('>', 'ASC');
+    const credits = await creditsFor(db, v.id);
     const related = await db.byIds(VACHANAS, site.corpus.related(v.id, 5).map((r) => r.id));
     const words = [...new Set([...tokens(text)].map((w) => wordKey(w.text)))];
     const title = shorten(firstLine(text), 60).replace(/[\s.,;:|।॥]+$/, '');
@@ -289,15 +292,16 @@ export default async function publicRoutes(app, site) {
           <span class="tool-row"><button type="button" class="round" data-size="-1" hidden>ಅ−<span class="sr"> ${c.t('ಚಿಕ್ಕ ಅಕ್ಷರ', 'Smaller text')}</span></button><button type="button" class="round" data-size="1" hidden>ಅ+<span class="sr"> ${c.t('ದೊಡ್ಡ ಅಕ್ಷರ', 'Larger text')}</span></button></span></div>
         <div class="verse verse-main" id="verse" lang="kn">${marked}</div>
         <p class="hint quiet" data-hint hidden>${c.t('ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ನೋಡಲು ಪದವನ್ನು ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ಬರೆಯಲು ಸಾಲನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.', 'Press a word for its meaning and use. Select a passage to write a note.')}</p>
-        <div class="actions">${verseTools(c, v)}${c.isAdmin ? html`<a class="button button-plain" href="${c.href(`/admin/vachanas/${v.id}/edit`)}">${icon('edit')}${c.t('ತಿದ್ದು', 'Edit')}</a>` : ''}</div>
+        <div class="actions">${verseTools(c, v, { suggest: true })}${c.isAdmin ? html`<a class="button button-plain" href="${c.href(`/admin/vachanas/${v.id}/edit`)}">${icon('edit')}${c.t('ತಿದ್ದು', 'Edit')}</a>` : ''}</div>
         ${v.meaning?.trim() ? html`<section><h2>${c.t('ಅರ್ಥ', 'Meaning')}</h2><p>${v.meaning}</p></section>` : ''}
+        ${credits.length ? html`<p class="quiet">${c.t('ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿದವರು:', 'Corrections suggested by:')} ${credits.map(byline).join('; ')}</p>` : ''}
       </article>
       <section id="notes" data-notes><h2>${c.t('ಟಿಪ್ಪಣಿಗಳು', 'Notes')}</h2><div data-notes-list><p class="quiet">${c.t('ಟಿಪ್ಪಣಿ ಬರೆಯಲು ವಚನದ ಭಾಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.', 'Select part of the vachana to write a note.')} ${c.user ? '' : html`<a href="${c.href(`/login?next=${encodeURIComponent(vachanaPath(v))}`)}">${c.t('ಪ್ರವೇಶಿಸಿ', 'Sign in')}</a>`}</p></div></section>
       <details class="disclosure"><summary>${c.t('ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ', 'In Latin letters')}</summary><p class="verse" lang="kn-Latn">${latin(text)}</p></details>
       <details class="disclosure"><summary>${c.t(`ಈ ವಚನದ ಪದಗಳು (${c.n(words.length)})`, `Words in this vachana (${words.length})`)}</summary><p class="wordlist" lang="kn">${words.map((w) => html`<a href="${c.href(wordPath(w))}">${w}</a> `)}</p></details>
       ${related.length ? html`<section><h2>${c.t('ಹೋಲುವ ವಚನಗಳು', 'Similar vachanas')}</h2><p class="quiet">${c.t('ಒಂದೇ ರೀತಿಯ ಅಪರೂಪದ ಪದಗಳನ್ನು ಬಳಸುವ ವಚನಗಳು.', 'Vachanas that share uncommon words with this one.')}</p><ul class="verses">${related.map((r) => vachanaItem(c, r))}</ul></section>` : ''}
       <nav class="turn" aria-label="${c.t('ಇದೇ ವಚನಕಾರರ ಇತರ ವಚನಗಳು', 'More by this vachanakara')}">${prev ? html`<a rel="prev" href="${c.href(vachanaPath(prev))}">${icon('back')}<span><small>${c.t('ಹಿಂದಿನದು', 'Previous')}</small><span lang="kn">${shorten(firstLine(prev.vachana), 34)}</span></span></a>` : html`<span></span>`}${next ? html`<a rel="next" href="${c.href(vachanaPath(next))}"><span><small>${c.t('ಮುಂದಿನದು', 'Next')}</small><span lang="kn">${shorten(firstLine(next.vachana), 34)}</span></span>${icon('chevron')}</a>` : ''}</nav>
-      ${feedbackForm(c, 'Vachana', v.id)}`,
+      <p><a class="backlink" rel="nofollow" href="${c.href(`${vachanaPath(v)}/suggest`)}">${icon('edit')}&nbsp;${c.t('ತಪ್ಪು ಕಂಡಿತೇ? ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ', 'Found a mistake? Suggest a correction')}</a></p>`,
     }));
   });
 
@@ -599,7 +603,7 @@ Sitemap: ${site.config.siteUrl}/sitemap-index.xml
   app.get('/sitemaps/:part', async (req, reply) => {
     const [, kind, n] = req.params.part.match(/^([a-z]+)(?:-(\d{1,4}))?\.xml$/) ?? [];
     let urls;
-    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', '/help'].map((p) => [p]);
+    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
     else if (kind === 'vachanakaaras') urls = (await db.all('SELECT id, name, updated_at FROM vachanakaaras ORDER BY id')).map((p) => [vachanakaaraPath(p), p.updated_at]);
     else if (kind === 'vachanas' && n > 0) urls = (await db.all("SELECT id, vachana, updated_at FROM vachanas WHERE vachana > '' ORDER BY id LIMIT ? OFFSET ?", SITEMAP, (n - 1) * SITEMAP)).map((v) => [vachanaPath(v), v.updated_at]);
     if (!urls?.length) return reply.callNotFound();

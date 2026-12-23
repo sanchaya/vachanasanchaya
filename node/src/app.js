@@ -6,6 +6,7 @@ import fastifyStatic from '@fastify/static';
 import nodemailer from 'nodemailer';
 import { loadCorpus } from './corpus.js';
 import { headKey } from './lexicon.js';
+import { openDb } from './db.js';
 import { shareRoutes } from './share.js';
 import { compress, pageCache, pickEncoding } from './cache.js';
 import { BLOCKED_BOTS, ROLES, crawlLimit, parseCookies, rateLimiter, sealer } from './security.js';
@@ -15,6 +16,7 @@ import { errorPage } from './views/layout.js';
 import accountRoutes from './routes/account.js';
 import adminRoutes from './routes/admin.js';
 import apiRoutes from './routes/api.js';
+import engageRoutes from './routes/engage.js';
 import noteRoutes from './routes/notes.js';
 import publicRoutes from './routes/public.js';
 import researchRoutes from './routes/research.js';
@@ -52,6 +54,8 @@ export async function buildApp({ db, config, mailer, literature }) {
   for (const name of ['content', 'texts']) {
     if (await db.value('SELECT value FROM meta WHERE name = ?', name) === undefined) await db.run('INSERT INTO meta (name, value) VALUES (?, 1)', name);
   }
+  // Where readers' suggestions go. A preview keeps them apart from its database, which is replaced now and then.
+  const inbox = config.inbox ? await openDb(config.inbox) : db;
   const versions = async () => Object.fromEntries((await db.all("SELECT name, value FROM meta WHERE name IN ('content', 'texts')")).map((r) => [r.name, r.value]));
   let seen = await versions();
   let glossary;
@@ -73,7 +77,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   };
 
   const site = {
-    db, config, mailer, seal, open, allow, cache, manifest, icons, literature, outward,
+    db, inbox, config, mailer, seal, open, allow, cache, manifest, icons, literature, outward,
     t: wording(literature.words),
     /** Full address of a page, for links that leave the site. */
     url: (path) => config.siteUrl + outward(path),
@@ -119,7 +123,7 @@ export async function buildApp({ db, config, mailer, literature }) {
       seen = v;
     } catch (e) { app.log.error(e); }
   }, 3000).unref();
-  app.addHook('onClose', async () => { clearInterval(watch); clearTimeout(timer); closing.abort(); await site.loading; });
+  app.addHook('onClose', async () => { clearInterval(watch); clearTimeout(timer); closing.abort(); await site.loading; if (inbox !== db) await inbox.close(); });
   app.decorate('site', site);
   app.decorateRequest('c', null);
   app.decorateReply('private', false);
@@ -221,11 +225,11 @@ export async function buildApp({ db, config, mailer, literature }) {
     req.c = context(site, req, { locale, user, flash, cookies });
   });
 
-  // A preview takes nothing in but words to look up.
+  // A preview takes nothing in but words to look up, and suggestions, which nobody sees before a reviewer.
   if (config.preview) {
     app.addHook('preValidation', async (req, reply) => {
       const path = req.routeOptions.url ?? '';
-      if (req.method === 'POST' ? path === '/glossaries/search' : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
+      if (req.method === 'POST' ? ['/glossaries/search', '/suggestions', '/reading-lists'].includes(path) : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
       return reply.code(403).page(errorPage(req.c, 'preview'));
     });
   }
@@ -291,7 +295,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   });
 
   shareRoutes(app, site);
-  for (const routes of [publicRoutes, researchRoutes, noteRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
+  for (const routes of [publicRoutes, researchRoutes, noteRoutes, engageRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
   return app;
 }
 
