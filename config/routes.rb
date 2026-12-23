@@ -2,7 +2,7 @@ require 'api_constraints'
 
 KannadaVachana::Application.routes.draw do
 
-  match '/sitemap.xml' => 'sitemap#index', :as => 'sitemap', :via => :get
+  match '/sitemap.xml' => redirect('/sitemap-index.xml'), :via => :get
 
   root :to => "home#index"
 
