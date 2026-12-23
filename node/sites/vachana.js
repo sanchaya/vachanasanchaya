@@ -32,7 +32,9 @@ export default {
   name: ['ವಚನ ಸಂಚಯ', 'Vachana Sanchaya'],
   mark: 'ವ',
   /** Width and height of public/icons/vachana-logo.png. Without it the icon is drawn from mark and accent. */
-  logo: [400, 109],
+  logo: [192, 192],
+  /** The same for vachana-wordmark.png, the name drawn as letters. Without it the name is plain text. */
+  wordmark: [755, 108],
   /** What search engines are told about the site as a whole. */
   seo: {
     title: ['ವಚನ ಸಂಚಯ (Vachana Sanchaya): ವಚನ ಸಾಹಿತ್ಯದ ಹುಡುಕಾಟ ಮತ್ತು ಸಂಶೋಧನೆ', 'Vachana Sanchaya (ವಚನ ಸಂಚಯ): search and study Vachana Sahitya'],
