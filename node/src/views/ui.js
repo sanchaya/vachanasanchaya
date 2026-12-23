@@ -60,23 +60,11 @@ export function mark(text, at, length = 1) {
   return [...out, text.slice(from)];
 }
 
-/** The lines around the marked words, or the opening lines. */
-export function excerpt(text, at = [], length = 1, lines = 4) {
-  const all = text.split('\n');
-  if (all.length <= lines + 1) return mark(text, at, length);
-  const first = [...tokens(text)][at[0] ?? 0]?.start ?? 0;
-  const line = text.slice(0, first).split('\n').length - 1;
-  const top = Math.max(0, Math.min(line - 1, all.length - lines));
-  const skipped = all.slice(0, top).join('\n');
-  const before = [...tokens(skipped)].length;
-  return [top ? '… ' : '', ...mark(all.slice(top, top + lines).join('\n'), at.map((i) => i - before).filter((i) => i >= 0), length), top + lines < all.length ? ' …' : ''];
-}
-
 export const saveButton = (c, id) => html`<button type="button" class="round" data-save="${id}" aria-pressed="false" aria-label="${c.t('ವಚನವನ್ನು ಉಳಿಸು', 'Save this vachana')}">${icon('bookmark')}</button>`;
 
-/** One vachana in a list. */
-export const vachanaItem = (c, v, { at, length, count, query, lines } = {}) => html`<li class="verse-item"><a class="verse-link" href="${c.href(vachanaPath(v))}${query ? `?${query}` : ''}"><p class="verse-text" lang="kn">${excerpt(verse(v.vachana), at, length, lines)}</p></a>
-  <div class="verse-foot"><span><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a>${v.vachanaid ? html`<span class="quiet"> ${c.t('ವಚನ', 'Vachana')} ${c.n(v.vachanaid)}</span>` : ''}${count > 1 ? html`<span class="quiet"> ${c.t(`${c.n(count)} ಬಾರಿ`, `${count} times`)}</span>` : ''}</span>${saveButton(c, v.id)}</div></li>`;
+/** One vachana in a list, in full. */
+export const vachanaItem = (c, v, { at = [], length, count, query } = {}) => html`<li class="verse-item"><a class="verse-link" href="${c.href(vachanaPath(v))}${query ? `?${query}` : ''}"><p class="verse-text" lang="kn">${mark(verse(v.vachana), at, length)}</p></a>
+  <div class="verse-foot"><span><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a>${v.vachanaid ? html`<span class="quiet"> ${c.t('ವಚನ', 'Vachana')} ${c.n(v.vachanaid)}</span>` : ''}${count > 1 ? html`<span class="quiet"> ${c.t(`${c.n(count)} ಬಾರಿ`, `${count} times`)}</span>` : ''}</span><span class="tool-row"><a class="round" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}" aria-label="${c.t('ಉಲ್ಲೇಖಿಸಿ', 'Cite')}">${icon('quote')}</a>${saveButton(c, v.id)}</span></div></li>`;
 
 export const VACHANAS = 'SELECT v.id, v.vachanaid, v.vachana, v.name, v.meaning, v.vachanakaara_id, v.updated_at, p.name AS poet, p.ankitha_naama FROM vachanas v LEFT JOIN vachanakaaras p ON p.id = v.vachanakaara_id WHERE v.id';
 

@@ -15,7 +15,9 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 - `*` stands for any letters.
 - Latin letters are matched by sound, loosely: `kayaka`, `kaayaka` and `kāyaka` all find ಕಾಯಕ.
 - Results can be limited to a vachanakara or a first letter.
-- Beside the results is an index: how many vachanas hold the word under each first letter and for each vachanakara. Choose one to narrow the search.
+- Beside the results is an index: every vachanakara who uses the word, in how many vachanas and how many times, and how many vachanas begin with each letter. Choose one to narrow the search; the word stays.
+- The page of each vachanakara has the same index of first letters for that person's vachanas.
+- The quotation mark on a vachana opens its citation in each style, to copy or to save as BibTeX.
 - The searched word is marked in every result. Part of a word marks the whole word around it.
 - Choosing a result opens the vachana over the list. The results can be saved as BibTeX (the first 500).
 
@@ -23,7 +25,7 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 
 | Tool | Question it answers |
 | --- | --- |
-| Concordance | How is the word used? Every use on one line, sorted by the word before or after. |
+| Concordance | How is the word used? Every use in its whole line, with the lines around it and the complete vachana beside it. Sort by the word before or after, or line the uses up with the word in the middle. |
 | Spread | Who uses it, and in which century? |
 | Nearby words | Which words keep its company? |
 | Words | Which words does everyone, or one vachanakara, use most? |

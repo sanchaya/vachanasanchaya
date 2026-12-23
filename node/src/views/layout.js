@@ -25,7 +25,7 @@ export function layout(c, { title, description, active, body, data, noindex, wid
     literature.razorpayButton && ['/support', 'ಬೆಂಬಲಿಸಿ', 'Support us'],
     ['https://sanchaya.org', 'ಸಂಚಯ ಯೋಜನೆಗಳು', 'Sanchaya projects'], ...(literature.social ?? []),
   ].filter(Boolean);
-  const item = ([p, kn, en]) => html`<a href="${href(p)}"${active === p || c.path === p ? html` aria-current="page"` : ''}>${t(kn, en)}</a>`;
+  const item = ([p, kn, en]) => html`<a href="${href(p)}"${active === p || (c.path === p && !(active && NAV.some(([x]) => x === p))) ? html` aria-current="page"` : ''}>${t(kn, en)}</a>`;
   const full = title ? `${title} | ${name}` : seo ? t(...seo.title) : name;
   const about = description ?? (seo ? t(...seo.description) : t('ಕನ್ನಡ ಸಾಹಿತ್ಯದ ಹುಡುಕಾಟ, ಓದು ಮತ್ತು ಭಾಷಾ ಸಂಶೋಧನೆಗೆ ಮುಕ್ತ ವೇದಿಕೆ.', 'A free, open platform to search, read and study Kannada literature.'));
   const link = (l) => site.config.siteUrl + (l === 'en' ? `/en${plain === '/' ? '' : site.outward(plain)}` : site.outward(plain));

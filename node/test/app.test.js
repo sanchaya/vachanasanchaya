@@ -30,6 +30,15 @@ test('search: whole word, part of a word, Latin letters, and views', async () =>
   assert.equal(await count('vachana=zzz'), 0);
   for (const view of ['kwic', 'spread', 'near']) assert.equal((await ask(`/vachanas?vachana=ಭಕ್ತನ&view=${view}`)).statusCode, 200, view);
 });
+test('the concordance shows whole lines, and the aligned view stays', async () => {
+  const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&view=kwic');
+  const items = body.match(/<ol class="lines"[^]*?<\/ol>/)[0].match(/<li>[^]*?<\/li>/g);
+  assert.equal(items.length, 2);
+  const lines = new Set((await db.all('SELECT vachana FROM vachanas')).flatMap((v) => v.vachana.split(/\r?\n/)));
+  for (const li of items) assert.ok(lines.has(li.match(/<span>([^]*?)<\/span>/)[1].replace(/<\/?mark>/g, '')), 'the line is not cut');
+  assert.match((await ask('/en/vachanas?vachana=ಕಾಯಕ&view=kwic&lines=aligned')).body, /<table class="kwic">/);
+  assert.equal((body.match(/<nav class="bar-nav"[^]*?<\/nav>/)[0].match(/aria-current/g) ?? []).length, 1, 'one place in the menu is marked');
+});
 test('results show the word, count it by letter and poet, and open in place', async () => {
   const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&search_type=like_search');
   const items = body.match(/<ul class="verses">[^]*?<\/ul>/)[0];
@@ -38,12 +47,31 @@ test('results show the word, count it by letter and poet, and open in place', as
   const index = body.match(/<aside class="concord-index">[^]*?<\/aside>/)[0];
   const total = [...index.matchAll(/<small>(\d+)<\/small>/g)].reduce((n, m) => n + Number(m[1]), 0);
   assert.equal(total, shown, 'the letters add up to the results');
+  const people = [...index.matchAll(/<td class="num">([\d,]+)<\/td><td class="num">([\d,]+)<\/td>/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(people[0][0], shown, 'everyone comes first, with all the vachanas');
+  for (const k of [0, 1]) assert.equal(people.slice(1).reduce((n, p) => n + p[k], 0), people[0][k], 'the vachanakaras add up');
+  assert.equal(people[0][1], items.match(/<mark/g).length, 'the whole text shows every use');
+  const one = index.match(/href="([^"]*vachanakaara=\d+[^"]*)"/)[1].replaceAll('&amp;', '&');
+  const narrowed = (await ask(one)).body;
+  assert.match(decodeURIComponent(one), /vachana=ಕಾಯಕ/, 'the word is kept');
+  assert.equal(narrowed.match(/<ul class="verses">[^]*?<\/ul>/)[0].match(/<li/g).length, people[1][0]);
+  assert.equal(narrowed.match(/<td class="num">/g).length, people.length * 2, 'the others stay in the list');
   const link = items.match(/class="verse-link" href="([^"]+)"/)[1].replaceAll('&amp;', '&');
   const part = await ask(`${link}&part=1`);
   assert.equal(part.statusCode, 200);
   assert.match(part.body, /<mark/);
   assert.doesNotMatch(part.body, /<html/);
   assert.equal((await ask('/vachanas?vachana=ಕಾಯಕ&format=bib')).body.match(/^@/gm).length, 2);
+});
+test('citations open over the page, and a vachanakara can be read letter by letter', async () => {
+  const cite = await ask(`${await path(1)}/cite?part=1`);
+  assert.match(cite.body, /data-copy/);
+  assert.doesNotMatch(cite.body, /<html/);
+  const page = (await ask('/vachanakaaras/1')).headers.location;
+  const { body } = await ask(page);
+  const [, href, n] = body.match(/<nav class="letters"[^]*?<a href="([^"]+)"[^>]*>[^<]*<small>([^<]+)<\/small>/);
+  const there = (await ask(decodeURIComponent(href.replaceAll('&amp;', '&').split('#')[0]))).body;
+  assert.equal(there.match(/<li class="verse-item/g).length, [...n].reduce((x, d) => x * 10 + '೦೧೨೩೪೫೬೭೮೯'.indexOf(d), 0));
 });
 test('visitors cannot inject markup', async () => {
   const r = await ask(`/vachanas?vachana=${encodeURIComponent('"><script>alert(1)</script>')}`);

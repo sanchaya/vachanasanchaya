@@ -24,7 +24,7 @@ const store = {
 let toastTimer;
 function toast(text) {
   $('.toast')?.remove();
-  document.body.append(el('p', { class: 'toast', role: 'status' }, text));
+  ($$('dialog[open]').at(-1) ?? document.body).append(el('p', { class: 'toast', role: 'status' }, text));
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('.toast')?.remove(), 2600);
 }
@@ -243,23 +243,63 @@ if (savedBox) {
 
 // ---- Lists: a vachana opens over its list, and more can be added at the end
 
-document.addEventListener('click', async (e) => {
-  const link = e.target.closest('.verse-link, .kwic th a');
-  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !getSelection().isCollapsed) return;
-  e.preventDefault();
+/** The part of a page that can be shown inside another. Without an answer the link is followed. */
+async function partOf(link) {
   const r = await fetch(`${link.href}${link.href.includes('?') ? '&' : '?'}part=1`).catch(() => null);
-  if (!r?.ok) { location.href = link.href; return; }
-  const sheet = el('dialog', { class: 'sheet reading', 'aria-label': t('ವಚನ', 'Vachana'), onclose() { sheet.remove(); globalThis.speechSynthesis?.cancel(); }, onclick(x) { if (x.target === sheet) sheet.close(); } });
-  sheet.innerHTML = await r.text();
+  if (r?.ok) return r.text();
+  location.href = link.href;
+  return null;
+}
+async function openOver(link, label, kind) {
+  const part = await partOf(link);
+  if (part === null) return null;
+  const sheet = el('dialog', { class: `sheet reading ${kind}`, 'aria-label': label, onclose() { sheet.remove(); globalThis.speechSynthesis?.cancel(); }, onclick(x) { if (x.target === sheet) sheet.close(); } });
+  sheet.innerHTML = part;
   sheet.prepend(el('button', { type: 'button', class: 'round close', 'aria-label': t('ಮುಚ್ಚು', 'Close'), onclick: () => sheet.close() }, '✕'));
   document.body.append(sheet);
   sheet.showModal();
-  const verse = $('[data-verse]', sheet);
-  showSaved(sheet);
-  readAloud($('[data-speak]', sheet), verse.textContent);
-  $('[data-copy-verse]', sheet).addEventListener('click', () => copy(`${verse.textContent}\n\n${verse.dataset.poet}\n${verse.dataset.url}`));
-  $('mark', verse)?.scrollIntoView({ block: 'nearest' });
+  return sheet;
+}
+/** Makes the buttons of a vachana that was brought into the page work. */
+function wireVachana(root) {
+  const verse = $('[data-verse]', root);
+  showSaved(root);
+  readAloud($('[data-speak]', root), verse.textContent);
+  $('[data-copy-verse]', root).addEventListener('click', () => copy(`${verse.textContent}\n\n${verse.dataset.poet}\n${verse.dataset.url}`));
+}
+// On a wide screen the whole vachana stays beside the lines that have the word.
+const beside = $('.beside aside');
+const wideEnough = matchMedia('(min-width: 1000px)');
+async function readBeside(link) {
+  for (const a of $$('.lines a[aria-current]')) a.removeAttribute('aria-current');
+  link.setAttribute('aria-current', 'true');
+  const part = await partOf(link);
+  if (part === null || !link.hasAttribute('aria-current')) return; // another line was chosen meanwhile
+  globalThis.speechSynthesis?.cancel();
+  beside.innerHTML = part;
+  beside.hidden = false;
+  wireVachana(beside);
+  const m = $('mark', beside);
+  beside.scrollTop = m ? m.offsetTop - beside.clientHeight / 2 : 0;
+}
+if (beside && wideEnough.matches && $('.lines a')) readBeside($('.lines a'));
+document.addEventListener('click', async (e) => {
+  const link = e.target.closest('.verse-link, .kwic th a, .lines a, [data-cite]');
+  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !getSelection().isCollapsed) return;
+  e.preventDefault();
+  if (link.matches('[data-cite]')) { const cites = await openOver(link, t('ಉಲ್ಲೇಖ', 'Citation'), 'cites'); if (cites) copyButtons(cites); return; }
+  if (beside && wideEnough.matches && link.matches('.lines a')) { readBeside(link); return; }
+  const sheet = await openOver(link, t('ವಚನ', 'Vachana'), '');
+  if (!sheet) return;
+  wireVachana(sheet);
+  $('mark', sheet)?.scrollIntoView({ block: 'nearest' });
 });
+// Vachanas differ in length. In two columns each one starts right below the one above it.
+const packing = new ResizeObserver((entries) => { for (const { target } of entries) target.style.setProperty('--rows', Math.ceil(target.offsetHeight) + 12); });
+function pack() {
+  for (const list of $$('.page-wide .verses')) { list.classList.add('packed'); for (const li of list.children) packing.observe(li); }
+}
+pack();
 function offerMore() {
   const pager = $('.verses + .pager');
   const next = pager && $('a[rel="next"]', pager);
@@ -274,6 +314,7 @@ function offerMore() {
     pager.replaceWith($('.verses + .pager', page) ?? '');
     button.remove();
     showSaved();
+    pack();
     items[0]?.querySelector('a').focus({ preventScroll: true });
     offerMore();
   } }, t('ಇನ್ನಷ್ಟು ತೋರಿಸು', 'Show more'));
@@ -455,7 +496,10 @@ document.addEventListener('click', async (e) => {
     if (r?.ok) { $('[data-today]').outerHTML = await r.text(); $('[data-another]').focus(); } else location.href = another.href;
   }
 });
-for (const b of $$('[data-copy]')) { b.hidden = false; b.addEventListener('click', () => copy(b.parentElement.querySelector('pre, .answer').textContent.trim())); }
+function copyButtons(root = document) {
+  for (const b of $$('[data-copy]', root)) { b.hidden = false; b.addEventListener('click', () => copy(b.parentElement.querySelector('pre, .answer').textContent.trim())); }
+}
+copyButtons();
 for (const s of $$('select[data-submit]')) s.addEventListener('change', () => s.form.requestSubmit());
 for (const f of $$('form')) {
   let dirty = false;
