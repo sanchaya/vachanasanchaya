@@ -105,6 +105,13 @@ test('forms from other sites are refused', async () => {
   }
   assert.ok(await text(1));
 });
+test('every icon has an address that changes with its content', async () => {
+  const { body } = await ask('/');
+  const found = [...body.matchAll(/"(?:https:\/\/example\.org)?(\/icons\/[^"]+)"/g)].map((m) => m[1]);
+  found.push(...(await ask('/manifest.webmanifest')).json().icons.map((i) => i.src));
+  assert.ok(found.length >= 7);
+  for (const p of found) { assert.match(p, /\?v=[0-9a-f]{8}$/); assert.equal((await ask(p)).statusCode, 200, p); }
+});
 test('only administrators get CSV and ZIP files', async () => {
   const files = [...(await ask('/admin/exports', { as: 'admin' })).body.matchAll(/href="([^"]+\.(?:csv|zip))"/g)].map((m) => m[1]);
   assert.equal(files.length, 7);

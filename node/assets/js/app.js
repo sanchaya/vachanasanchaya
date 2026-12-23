@@ -185,7 +185,7 @@ async function storeSaved() {
   if (!globalThis.caches || !navigator.serviceWorker) return;
   await navigator.serviceWorker.register('/sw.js');
   const page = $('a[href$="/saved"]').href;
-  const loaded = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(`${location.origin}/assets/`));
+  const loaded = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => ['/assets/', '/icons/'].some((p) => u.startsWith(location.origin + p)));
   const texts = Object.values(lists()).filter((ids) => ids.length).map((ids) => `${page}?ids=${ids.slice(0, 500).join(',')}`);
   const urls = new Set([page, ...texts, ...loaded]);
   const saved = await caches.open('saved');

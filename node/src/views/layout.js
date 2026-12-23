@@ -45,11 +45,11 @@ ${site.config.googleVerification && html`<meta name="google-site-verification" c
 <link rel="alternate" hreflang="en" href="${link('en')}">
 <link rel="alternate" hreflang="x-default" href="${link('kn')}">
 <meta property="og:title" content="${full}"><meta property="og:site_name" content="${name}"><meta property="og:description" content="${about}"><meta property="og:type" content="${data && title ? 'article' : 'website'}"><meta property="og:locale" content="${t('kn_IN', 'en_IN')}"><meta property="og:locale:alternate" content="${t('en_IN', 'kn_IN')}">
-<meta property="og:url" content="${link(c.locale)}"><meta property="og:image" content="${site.config.siteUrl}/icons/${literature.id}-${logo ? 'share' : '512'}.png">
+<meta property="og:url" content="${link(c.locale)}"><meta property="og:image" content="${site.config.siteUrl}${c.iconFile(logo ? 'share.png' : '512.png')}">
 <meta name="twitter:card" content="${logo ? 'summary_large_image' : 'summary'}">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
-${logo ? html`<link rel="icon" href="/icons/${literature.id}-logo.png" type="image/png">` : html`<link rel="icon" href="/icon.svg" type="image/svg+xml">`}<link rel="apple-touch-icon" href="/icons/${literature.id}-180.png"><link rel="manifest" href="/manifest.webmanifest">
+${logo ? html`<link rel="icon" href="${c.iconFile('logo.png')}" type="image/png">` : html`<link rel="icon" href="/icon.svg" type="image/svg+xml">`}<link rel="apple-touch-icon" href="${c.iconFile('180.png')}"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="${asset('sans.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('app.css')}">
 <script src="${asset('theme.js')}"></script>
@@ -60,7 +60,7 @@ ${data && html`<script type="application/ld+json">${json(data)}</script>`}
 <a class="skip" href="#main">${t('ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ', 'Skip to content')}</a>
 <header class="bar">
   <div class="bar-in">
-    <a class="brand" href="${href('/')}">${logo ? html`<img class="logo" src="/icons/${literature.id}-logo.png" alt="" width="${logo[0]}" height="${logo[1]}">` : html`<span class="mark" aria-hidden="true">${literature.mark}</span>`}${wordmark ? html`<img class="wordmark" src="/icons/${literature.id}-wordmark.png" alt="${name}" width="${wordmark[0]}" height="${wordmark[1]}">` : html`<span>${name}</span>`}</a>
+    <a class="brand" href="${href('/')}">${logo ? html`<img class="logo" src="${c.iconFile('logo.png')}" alt="" width="${logo[0]}" height="${logo[1]}">` : html`<span class="mark" aria-hidden="true">${literature.mark}</span>`}${wordmark ? html`<img class="wordmark" src="${c.iconFile('wordmark.png')}" alt="${name}" width="${wordmark[0]}" height="${wordmark[1]}">` : html`<span>${name}</span>`}</a>
     <nav class="bar-nav" aria-label="${t('ಮುಖ್ಯ', 'Main')}">${NAV.map(item)}<span class="bar-more">${more.filter((m) => m[3]).map(item)}</span></nav>
     <div class="bar-end">
       <a class="round" href="${href('/vachanas?focus=1')}" aria-label="${t('ಹುಡುಕು', 'Search')}" data-search>${icon('search')}</a>

@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
@@ -37,6 +38,8 @@ export async function buildApp({ db, config, mailer, literature }) {
     },
   });
   const manifest = existsSync(`${PUBLIC_DIR}assets/manifest.json`) ? JSON.parse(readFileSync(`${PUBLIC_DIR}assets/manifest.json`)) : {};
+  // An icon's address changes with its content, so that no browser shows an old logo beside new ones.
+  const icons = new Map(readdirSync(`${PUBLIC_DIR}icons`).map((f) => [f, `/icons/${f}?v=${createHash('sha256').update(readFileSync(`${PUBLIC_DIR}icons/${f}`)).digest('hex').slice(0, 8)}`]));
   const { seal, open } = sealer(config.secret);
   const cache = pageCache();
   const allow = rateLimiter();
@@ -63,7 +66,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   };
 
   const site = {
-    db, config, mailer, seal, open, allow, cache, manifest, literature, outward,
+    db, config, mailer, seal, open, allow, cache, manifest, icons, literature, outward,
     t: wording(literature.words),
     /** Full address of a page, for links that leave the site. */
     url: (path) => config.siteUrl + outward(path),
@@ -274,6 +277,8 @@ function context(site, req, { locale, user = null, flash = null, cookies = {} })
     d: (x) => decimal.format(x ?? 0),
     date: (s) => (s ? new Intl.DateTimeFormat(en ? 'en-IN' : 'kn-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(`${s.replace(' ', 'T')}Z`)) : ''),
     asset: (name) => `/assets/${site.manifest[name] ?? name}`,
+    /** An icon of this literature: 'logo.png' is public/icons/<id>-logo.png. */
+    iconFile: (name) => site.icons.get(`${site.literature.id}-${name}`),
     href: (path) => (!path.startsWith('/') ? path : en ? `/en${path === '/' ? '' : site.outward(path)}` : site.outward(path)),
     /** The current address with some query values changed. */
     with(changes, path) {
