@@ -348,9 +348,9 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 }
 @media (max-width: 860px) { .about-poet > * + * { margin-top: 20px; } .poet-search > * + * { margin-top: 12px; } }
 .facts dt { font-size: .9375rem; color: var(--quiet); }
-.glossary > div, .meanings > div, .versions > div { padding: 14px 0; border-top: 1px solid var(--line); }
-.glossary > div:first-child, .meanings > div:first-child, .versions > div:first-child { border-top: 0; }
-.glossary dt, .meanings dt, .versions dt { font-weight: 600; } .glossary dt a { color: inherit; text-decoration: none; }
+.glossary > div, .meanings > div { padding: 14px 0; border-top: 1px solid var(--line); }
+.glossary > div:first-child, .meanings > div:first-child { border-top: 0; }
+.glossary dt, .meanings dt { font-weight: 600; } .glossary dt a { color: inherit; text-decoration: none; }
 .glossary dd, .meanings dd { white-space: pre-line; } .hidden-sense { padding: 1px 8px; border-radius: 6px; background: var(--fill, var(--surface)); border: 1px solid var(--line); color: var(--quiet); font-size: .875rem; }
 .cloud { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; }
 .cloud a { color: inherit; text-decoration: none; }
@@ -364,7 +364,11 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .about, .press { padding-top: 32px; border-top: 1px solid var(--line); } .page > .about, .page > .press { margin-top: 36px; }
 .about h2 + *, .press ul { margin-top: 10px; } .about > * > * + h2 { margin-top: 32px; }
 .about ul, .press ul { padding: 0; list-style: none; } .about aside li, .press li { padding: 5px 0; } .press li { break-inside: avoid; }
-.about section { max-width: 68ch; }
+.about section { max-width: 68ch; } .press small { display: block; } .press p { margin-top: 14px; }
+.features { margin-top: 32px; } .features > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 18px; }
+.features > div > section { margin: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.features h3 { display: flex; align-items: center; gap: 10px; } .features h3 .icon { width: 24px; height: 24px; color: var(--accent); }
+.features ul { padding: 0; list-style: none; } .features li { margin-top: 12px; } .features li a { font-weight: 600; } .features small { display: block; color: var(--quiet); }
 .parts { display: grid; gap: 32px 56px; } .parts section { margin: 0; }
 @media (max-width: 860px) { .about aside { margin-top: 32px; } }
 @media (min-width: 861px) {

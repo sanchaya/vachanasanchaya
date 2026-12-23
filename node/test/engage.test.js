@@ -155,3 +155,15 @@ test('a preview keeps suggestions in a file of its own, and a script brings them
   await real.close();
   rmSync(dir, { recursive: true });
 });
+
+test('the About page shows what the site can do, with links that work, and dated articles', async () => {
+  for (const lang of ['', '/en']) {
+    const { body } = await s.ask(`${lang}/about_us`);
+    const features = body.split('class="features"')[1].split('class="about"')[0];
+    const links = [...new Set([...features.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replaceAll('&amp;', '&')))];
+    assert.ok(links.length > 15);
+    for (const link of links) assert.ok([200, 302].includes((await s.ask(link)).statusCode), link);
+    assert.doesNotMatch(body, /Invalid Date|undefined|class="versions"/);
+    assert.match(body, /diff\.wikimedia\.org\/2014\/03\/12/);
+  }
+});
