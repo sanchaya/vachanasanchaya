@@ -40,14 +40,17 @@ test('an administrator records the decision, and deleting leaves no personal det
   assert.equal(await db.value("SELECT COUNT(*) FROM activities WHERE parameters LIKE '%suma@%'"), 0);
 });
 test('the terms say whose the texts are, and exist only where a site has them', async () => {
-  assert.match((await ask('/en/terms')).body, /Nobody owns the rights/);
+  assert.match((await ask('/en/terms')).body, /Nobody owns the rights[^]*by-sa\/3\.0\/">CC BY-SA 3\.0<\/a>/);
   assert.equal((await ask('/terms')).statusCode, 200);
   const dasa = await start({ site: 'dasa' });
   try { assert.equal((await dasa.ask('/terms')).statusCode, 404); assert.doesNotMatch((await dasa.ask('/help')).body, /href="\/terms"/); } finally { await dasa.stop(); }
 });
-test('the foot says the project is non-commercial, and names the commission only where there is one', async () => {
-  const foot = (r) => r.body.slice(r.body.indexOf('<footer'));
-  assert.match(foot(await ask('/en/help')), /non-commercial project(?![^]*commission)[^]*\/en\/removal-request/i);
+test('the foot says the project is non-commercial, asks for a citation and does not speak of commission', async () => {
   const shop = await start({ amazonTag: 'test-21' });
-  try { assert.match(foot(await shop.ask('/en/help')), /Commission from books/); } finally { await shop.stop(); }
+  try {
+    const { body } = await shop.ask('/en/help');
+    const foot = body.slice(body.indexOf('<footer'));
+    assert.match(foot, /non-commercial project[^]*please cite[^]*\/en\/removal-request/);
+    assert.doesNotMatch(foot + (await shop.ask('/en/terms')).body, /commission/i);
+  } finally { await shop.stop(); }
 });

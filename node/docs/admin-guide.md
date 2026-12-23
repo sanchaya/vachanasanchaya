@@ -70,9 +70,9 @@ The foot of every page links to `/removal-request`, where anyone can ask for som
 
 ### Terms of use and the non-commercial statement
 
-`/terms` says that nobody owns the text of the vachanas and that meanings from printed glossaries are credited to their books. Change it under Pages.
+`/terms` says that nobody owns the text of the vachanas and that the printed volumes are used under CC BY-SA 3.0, and that meanings from printed glossaries are credited to their books. Change it under Pages.
 
-The foot of every page says that the project is non-commercial. It describes how the site is run and puts no limit on others, because CC0 and GPLv3 both allow commercial use. When `AMAZON_TAG` is set, it also says that commission from book links goes towards running the site.
+The foot of every page says that the project is non-commercial. It describes how the site is run and puts no limit on others, because CC0 and GPLv3 both allow commercial use. It also asks people who use the content to cite the site. That is a request, not a condition.
 
 ### Reading lists, word of the week, research and reviews
 
