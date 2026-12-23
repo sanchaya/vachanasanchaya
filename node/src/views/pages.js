@@ -28,6 +28,6 @@ const PARTS = (c) => [
     c.t('/ ಹುಡುಕು ಕ್ಷೇತ್ರಕ್ಕೆ ಹೋಗುತ್ತದೆ. ಎಡ ಮತ್ತು ಬಲ ಬಾಣಗಳು ಹಿಂದಿನ ಮತ್ತು ಮುಂದಿನ ವಚನಕ್ಕೆ. Ctrl+M ಕನ್ನಡ ಟೈಪಿಂಗ್ ಆರಂಭಿಸುತ್ತದೆ ಅಥವಾ ನಿಲ್ಲಿಸುತ್ತದೆ.', '/ goes to the search field. The left and right arrows open the previous and next vachana. Ctrl+M turns Kannada typing on or off.'),
   ]],
 ];
-export const HELP = (c) => html`<h1>${c.t('ಸಹಾಯ', 'Help')}</h1><div class="prose">${PARTS(c).map(([title, list]) => html`<h2>${title}</h2>${list.map((p) => html`<p>${p}</p>`)}`)}
-  <h2>${c.t('ತಪ್ಪು ಕಂಡರೆ', 'If you find a mistake')}</h2><p>${c.t('ಪ್ರತಿ ವಚನ ಮತ್ತು ವಚನಕಾರರ ಪುಟದ ಕೊನೆಯಲ್ಲಿ ತಿಳಿಸುವ ಅವಕಾಶವಿದೆ. ಪ್ರವೇಶ ಬೇಕಿಲ್ಲ.', 'Every page of a vachana or vachanakara ends with a form to tell us. You do not need to sign in.')}</p>
-  <h2>${c.t('ತಂತ್ರಾಂಶಗಳಿಗೆ', 'For programs')}</h2><p>${c.t('ಹುಡುಕಾಟಕ್ಕೆ', 'To search, use')} <code>/api/search?q=${c.site.literature.examples[0]}</code></p></div>`;
+export const HELP = (c) => html`<h1>${c.t('ಸಹಾಯ', 'Help')}</h1><div class="parts">${PARTS(c).map(([title, list]) => html`<section><h2>${title}</h2>${list.map((p) => html`<p>${p}</p>`)}</section>`)}
+  <section><h2>${c.t('ತಪ್ಪು ಕಂಡರೆ', 'If you find a mistake')}</h2><p>${c.t('ಪ್ರತಿ ವಚನ ಮತ್ತು ವಚನಕಾರರ ಪುಟದ ಕೊನೆಯಲ್ಲಿ ತಿಳಿಸುವ ಅವಕಾಶವಿದೆ. ಪ್ರವೇಶ ಬೇಕಿಲ್ಲ.', 'Every page of a vachana or vachanakara ends with a form to tell us. You do not need to sign in.')}</p></section>
+  <section><h2>${c.t('ತಂತ್ರಾಂಶಗಳಿಗೆ', 'For programs')}</h2><p>${c.t('ಹುಡುಕಾಟಕ್ಕೆ', 'To search, use')} <code>/api/search?q=${c.site.literature.examples[0]}</code></p></section></div>`;

@@ -22,7 +22,8 @@ export const searchField = (c, { name = 'vachana', value = '', label, placeholde
   ${icon('search')}<input type="search" name="${name}" value="${value}" aria-label="${label}" placeholder="${placeholder ?? label}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-ime${suggest ? html` data-suggest="${c.href('/vachanas/autocomplete')}"` : ''}${focus ? html` autofocus` : ''}>
   <button type="submit" class="button">${c.t('ಹುಡುಕು', 'Search')}</button></div>`;
 
-export const select = (name, label, options, value) => html`<label class="field"><span>${label}</span><select name="${name}">${options.map(([v, text]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${text}</option>`)}</select></label>`;
+/** submit: choosing an entry is enough, there is nothing else to fill in. */
+export const select = (name, label, options, value, submit) => html`<label class="field"><span>${label}</span><select name="${name}"${submit ? html` data-submit` : ''}>${options.map(([v, text]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${text}</option>`)}</select></label>`;
 
 export const poetOptions = (c, blank) => [['', blank], ...[...c.site.corpus.poets.values()].sort((a, b) => (a.name < b.name ? -1 : 1)).map((p) => [p.id, p.name])];
 

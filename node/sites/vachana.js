@@ -48,19 +48,21 @@ export default {
   },
   examples: ['ಕಾಯಕ', 'ಭಕ್ತಿ', 'ಲಿಂಗ', 'ಅನುಭಾವ', 'ದಾಸೋಹ'],
   hint: 'ಕಾಯಕ, kayaka',
+  /** Shown at the foot of every page. It speaks of the texts alone: introductions, meanings and book covers may belong to others. */
+  licence: (c) => html`${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು:', 'The text of the vachanas is in the public domain:')} <a href="${c.t('https://creativecommons.org/publicdomain/zero/1.0/deed.kn', 'https://creativecommons.org/publicdomain/zero/1.0/')}" rel="license">CC0 1.0</a>. `,
   /** Books at the Internet Archive. Leave out to hide the page. */
   bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
   social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter']],
   /** Public id of the payment button. Leave out to hide the support page. */
   razorpayButton: 'pl_FTB1pZqrFP6jrt',
-  about: (c) => html`<h1>${c.t('ವಚನ ಸಂಚಯದ ಬಗ್ಗೆ', 'About Vachana Sanchaya')}</h1><div class="prose">
-    <p>${c.t('ವಚನ ಸಂಚಯ ಕನ್ನಡ ಸಾಹಿತ್ಯಾಸಕ್ತರು, ಸಂಶೋಧಕರು ಮತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ರೂಪಿಸಿದ ಮುಕ್ತ ವೇದಿಕೆ. ಇದು ಕನ್ನಡ ಸಂಚಯ ಯೋಜನೆಯ ಭಾಗ. ಲಾಭದ ಉದ್ದೇಶವಿಲ್ಲದೆ, ಶಾಸ್ತ್ರೀಯ ಕನ್ನಡ ಸಾಹಿತ್ಯದ ಸಂಶೋಧನೆಗೆ ಬೇಕಾದ ತಾಂತ್ರಿಕ ಸಾಧನಗಳನ್ನು ಎಲ್ಲರಿಗೂ ಒದಗಿಸುವುದು ನಮ್ಮ ಗುರಿ.', 'Vachana Sanchaya is an open platform for readers, researchers and students of Kannada literature. It is part of Kannada Sanchaya, a community that builds language technology together. It is not run for profit.')}</p>
-    <h2>${c.t('ಹಿನ್ನೆಲೆ', 'How it began')}</h2>
+  about: (c) => html`<h1>${c.t('ವಚನ ಸಂಚಯದ ಬಗ್ಗೆ', 'About Vachana Sanchaya')}</h1>
+    <p class="opening">${c.t('ವಚನ ಸಂಚಯ ಕನ್ನಡ ಸಾಹಿತ್ಯಾಸಕ್ತರು, ಸಂಶೋಧಕರು ಮತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ರೂಪಿಸಿದ ಮುಕ್ತ ವೇದಿಕೆ. ಇದು ಕನ್ನಡ ಸಂಚಯ ಯೋಜನೆಯ ಭಾಗ. ಲಾಭದ ಉದ್ದೇಶವಿಲ್ಲದೆ, ಶಾಸ್ತ್ರೀಯ ಕನ್ನಡ ಸಾಹಿತ್ಯದ ಸಂಶೋಧನೆಗೆ ಬೇಕಾದ ತಾಂತ್ರಿಕ ಸಾಧನಗಳನ್ನು ಎಲ್ಲರಿಗೂ ಒದಗಿಸುವುದು ನಮ್ಮ ಗುರಿ.', 'Vachana Sanchaya is an open platform for readers, researchers and students of Kannada literature. It is part of Kannada Sanchaya, a community that builds language technology together. It is not run for profit.')}</p>
+    <div class="about"><section><h2>${c.t('ಹಿನ್ನೆಲೆ', 'How it began')}</h2>
     <p>${c.t('೨೦೧೩ರಲ್ಲಿ ಪ್ರೊ. ಓ.ಎಲ್. ನಾಗಭೂಷಣ ಸ್ವಾಮಿ ಮತ್ತು ಲೇಖಕ, ಪ್ರಕಾಶಕ ವಸುಧೇಂದ್ರ ಅವರ ವಚನ ಸಂಶೋಧನೆಗೆ ನೆರವಾಗುವಾಗ ಈ ಕೆಲಸ ಆರಂಭವಾಯಿತು. ಆಗ ಲಭ್ಯವಿದ್ದ ವಚನಗಳು ಯೂನಿಕೋಡ್‌ನಲ್ಲಿ ಇರಲಿಲ್ಲ, ಹಾಗಾಗಿ ಹುಡುಕಲು ಆಗುತ್ತಿರಲಿಲ್ಲ.', 'The work began in 2013, while helping Professor O.L. Nagabhushana Swamy and the author and publisher Vasudhendra with research on the vachanas. The texts available then were not in Unicode, so they could not be searched.')}</p>
     <p>${c.t('ಪವಿತ್ರ ಹಂಚಗಯ್ಯ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿದರು, ಓಂಶಿವಪ್ರಕಾಶ್ ವೇದಿಕೆಯ ವಿನ್ಯಾಸ ರೂಪಿಸಿದರು, ದೇವರಾಜ್ ಅದನ್ನು ನಿರ್ಮಿಸಿದರು. ವಾರಾಂತ್ಯ ಮತ್ತು ರಜಾದಿನಗಳಲ್ಲಿ, ಮುಕ್ತ ತಂತ್ರಾಂಶಗಳನ್ನು ಬಳಸಿ ಈ ಯೋಜನೆ ಬೆಳೆಯಿತು.', 'Pavithra Hanchagaiah converted the texts to Unicode, Omshivaprakash designed the platform and Devaraju built it. The project grew over weekends and holidays, using free and open source software.')}</p>
-    <h2>${c.t('ಮಾರ್ಗದರ್ಶನ', 'Guidance')}</h2><ul><li>${c.t('ವಸುಧೇಂದ್ರ', 'Vasudhendra')}</li><li>${c.t('ಓ.ಎಲ್. ನಾಗಭೂಷಣ ಸ್ವಾಮಿ', 'O.L. Nagabhushana Swamy')}</li></ul>
+    <h2>${c.t('ಆವೃತ್ತಿಗಳು', 'Versions')}</h2><dl class="versions">${HISTORY.map(([v, kn, en]) => html`<div><dt>${v}</dt><dd>${c.t(kn, en)}</dd></div>`)}</dl></section>
+    <aside><h2>${c.t('ಮಾರ್ಗದರ್ಶನ', 'Guidance')}</h2><ul><li>${c.t('ವಸುಧೇಂದ್ರ', 'Vasudhendra')}</li><li>${c.t('ಓ.ಎಲ್. ನಾಗಭೂಷಣ ಸ್ವಾಮಿ', 'O.L. Nagabhushana Swamy')}</li></ul>
     <h2>${c.t('ತಂತ್ರಜ್ಞರ ತಂಡ', 'Technical team')}</h2><ul><li>${c.t('ದೇವರಾಜ್ ಕೆ.', 'Devaraj K.')}</li><li>${c.t('ಪವಿತ್ರ ಹೆಚ್.', 'Pavithra H.')}</li><li>${c.t('ಓಂಶಿವಪ್ರಕಾಶ್ ಎಚ್.ಎಲ್.', 'Omshivaprakash H.L.')}</li></ul>
-    <h2>${c.t('ಇನ್ನಷ್ಟು', 'More')}</h2><ul><li><a href="https://sanchaya.org">${c.t('ಕನ್ನಡ ಸಂಚಯ', 'Kannada Sanchaya')}</a></li><li><a href="https://pada.sanchaya.net/about">${c.t('ಸಂಚಯ ತಂಡ', 'The Sanchaya team')}</a></li><li><a href="https://sanchi.org">${c.t('ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನ', 'Sanchi Foundation')}</a></li></ul>
-    <h2>${c.t('ಸುದ್ದಿಯಲ್ಲಿ', 'In the news')}</h2><ul>${PRESS.map(([url, title, where]) => html`<li><a href="${url}">${title}</a> <span class="quiet">${where}</span></li>`)}</ul>
-    <h2>${c.t('ಆವೃತ್ತಿಗಳು', 'Versions')}</h2><dl class="versions">${HISTORY.map(([v, kn, en]) => html`<div><dt>${v}</dt><dd>${c.t(kn, en)}</dd></div>`)}</dl></div>`,
+    <h2>${c.t('ಇನ್ನಷ್ಟು', 'More')}</h2><ul><li><a href="https://sanchaya.org">${c.t('ಕನ್ನಡ ಸಂಚಯ', 'Kannada Sanchaya')}</a></li><li><a href="https://pada.sanchaya.net/about">${c.t('ಸಂಚಯ ತಂಡ', 'The Sanchaya team')}</a></li><li><a href="https://sanchi.org">${c.t('ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನ', 'Sanchi Foundation')}</a></li></ul></aside></div>
+    <section class="press"><h2>${c.t('ಸುದ್ದಿಯಲ್ಲಿ', 'In the news')}</h2><ul>${PRESS.map(([url, title, where]) => html`<li><a href="${url}">${title}</a> <span class="quiet">${where}</span></li>`)}</ul></section>`,
 };

@@ -22,7 +22,7 @@ export function layout(c, { title, description, active, body, data, noindex, wid
     ['/reference_books', 'ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources'], ['/word_lists', 'ಹುಡುಕಿದ ಪದಗಳು', 'Searched words'],
     ['/help', 'ಸಹಾಯ', 'Help'], ['/about_us', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About'],
     literature.razorpayButton && ['/support', 'ಬೆಂಬಲಿಸಿ', 'Support us'],
-    ['https://sanchaya.org', 'ಸಂಚಯ ಯೋಜನೆಗಳು', 'Sanchaya projects'], ...(literature.social ?? []),
+    ...(literature.social ?? []),
   ].filter(Boolean);
   const item = ([p, kn, en]) => html`<a href="${href(p)}"${active === p || (c.path === p && !(active && NAV.some(([x]) => x === p))) ? html` aria-current="page"` : ''}>${t(kn, en)}</a>`;
   const full = title ? `${title} | ${name}` : seo ? t(...seo.title) : name;
@@ -83,6 +83,10 @@ ${body}
     <fieldset class="segmented" data-theme-choice hidden><legend class="sr">${t('ಬಣ್ಣ', 'Appearance')}</legend>
       ${[['auto', 'ಸಾಧನದಂತೆ', 'Auto'], ['light', 'ಬೆಳಕು', 'Light'], ['dark', 'ಕತ್ತಲು', 'Dark']].map(([v, kn, en]) => html`<label><input type="radio" name="theme" value="${v}"><span>${t(kn, en)}</span></label>`)}
     </fieldset>
+    <div class="foot-about">
+      <p><a href="https://sanchaya.org">${t('ಸಂಚಯ', 'Sanchaya')}</a><a href="https://sanchi.org">${t('ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನ', 'Sanchi Foundation')}</a></p>
+      <p>${literature.licence?.(c)}${t('ತಂತ್ರಾಂಶ:', 'Software:')} <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="license">GPLv3</a>.</p>
+    </div>
   </div>
 </footer>
 <nav class="tabs" aria-label="${t('ವಿಭಾಗಗಳು', 'Sections')}">

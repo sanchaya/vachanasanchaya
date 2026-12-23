@@ -95,7 +95,7 @@ if (matchMedia('(pointer: fine)').matches) {
       if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'm' && typed.has(document.activeElement)) { e.preventDefault(); typing.on = !typing.on; store.set('typing', typing.on); applyTyping(); }
     });
     const pick = el('select', { 'aria-label': t('ಕನ್ನಡ ಕೀಲಿಮಣೆ', 'Kannada keyboard'), onchange() { typing.layout = pick.value; typing.on = true; store.set('typing', true); store.set('layout', pick.value); applyTyping(); } }, ...LAYOUTS.map(([id, name]) => el('option', { value: id, selected: id === typing.layout }, name)));
-    $('.foot-in').append(el('label', { class: 'field' }, el('span', {}, t('ಕನ್ನಡ ಕೀಲಿಮಣೆ (Ctrl+M)', 'Kannada keyboard (Ctrl+M)')), pick));
+    $('.foot-about').before(el('label', { class: 'field' }, el('span', {}, t('ಕನ್ನಡ ಕೀಲಿಮಣೆ (Ctrl+M)', 'Kannada keyboard (Ctrl+M)')), pick));
   }
 }
 
@@ -161,6 +161,8 @@ for (const input of $$('[data-suggest]')) {
 
 // ---- Finding a name in a long menu by typing part of it, in Kannada or Latin letters
 
+const cross = el('template');
+cross.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 for (const menu of $$('.field > select')) {
   if (menu.options.length < 50) continue;
   const names = [...menu.options].map((o, i) => ({ i, word: o.text.trim(), roman: o.value ? romanize(o.text.trim()) : '', key: ` ${fold(o.text)}` }));
@@ -172,25 +174,55 @@ for (const menu of $$('.field > select')) {
     return k ? [...has.filter((x) => x.key.includes(` ${k}`)), ...has.filter((x) => !x.key.includes(` ${k}`))] : names;
   };
   const label = $('span', menu.parentElement).textContent;
+  // Where several can be chosen, each choice becomes a tag below the form and the field is free for the next name.
+  const many = 'many' in menu.parentElement.dataset;
+  const tags = $('.tags', menu.form);
+  const add = (x) => {
+    menu.selectedIndex = 0;
+    input.value = '';
+    if (!menu.options[x.i].value || $$('input', tags).some((i) => i.value === menu.options[x.i].value)) return;
+    tags.append(el('span', { class: 'tag' }, el('input', { type: 'hidden', name: 'vachanakaara', value: menu.options[x.i].value }), el('span', { lang: 'kn' }, x.word),
+      el('button', { type: 'button', 'aria-label': t(`${x.word} ತೆಗೆ`, `Remove ${x.word}`) }, cross.content.cloneNode(true))));
+    invite();
+  };
+  const invite = () => { input.placeholder = tags.childElementCount ? t('ಇನ್ನೊಬ್ಬರನ್ನು ಸೇರಿಸಿ', 'Add another') : names[0].word; };
   const input = el('input', { type: 'text', 'aria-label': label, value: chosen().word, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: t('ಹೆಸರು ಬರೆಯಿರಿ', 'Type a name') });
   const box = combobox(input, label, (x) => {
+    if (many) { add(x); return; }
     menu.selectedIndex = x.i;
     input.value = x.word;
     menu.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  const open = () => { input.select(); box.show(names, chosen().i); };
+  const open = () => { input.select(); box.show(names, many ? -1 : chosen().i); };
   menu.hidden = true;
   menu.parentElement.classList.add('find');
   menu.before(input);
   menu.after(box.list);
+  if (many) {
+    names[0].word = t('ಎಲ್ಲರೂ', 'Everyone');
+    menu.removeAttribute('name');
+    input.value = '';
+    invite();
+    tags.addEventListener('click', (e) => {
+      const off = e.target.closest('a, button');
+      if (!off) return;
+      e.preventDefault();
+      off.closest('.tag').remove();
+      invite();
+      input.focus();
+      box.close();
+      if (off.matches('a')) menu.form.requestSubmit(); // these results were for the vachanakaara just removed
+    });
+  }
   input.addEventListener('focus', open);
   input.addEventListener('click', () => { if (box.list.hidden) open(); });
   input.addEventListener('input', () => box.show(find(input.value), input.value.trim() ? 0 : -1));
   input.addEventListener('blur', () => {
     box.close();
-    if (input.value === chosen().word) return;
+    if (many ? !input.value.trim() : input.value === chosen().word) return;
     // Someone who types a name and goes straight to the Search button means the name at the top of the list.
     const x = find(input.value)[0] ?? chosen();
+    if (many) { add(x); return; }
     menu.selectedIndex = x.i;
     input.value = x.word;
   });
@@ -396,13 +428,26 @@ function wireWords(root, verse, readable = () => true) {
   });
 }
 
+/** The buttons to listen to a vachana, copy it with its author and address, and share it. */
+function verseTools(root, verse, poet, url, text = verse.textContent) {
+  readAloud($('[data-speak]', root), text);
+  const copyVerse = $('[data-copy-verse]', root);
+  copyVerse.hidden = false;
+  copyVerse.addEventListener('click', () => copy(`${verse.textContent.trim()}\n\n${poet.trim()}\n${url}`));
+  const share = $('[data-share]', root);
+  if (!share) return;
+  share.hidden = false;
+  share.addEventListener('click', () => { if (navigator.share) navigator.share({ title: `${text.trim().split('\n')[0]} (${poet.trim()})`, url }).catch(() => {}); else copy(url); });
+}
+const today = () => { const v = $('[data-today] .verse'); if (v) verseTools($('[data-today]'), v, v.dataset.poet, v.dataset.url); };
+today();
+
 /** Makes the buttons of a vachana that was brought into the page work. */
 function wireVachana(root) {
   const verse = $('[data-verse]', root);
   showSaved(root);
-  readAloud($('[data-speak]', root), verse.textContent);
+  verseTools(root, verse, verse.dataset.poet, verse.dataset.url);
   wireWords(root, verse);
-  $('[data-copy-verse]', root).addEventListener('click', () => copy(`${verse.textContent}\n\n${verse.dataset.poet}\n${verse.dataset.url}`));
 }
 // On a wide screen the whole vachana stays beside the lines that have the word.
 const beside = $('.beside aside');
@@ -521,15 +566,7 @@ if (reader) {
   for (const b of $$('[data-size]')) { b.hidden = false; b.addEventListener('click', () => { size = SIZES[Math.min(4, Math.max(0, SIZES.indexOf(size) + Number(b.dataset.size)))]; store.set('size', size); resize(); }); }
   resize();
 
-  readAloud($('[data-speak]'), plain);
-
-  const copyVerse = $('[data-copy-verse]');
-  copyVerse.hidden = false;
-  copyVerse.addEventListener('click', () => copy(`${verse.textContent}\n\n${$('.reader-head p:last-child a').textContent}\n${$('link[rel=canonical]').href}`));
-  const share = $('[data-share]');
-  share.hidden = false;
-  share.addEventListener('click', () => { const url = $('link[rel=canonical]').href; if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {}); else copy(url); });
-
+  verseTools(document, verse, $('.reader-head p:last-child a').textContent, $('link[rel=canonical]').href, plain);
   wireWords(document, verse, () => script === 'kn');
   $('[data-hint]').hidden = false;
 
@@ -622,7 +659,7 @@ document.addEventListener('click', async (e) => {
   if (another) {
     e.preventDefault();
     const r = await fetch(`${another.href}?part=1`).catch(() => null);
-    if (r?.ok) { $('[data-today]').outerHTML = await r.text(); $('[data-another]').focus(); } else location.href = another.href;
+    if (r?.ok) { globalThis.speechSynthesis?.cancel(); $('[data-today]').outerHTML = await r.text(); today(); $('[data-another]').focus(); } else location.href = another.href;
   }
 });
 function copyButtons(root = document) {

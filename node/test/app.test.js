@@ -27,6 +27,7 @@ test('search: whole word, part of a word, Latin letters, and views', async () =>
   assert.equal(await count('vachana=kayaka'), 2);
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ'), 3);
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ&vachanakaara=1'), 1);
+  assert.equal(await count('vachana=ಭಕ್ತನ&vachanakaara=1&vachanakaara=2'), await count('vachana=ಭಕ್ತನ&vachanakaara=1,2'));
   assert.equal(await count('vachana=zzz'), 0);
   for (const view of ['kwic', 'spread', 'near']) assert.equal((await ask(`/vachanas?vachana=ಭಕ್ತನ&view=${view}`)).statusCode, 200, view);
 });

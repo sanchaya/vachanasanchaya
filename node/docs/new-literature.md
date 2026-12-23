@@ -27,6 +27,7 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 | `seo` | Title, description, keywords, other names and opening text for search engines. |
 | `about` | The About page. |
 | `bookSearch` | Search for books at the Internet Archive. Leave out to hide the page. |
+| `licence` | The licence of the texts, shown at the foot of every page. |
 | `social` | Links to social pages: address, Kannada name, English name. |
 | `razorpayButton` | Payment button. Leave out to hide the Support page. |
 
