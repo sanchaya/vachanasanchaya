@@ -165,7 +165,7 @@ const cross = el('template');
 cross.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 for (const menu of $$('.field > select')) {
   if (menu.options.length < 50) continue;
-  const names = [...menu.options].map((o, i) => ({ i, word: o.text.trim(), roman: o.value ? romanize(o.text.trim()) : '', key: ` ${fold(o.text)}` }));
+  const names = [...menu.options].map((o, i) => ({ i, word: o.text.trim(), roman: o.value && /[\u0c80-\u0cff]/.test(o.text.replace(/\(.*\)$/, '')) ? romanize(o.text.trim()) : '', key: ` ${fold(o.text)}` }));
   const chosen = () => names[menu.selectedIndex] ?? names[0];
   // Names that have a word beginning with the letters come before names that only contain them.
   const find = (q) => {

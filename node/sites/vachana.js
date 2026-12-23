@@ -1,31 +1,71 @@
-import { html } from '../src/html.js';
+import { html, icon } from '../src/html.js';
+import theses from './vachana-theses.js';
 
+/** Writing about the site, the newest first: date, title, where in Kannada and English, address, and others that carried the same article. Open each before adding it. */
 const PRESS = [
-  ['https://www.thehindu.com/news/national/karnataka/vachana-site-gets-more-than-5-lakh-hits/article5733383.ece', 'Vachana site gets more than 5 lakh hits', 'The Hindu, 2014'],
-  ['https://www.thehindu.com/todays-paper/tp-national/tp-karnataka/vachana-vijayotsava-in-bidar-from-february-12/article5669528.ece', 'Vachana Vijayotsava in Bidar from February 12', 'The Hindu, 9 February 2014'],
-  ['https://www.prajavani.net/article/%E0%B2%85%E0%B2%A8%E0%B2%BF%E0%B2%B0%E0%B3%8D%E0%B2%B5%E0%B2%9A%E0%B2%A8-%E0%B2%87-%E0%B2%A8%E0%B2%BF%E0%B2%B0%E0%B3%8D%E0%B2%B5%E0%B2%9A%E0%B2%A8', 'ಕಾಮನಬಿಲ್ಲು ಅನಿರ್ವಚನ, ಇ ನಿರ್ವಚನ', 'ಪ್ರಜಾವಾಣಿ, 30 January 2014'],
-  ['https://kannada.oneindia.in/news/karnataka/vachana-sanchaya-net-website-a-unique-collection-vachanas-081446.html', 'ವಚನಗಳ ಸಂಗ್ರಹ ಹೊತ್ತ ವಿಶಿಷ್ಟ ವೆಬ್ ತಾಣ', 'OneIndia, 4 February 2014'],
-  ['https://vbnewsonline.com/Writer/144169/', 'ಜಾಲತಾಣದಲ್ಲೀಗ ವಚನಗಳ ಅನುರಣನ', 'Vbnewsonline, 2 February 2014'],
-  ['https://blog.wikimedia.org/2014/03/12/11th-century-kannada-literature-to-enrich-wikisource/', 'Vachana Sanchaya: 11th century Kannada literature to enrich Wikisource', 'Wikimedia blog, 12 March 2014'],
-  ['https://opensource.com/life/14/3/wikipedia-project-hindu-poetry', 'Digitize any book in the public domain', 'opensource.com, 27 March 2014'],
-  ['https://cis-india.org/openness/blog/vachana-sanchaya-11th-century-kannada-literature-to-enrich-wikisource', 'Vachana Sanchaya: 11th century Kannada literature to enrich Wikisource', 'Centre for Internet and Society, 27 March 2014'],
-  ['https://www.dnaindia.com/blogs/post-11th-century-kannada-literature-now-on-wikisource-1973558', '11th Century Kannada Literature Now on Wikisource', 'DNA, 30 March 2014'],
-  ['https://openaccessweek.org/profiles/blogs/vachana-sanchaya-bringing-access-to-11th-century-kannada', 'Bringing access to 11th century Kannada literature', 'Open Access Week, 3 April 2014'],
-  ['https://globalvoicesonline.org/2014/03/18/11th-century-kannada-literature-available-on-wikisource/', '11th Century Kannada Literature Available On Wikisource', 'Global Voices, 18 March 2014'],
-  ['https://fossforce.com/2014/04/open-source-project-brings-11th-century-kannada-verses-online/', 'Open Source Project Brings 11th Century Kannada Verses Online', 'FOSS Force, 2 April 2014'],
-  ['https://openaccess.cmb.med.rug.nl/?author=406', 'Vachana Sanchaya: Bringing access to 11th century Kannada literature', 'openaccess, 3 April 2014'],
-  ['https://www.udayavani.com/news/495600L15-%E0%B2%B5%E0%B2%9A%E0%B2%A8-%E0%B2%AC%E0%B2%B9-%E0%B2%B5%E0%B2%9A%E0%B2%A8.html', 'ವಚನ ಬಹುವಚನ', 'ಉದಯವಾಣಿ, 29 June 2014'],
-  ['https://www.udayavani.com/news/497871L15-%E0%B2%85%E0%B2%95-%E0%B2%B7%E0%B2%AF-%E0%B2%B8-%E0%B2%9A%E0%B2%AF.html', 'ಅಕ್ಷಯ ಸಂಚಯ', 'ಉದಯವಾಣಿ, 6 July 2014'],
-  ['https://www.thehindu.com/todays-paper/tp-national/tp-karnataka/basavakalyan-development-board-to-support-online-vachana-research-tool/article6532005.ece', 'Basavakalyan Development Board to support online Vachana research tool', 'The Hindu, 25 October 2014'],
-  ['https://economictimes.indiatimes.com/magazines/panache/now-read-vachanas-online/articleshow/45611801.cms', "Now read 'Vachanas' online", 'The Economic Times, 23 December 2014'],
+  ['2024', 'Ramanashree Sharana Uttejana Award 2024: Omshivaprakash H. L.', ['ರಮಣಶ್ರೀ ಪ್ರತಿಷ್ಠಾನ', 'Ramanashree Pratishthana'], 'https://ramanashreesharanaawards.com/award-archives/2024-english/'],
+  ['2021-12-22', '22 in 2022: Omshivaprakash H L', ['ಡೆಕ್ಕನ್ ಹೆರಾಲ್ಡ್', 'Deccan Herald'], 'https://22in22.deccanherald.com/omshivaprakash-h-l'],
+  ['2021-06-21', 'How Bengaluru techies are saving Kannada literature', ['ದಿ ಫೆಡರಲ್', 'The Federal'], 'https://thefederal.com/the-eighth-column/how-bengaluru-techies-are-saving-kannada-literature'],
+  ['2020-12-02', 'ಸಮಗ್ರ ವಚನ ಸಂಪುಟ ಪುಸ್ತಕಗಳ ಡಿಜಿಟಲೀಕರಣ', ['ಸಂಚಯ', 'Sanchaya'], 'https://sanchaya.org/%e0%b2%b8%e0%b2%ae%e0%b2%97%e0%b3%8d%e0%b2%b0-%e0%b2%b5%e0%b2%9a%e0%b2%a8-%e0%b2%b8%e0%b2%82%e0%b2%aa%e0%b3%81%e0%b2%9f-%e0%b2%aa%e0%b3%81%e0%b2%b8%e0%b3%8d%e0%b2%a4%e0%b2%95%e0%b2%97%e0%b2%b3/'],
+  ['2015-02-01', 'Techies to help make digitised Kannada books accessible', ['ದಿ ಹಿಂದೂ', 'The Hindu'], 'https://www.thehindu.com/news/national/karnataka/techies-to-help-make-digitised-kannada-books-accessible/article6843017.ece'],
+  ['2014-12-23', "Now read 'Vachanas' online", ['ದಿ ಎಕನಾಮಿಕ್ ಟೈಮ್ಸ್', 'The Economic Times'], 'https://economictimes.indiatimes.com/magazines/panache/now-read-vachanas-online/articleshow/45611801.cms'],
+  ['2014-12-20', 'Conserving Linguistic Heritage the FOSS way', ['ಸಂಚಯ, ಸ್ವತಂತ್ರ ೨೦೧೪ರ ಉಪನ್ಯಾಸ', 'Sanchaya, a talk at Swatantra 2014'], 'https://sanchaya.org/conserving-linguistic-heritage-the-foss-way/'],
+  ['2014-10-25', 'Basavakalyan Development Board to support online Vachana research tool', ['ದಿ ಹಿಂದೂ', 'The Hindu'], 'https://www.thehindu.com/todays-paper/tp-national/tp-karnataka/basavakalyan-development-board-to-support-online-vachana-research-tool/article6532005.ece'],
+  ['2014-07-06', 'ಅಕ್ಷಯ ಸಂಚಯ', ['ಉದಯವಾಣಿ', 'Udayavani'], 'https://sanchaya.org/%e0%b2%85%e0%b2%95%e0%b3%8d%e0%b2%b7%e0%b2%af-%e0%b2%b8%e0%b2%82%e0%b2%9a%e0%b2%af/'],
+  ['2014-06-29', 'ವಚನ ಬಹುವಚನ', ['ಉದಯವಾಣಿ', 'Udayavani'], 'https://sanchaya.org/%e0%b2%b5%e0%b2%9a%e0%b2%a8-%e0%b2%ac%e0%b2%b9%e0%b3%81%e0%b2%b5%e0%b2%9a%e0%b2%a8/'],
+  ['2014-03-12', 'Vachana Sanchaya: 11th century Kannada literature to enrich Wikisource', ['ವಿಕಿಮೀಡಿಯ ಬ್ಲಾಗ್', 'Wikimedia blog'], 'https://diff.wikimedia.org/2014/03/12/11th-century-kannada-literature-to-enrich-wikisource/', [
+    ['Global Voices', 'https://globalvoices.org/2014/03/18/11th-century-kannada-literature-available-on-wikisource/'],
+    ['Opensource.com', 'https://opensource.com/life/14/3/wikipedia-project-hindu-poetry'],
+    ['DNA', 'https://cis-india.org/openness/blog-old/dna-march-30-2014-rohini-lakshane-11th-century-kannada-literature-now-on-wikisource'],
+    ['FOSS Force', 'https://fossforce.com/2014/04/open-source-project-brings-11th-century-kannada-verses-online/'],
+    ['Open Access Week', 'https://cis-india.org/openness/blog-old/openaccessweek-april-3-2014-subhashish-panigrahi-vachana-sanchaya'],
+    ['Centre for Internet and Society', 'https://cis-india.org/openness/blog-old/vachana-sanchaya-11th-century-kannada-literature-to-enrich-wikisource'],
+  ]],
+  ['2014-03-04', 'Vachana site gets more than 5 lakh hits', ['ದಿ ಹಿಂದೂ', 'The Hindu'], 'https://www.thehindu.com/news/national/karnataka/vachana-site-gets-more-than-5-lakh-hits/article5733383.ece'],
+  ['2014-02-09', 'Vachana Vijayotsava in Bidar from February 12', ['ದಿ ಹಿಂದೂ', 'The Hindu'], 'https://www.thehindu.com/todays-paper/tp-national/tp-karnataka/vachana-vijayotsava-in-bidar-from-february-12/article5669528.ece'],
+  ['2014-02-04', 'ವಚನಗಳ ಸಂಗ್ರಹ ಹೊತ್ತ ವಿಶಿಷ್ಟ ವೆಬ್ ತಾಣ', ['ಒನ್‌ಇಂಡಿಯಾ ಕನ್ನಡ', 'OneIndia Kannada'], 'https://kannada.oneindia.com/news/karnataka/vachana-sanchaya-net-website-a-unique-collection-vachanas-081446.html'],
+  ['2014-02-02', 'ಜಾಲತಾಣದಲ್ಲೀಗ ವಚನಗಳ ಅನುರಣನ', ['ವಾರ್ತಾ ಭಾರತಿ', 'Vartha Bharati'], 'https://sanchaya.org/%e0%b2%9c%e0%b2%be%e0%b2%b2%e0%b2%a4%e0%b2%be%e0%b2%a3%e0%b2%a6%e0%b2%b2%e0%b3%8d%e0%b2%b2%e0%b3%80%e0%b2%97-%e0%b2%b5%e0%b2%9a%e0%b2%a8%e0%b2%97%e0%b2%b3-%e0%b2%85%e0%b2%a8%e0%b3%81%e0%b2%b0%e0%b2%a3/'],
+  ['2014-01-30', 'ಅನಿರ್ವಚನ, ಇ ನಿರ್ವಚನ', ['ಪ್ರಜಾವಾಣಿ', 'Prajavani'], 'https://www.prajavani.net/article/%E0%B2%85%E0%B2%A8%E0%B2%BF%E0%B2%B0%E0%B3%8D%E0%B2%B5%E0%B2%9A%E0%B2%A8-%E0%B2%87-%E0%B2%A8%E0%B2%BF%E0%B2%B0%E0%B3%8D%E0%B2%B5%E0%B2%9A%E0%B2%A8'],
+  ['2014-01-20', 'ವಚನ ಸಂಚಯವನ್ನು ಜನರಿಗೆ ಪರಿಚಯಿಸಿದ ಮೊದಲ ಪ್ರಕಟಣೆ', ['ಪ್ರಜಾವಾಣಿ', 'Prajavani'], 'https://sanchaya.org/%e0%b2%b5%e0%b2%9a%e0%b2%a8-%e0%b2%b8%e0%b2%82%e0%b2%9a%e0%b2%af%e0%b2%b5%e0%b2%a8%e0%b3%8d%e0%b2%a8%e0%b3%81-%e0%b2%9c%e0%b2%a8%e0%b2%b0%e0%b2%bf%e0%b2%97%e0%b3%86-%e0%b2%aa%e0%b2%b0%e0%b2%bf/'],
 ];
-const HISTORY = [
-  ['2.0', 'ಹೊಸ ವಿನ್ಯಾಸ, ವೇಗದ ಹುಡುಕಾಟ, ಸಂದರ್ಭ ಸೂಚಿ, ಜೊತೆಯ ಪದಗಳು, ಪದಗುಚ್ಛಗಳು, ವಚನಕಾರರ ಹೋಲಿಕೆ, ಟಿಪ್ಪಣಿಗಳು, ಹೊಸ ನಿರ್ವಹಣಾ ವಿಭಾಗ', 'New design, faster search, concordance, nearby words, phrases, comparison of poets, notes and a new admin'],
-  ['0.2.2', 'ಪರಿಶೀಲನಾ ವಿಭಾಗ ಮತ್ತು ವಚನಕಾರರ ಸಂಚಾರದ ಸುಧಾರಣೆ', 'Review desk fixes and a new vachanakara navigation'],
-  ['0.2', 'ಪರಿಶೀಲಕರು, ಪ್ರಕಾಶಕರು ಮತ್ತು ನಿರ್ವಾಹಕರಿಗೆ ಪರಿಶೀಲನಾ ವಿಭಾಗ, ವಚನಕಾರರ ಸಮಗ್ರ ಸಂಪುಟ', 'Review desk for reviewers, publishers and admins, collected works for each vachanakara'],
-  ['0.1.4', 'ವಚನಕಾರರ ಪರಿಚಯ', 'Introductions to the vachanakaras'], ['0.1.3', 'ಪದಕೋಶ', 'Glossary'],
-  ['0.1.2', 'ಅಂಕಿತನಾಮ ಮತ್ತು ವಚನಕಾರರ ಹುಡುಕಾಟ', 'Search by signature name and vachanakara'],
-  ['0.1.1', 'ಪದಗಳ ಸಂದರ್ಭ ಸೂಚಿ ಮತ್ತು ನಕ್ಷೆಗಳು', 'Concordance of words and graphs'], ['0.1', 'ಮೊದಲ ಬೀಟಾ', 'First beta release'],
+/** What the site can do, each with a page that shows it: address, name and explanation in Kannada and English. */
+const FEATURES = [
+  ['search', 'ಹುಡುಕಿ', 'Search', [
+    ['/vachanas?vachana=ಕಾಯಕ', 'ಪದ ಅಥವಾ ಸಾಲು', 'A word or a line', 'ಕನ್ನಡದಲ್ಲಿ ಬರೆಯಿರಿ, ಅಥವಾ kayaka ಎಂದು. ಪದದ ಭಾಗ, ಆರಂಭ, ಕೊನೆಯಿಂದಲೂ ಸಿಗುತ್ತದೆ', 'Type in Kannada, or kayaka in Latin letters. Parts, beginnings and endings work too'],
+    ['/vachanakaaras', 'ವಚನಕಾರರು', 'Vachanakaras', 'ಹೆಸರು, ಅಂಕಿತನಾಮ, ಪರಿಚಯ ಮತ್ತು ಎಲ್ಲ ವಚನಗಳು', 'Name, signature name, introduction and all their vachanas'],
+    ['/vachanas', 'ಮೊದಲ ಅಕ್ಷರ', 'First letter', 'ಅಕ್ಷರದಿಂದ ಆರಿಸಿ, ಒಬ್ಬರು ಅಥವಾ ಹಲವು ವಚನಕಾರರಿಗೆ ಸೀಮಿತಗೊಳಿಸಿ', 'Browse by letter, and keep to one or several vachanakaras'],
+    ['/glossaries', 'ಪದಕೋಶ', 'Glossary', 'ವಚನಗಳ ಪದಗಳು ಮತ್ತು ಪರಿಭಾಷೆಯ ಅರ್ಥ', 'What the words and terms of the vachanas mean'],
+  ]],
+  ['book', 'ಓದಿ', 'Read', [
+    ['/vachanas/random', 'ಒತ್ತಿದ ಪದದ ಅರ್ಥ', 'Meanings at a touch', 'ಓದುವಾಗ ಯಾವ ಪದವನ್ನಾದರೂ ಒತ್ತಿ', 'Press any word while you read'],
+    ['/', 'ಇಂದಿನ ವಚನ', 'Vachana of the day', 'ಪ್ರತಿದಿನ ಹೊಸದೊಂದು, ಹಂಚಲು ಚಿತ್ರದೊಂದಿಗೆ', 'A new one every day, with a picture to share'],
+    ['/help', 'ಆರು ಲಿಪಿಗಳು ಮತ್ತು ಧ್ವನಿ', 'Six scripts, and a voice', 'ISO 15919, ದೇವನಾಗರಿ, ತೆಲುಗು, ತಮಿಳು, ಮಲಯಾಳಂನಲ್ಲೂ ಓದಿ. ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇದ್ದರೆ ಕೇಳಿ', 'Kannada, ISO 15919, Devanagari, Telugu, Tamil or Malayalam. Listen, if your device has a Kannada voice'],
+    ['/vachanas/saved', 'ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas', 'ವರ್ಗಗಳಾಗಿ ಜೋಡಿಸಿ. ಆ್ಯಪ್ ಆಗಿ ಸ್ಥಾಪಿಸಿದರೆ ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದೆಯೂ ಓದಿ', 'Sort them into categories. Install the site as an app to read them offline'],
+  ]],
+  ['chart', 'ಸಂಶೋಧಿಸಿ', 'Research', [
+    ['/vachanas?view=kwic&vachana=ಅನುಭಾವ', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'ಪದದ ಪ್ರತಿ ಬಳಕೆ, ಅದರ ಸಾಲಿನೊಂದಿಗೆ', 'Every use of a word, in its line'],
+    ['/researches', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಯಾರಲ್ಲಿ', 'Which words come how often, and with whom'],
+    ['/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', 'ಪದಗಳ ಹೋಲಿಕೆ', 'Words side by side', 'ಶತಮಾನ ಮತ್ತು ವಚನಕಾರರ ಪ್ರಕಾರ ನಕ್ಷೆ', 'A chart by century or by vachanakara'],
+    ['/vachanas?view=near&vachana=ಲಿಂಗ', 'ಜೊತೆಯ ಪದಗಳು', 'Nearby words', 'ಒಂದು ಪದದ ಹತ್ತಿರ ಹೆಚ್ಚಾಗಿ ಬರುವ ಪದಗಳು', 'The company a word keeps'],
+    ['/phrases', 'ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'Repeated phrases', 'ಎರಡರಿಂದ ಐದು ಪದಗಳ ಗುಚ್ಛಗಳು', 'Runs of two to five words that recur'],
+    ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Vachanakaras compared', 'ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರಿಗಿಂತ ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು', 'The words that set two of them apart'],
+    ['/vachanas/ai_search', 'ಎಐ ಸಂಶೋಧನೆ', 'AI research', 'ವಚನಗಳನ್ನು ಆಧಾರವಾಗಿ ಕೊಡುವ ಉತ್ತರ, ನಿಮ್ಮದೇ ಎಪಿಐ ಕೀಯೊಂದಿಗೆ', 'Answers that show their vachanas, with your own API key'],
+  ]],
+  ['quote', 'ಉಲ್ಲೇಖಿಸಿ, ಹಂಚಿ', 'Cite and share', [
+    ['/help', 'ಉಲ್ಲೇಖ', 'Citations', 'ಪ್ರತಿ ವಚನಕ್ಕೂ ಎಂಎಲ್‌ಎ, ಎಪಿಎ, ಚಿಕಾಗೊ ಮತ್ತು BibTeX', 'MLA, APA, Chicago and BibTeX for every vachana'],
+    ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'ತರಗತಿಗಾಗಿ ವಚನಗಳನ್ನು ಆರಿಸಿ ಒಂದೇ ಕೊಂಡಿಯಲ್ಲಿ ಹಂಚಿ', 'Choose vachanas for a class and share one link'],
+    ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week', 'ಒಂದೇ ಪದ, ಬೇರೆ ಬೇರೆ ವಚನಕಾರರ ಮಾತಿನಲ್ಲಿ', 'One word, as different vachanakaras used it'],
+  ]],
+  ['bookmark', 'ಪುಸ್ತಕಗಳು', 'Books', [
+    ['/books', 'ವಚನ ಸಾಹಿತ್ಯದ ಪುಸ್ತಕಗಳು', 'Books on Vachana Sahitya', 'ಸ್ಕ್ಯಾನ್ ಆದವನ್ನು ಇಲ್ಲೇ ಓದಿ, ಮಾರಾಟದಲ್ಲಿರುವುದನ್ನು ಕೊಳ್ಳಿ', 'Read the scanned ones here, and find where to buy others'],
+    ['/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses', 'ವಚನ ಸಾಹಿತ್ಯದ ಬಗ್ಗೆ ವಿಶ್ವವಿದ್ಯಾಲಯದ ಸಂಶೋಧನೆ, ವಿಷಯದ ಪ್ರಕಾರ', 'University research on vachana literature, by subject'],
+    ['/reference_books', 'ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources', 'ಈ ಪಠ್ಯ ಬಂದ ಮುದ್ರಿತ ಸಂಪುಟಗಳು', 'The printed volumes these texts come from'],
+  ]],
+  ['edit', 'ಜೊತೆಯಾಗಿ', 'Together', [
+    ['/take-part', 'ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ', 'Suggest a correction', 'ತಪ್ಪು ಕಂಡರೆ ತಿಳಿಸಿ. ಪರಿಶೀಲಕರು ನೋಡಿ ಸೇರಿಸುತ್ತಾರೆ', 'Tell us about a mistake. A reviewer checks it first'],
+    ['/help', 'ಟಿಪ್ಪಣಿಗಳು', 'Notes', 'ಖಾತೆಯೊಂದಿಗೆ ವಚನದ ಸಾಲಿಗೆ ಖಾಸಗಿ ಅಥವಾ ಸಾರ್ವಜನಿಕ ಟಿಪ್ಪಣಿ ಬರೆಯಿರಿ', 'With an account, write private or public notes on a passage'],
+    ['/cited-by', 'ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site', 'ಪ್ರಬಂಧಗಳು ಮತ್ತು ದತ್ತಾಂಶಗಳು', 'Papers and datasets'],
+  ]],
 ];
 
 export default {
@@ -48,6 +88,8 @@ export default {
   },
   /** The word of the week, one after the other from 21 December 2026. Add new ones at the end: changing the order changes past weeks. */
   weeklyWords: 'ಕಾಯಕ ದಾಸೋಹ ಅನುಭಾವ ಅರಿವು ಬಯಲು ದಯೆ ಮಳೆ ಜಂಗಮ ಬೆಳಗು ನುಡಿ ಪ್ರಸಾದ ಮೌನ ಸತ್ಯ ಕೋಗಿಲೆ ಆಚಾರ ಜ್ಯೋತಿ ನಿಷ್ಠೆ ಬೀಜ ಭಕ್ತಿ ಕನ್ನಡಿ ಶರಣ ಸಮುದ್ರ ಅಹಂಕಾರ ಪರಿಮಳ ಗುರು ಆಕಾಶ ಶೂನ್ಯ ಮುತ್ತು ವಿಭೂತಿ ನದಿ ಮಾಯೆ ದೀಪ ಧರ್ಮ ಹಂಸ ಕೈಲಾಸ ಹಾಲು ಜ್ಞಾನ ಕರ್ಪೂರ ಲಿಂಗ ಸಂಸಾರ ನಿರಾಳ ಸೂರ್ಯ ಆಸೆ ಐಕ್ಯ ದೇಗುಲ ಶಬ್ದ ಮರ ಅಮೃತ ರುದ್ರಾಕ್ಷಿ ಸುಖ ಪುಷ್ಪ ವಚನ'.split(' '),
+  /** Theses for /theses, each entered into the database once. */
+  theses,
   /** Research that names this site as a source, each entered into the database once. Add new ones at the end, or in the admin. */
   citedBy: [
     { title: 'KannadaLit4NLP: A comprehensive classical kannada literary dataset of Vachanas, Tripadis, and Kagga with scholarly interpretations for natural language processing', authors: 'Basavanna C, S. Manjunath, D. S. Guru', venue: 'Data in Brief', published_year: '2026', url: 'https://doi.org/10.1016/j.dib.2026.112983',
@@ -59,21 +101,29 @@ export default {
   hint: 'ಕಾಯಕ, kayaka',
   /** Shown at the foot of every page. It speaks of the texts alone: introductions, meanings and book covers may belong to others. */
   licence: (c) => html`${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು:', 'The text of the vachanas is in the public domain:')} <a href="${c.t('https://creativecommons.org/publicdomain/zero/1.0/deed.kn', 'https://creativecommons.org/publicdomain/zero/1.0/')}" rel="license">CC0 1.0</a>. `,
-  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries: who is to be credited, and where a printed page can be seen. `hidden` labels meanings that are not the ordinary ones; they come last. */
+  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries. `read` is the book at the Internet Archive, `licence` stands beside each entry that is used under one, and `page` is where a printed page can be seen. `hidden` labels meanings that are not the ordinary ones; they come last. */
   dictionaries: {
     'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧': {
-      credit: (c) => html`${c.t('ಡಾ. ಎನ್. ಜಿ. ಮಹಾದೇವಪ್ಪ', 'Dr. N. G. Mahadevappa')}, <a href="https://archive.org/details/vachana_paribhashakosha001">${c.t('ವಚನ ಪರಿಭಾಷಾಕೋಶ', 'Vachana Paribhashakosha')}</a> (${c.t('ಕನ್ನಡ ಪುಸ್ತಕ ಪ್ರಾಧಿಕಾರ, ೨೦೦೧', 'Kannada Pustaka Pradhikara, 2001')}), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>`,
+      read: 'vachana_paribhashakosha001',
+      licence: ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
       page: (n) => `https://archive.org/details/vachana_paribhashakosha001/page/n${n + 31}`,
     },
     'ವಿದ್ಯಾಶಂಕರ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೧೯೯೩': {
       hidden: ['ಬೆಡಗಿನ ಅರ್ಥ', 'Hidden meaning in bedagu vachanas'],
-      credit: (c) => html`${c.t('ಡಾ. ಎಸ್. ವಿದ್ಯಾಶಂಕರ (ಸಂ.)', 'Dr. S. Vidyashankar (ed.)')}, <a href="https://archive.org/details/shn.vachanaparibhash0000drsv">${c.t('ವಚನ ಪರಿಭಾಷಾಕೋಶ', 'Vachana Paribhashakosha')}</a> (${c.t('ಕನ್ನಡ ಮತ್ತು ಸಂಸ್ಕೃತಿ ಇಲಾಖೆ, ೧೯೯೩', 'Department of Kannada and Culture, 1993')}), ${c.t('ಅನುಮತಿಯೊಂದಿಗೆ ಬಳಸಲಾಗಿದೆ', 'used with permission')}`,
+      read: 'shn.vachanaparibhash0000drsv', // used with permission
       page: (n) => `https://archive.org/details/shn.vachanaparibhash0000drsv/page/n${n + 23}`,
     },
   },
   /** Books at the Internet Archive. Leave out to hide the page. */
   bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
-  social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter']],
+  /** The kinds of books, in the order of the menu. The list of books names them by the word on the left. */
+  bookCategories: {
+    vachanas: ['ವಚನ ಸಂಪುಟಗಳು ಮತ್ತು ಸಂಗ್ರಹಗಳು', 'Vachana collections'], translations: ['ಅನುವಾದಗಳು', 'Translations'], shunyasampadane: ['ಶೂನ್ಯಸಂಪಾದನೆ', 'Shunyasampadane'],
+    biography: ['ಶರಣರ ಜೀವನ ಚರಿತ್ರೆ', 'Lives of the sharanas'], studies: ['ಅಧ್ಯಯನ ಮತ್ತು ವಿಮರ್ಶೆ', 'Studies and criticism'], poetry: ['ಪುರಾಣ, ರಗಳೆ ಮತ್ತು ಕಾವ್ಯ', 'Puranas, ragales and poems'],
+    fiction: ['ಕಾದಂಬರಿ ಮತ್ತು ನಾಟಕ', 'Novels and plays'], virashaiva: ['ವೀರಶೈವ ಮತ್ತು ಲಿಂಗಾಯತ', 'Virashaiva and Lingayat works'], modern: ['ಆಧುನಿಕ ವಚನಗಳು', 'Modern vachanas'], other: ['ಇತರೆ', 'Other related books'],
+  },
+  /** Address, names, and the logo from src/html.js. */
+  social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook', 'facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter', 'x']],
   /** Public id of the payment button. Leave out to hide the support page. */
   razorpayButton: 'pl_FTB1pZqrFP6jrt',
   /** Terms of use. Text written in the admin replaces them, as for the other pages. */
@@ -84,12 +134,15 @@ export default {
     <section><h2>${c.t('ಏನಾದರೂ ತೆಗೆಯಬೇಕೇ?', 'Should something be removed?')}</h2><p><a href="${c.href('/removal-request')}">${c.t('ತೆಗೆದುಹಾಕಲು ಮನವಿ', 'Ask for something to be removed')}</a></p></section></div>`,
   about: (c) => html`<h1>${c.t('ವಚನ ಸಂಚಯದ ಬಗ್ಗೆ', 'About Vachana Sanchaya')}</h1>
     <p class="opening">${c.t('ವಚನ ಸಂಚಯ ಕನ್ನಡ ಸಾಹಿತ್ಯಾಸಕ್ತರು, ಸಂಶೋಧಕರು ಮತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ರೂಪಿಸಿದ ಮುಕ್ತ ವೇದಿಕೆ. ಇದು ಕನ್ನಡ ಸಂಚಯ ಯೋಜನೆಯ ಭಾಗ, ಮತ್ತು ವಾಣಿಜ್ಯೇತರ ಯೋಜನೆ. ಲಾಭದ ಉದ್ದೇಶವಿಲ್ಲದೆ, ಶಾಸ್ತ್ರೀಯ ಕನ್ನಡ ಸಾಹಿತ್ಯದ ಸಂಶೋಧನೆಗೆ ಬೇಕಾದ ತಾಂತ್ರಿಕ ಸಾಧನಗಳನ್ನು ಎಲ್ಲರಿಗೂ ಒದಗಿಸುವುದು ನಮ್ಮ ಗುರಿ.', 'Vachana Sanchaya is an open platform for readers, researchers and students of Kannada literature. It is part of Kannada Sanchaya, a community that builds language technology together. It is a non-commercial project, not run for profit.')}</p>
+    <section class="features"><h2>${c.t('ಇಲ್ಲಿ ಏನೇನು ಮಾಡಬಹುದು', 'What you can do here')}</h2>
+      <p class="lead">${c.t(`${c.n(c.site.corpus.size.poets)} ವಚನಕಾರರ ${c.n(c.site.corpus.size.docs)} ವಚನಗಳು, ${c.n(c.site.corpus.size.tokens)} ಪದಗಳು. ಯಾವುದನ್ನಾದರೂ ಒತ್ತಿ ನೋಡಿ.`, `${c.n(c.site.corpus.size.docs)} vachanas by ${c.n(c.site.corpus.size.poets)} vachanakaras, ${c.n(c.site.corpus.size.tokens)} words. Press any of these to try it.`)}</p>
+      <div>${FEATURES.map(([sign, kn, en, list]) => html`<section><h3>${icon(sign)}${c.t(kn, en)}</h3><ul>${list.map(([p, a, b, da, db]) => html`<li><a href="${c.href(p)}">${c.t(a, b)}</a><small>${c.t(da, db)}</small></li>`)}</ul></section>`)}</div></section>
     <div class="about"><section><h2>${c.t('ಹಿನ್ನೆಲೆ', 'How it began')}</h2>
     <p>${c.t('೨೦೧೩ರಲ್ಲಿ ಪ್ರೊ. ಓ.ಎಲ್. ನಾಗಭೂಷಣ ಸ್ವಾಮಿ ಮತ್ತು ಲೇಖಕ, ಪ್ರಕಾಶಕ ವಸುಧೇಂದ್ರ ಅವರ ವಚನ ಸಂಶೋಧನೆಗೆ ನೆರವಾಗುವಾಗ ಈ ಕೆಲಸ ಆರಂಭವಾಯಿತು. ಆಗ ಲಭ್ಯವಿದ್ದ ವಚನಗಳು ಯೂನಿಕೋಡ್‌ನಲ್ಲಿ ಇರಲಿಲ್ಲ, ಹಾಗಾಗಿ ಹುಡುಕಲು ಆಗುತ್ತಿರಲಿಲ್ಲ.', 'The work began in 2013, while helping Professor O.L. Nagabhushana Swamy and the author and publisher Vasudhendra with research on the vachanas. The texts available then were not in Unicode, so they could not be searched.')}</p>
-    <p>${c.t('ಪವಿತ್ರ ಹಂಚಗಯ್ಯ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿದರು, ಓಂಶಿವಪ್ರಕಾಶ್ ವೇದಿಕೆಯ ವಿನ್ಯಾಸ ರೂಪಿಸಿದರು, ದೇವರಾಜ್ ಅದನ್ನು ನಿರ್ಮಿಸಿದರು. ವಾರಾಂತ್ಯ ಮತ್ತು ರಜಾದಿನಗಳಲ್ಲಿ, ಮುಕ್ತ ತಂತ್ರಾಂಶಗಳನ್ನು ಬಳಸಿ ಈ ಯೋಜನೆ ಬೆಳೆಯಿತು.', 'Pavithra Hanchagaiah converted the texts to Unicode, Omshivaprakash designed the platform and Devaraju built it. The project grew over weekends and holidays, using free and open source software.')}</p>
-    <h2>${c.t('ಆವೃತ್ತಿಗಳು', 'Versions')}</h2><dl class="versions">${HISTORY.map(([v, kn, en]) => html`<div><dt>${v}</dt><dd>${c.t(kn, en)}</dd></div>`)}</dl></section>
+    <p>${c.t('ಪವಿತ್ರ ಹಂಚಗಯ್ಯ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿದರು, ಓಂಶಿವಪ್ರಕಾಶ್ ವೇದಿಕೆಯ ವಿನ್ಯಾಸ ರೂಪಿಸಿದರು, ದೇವರಾಜ್ ಅದನ್ನು ನಿರ್ಮಿಸಿದರು. ವಾರಾಂತ್ಯ ಮತ್ತು ರಜಾದಿನಗಳಲ್ಲಿ, ಮುಕ್ತ ತಂತ್ರಾಂಶಗಳನ್ನು ಬಳಸಿ ಈ ಯೋಜನೆ ಬೆಳೆಯಿತು.', 'Pavithra Hanchagaiah converted the texts to Unicode, Omshivaprakash designed the platform and Devaraj built it. The project grew over weekends and holidays, using free and open source software.')}</p></section>
     <aside><h2>${c.t('ಮಾರ್ಗದರ್ಶನ', 'Guidance')}</h2><ul><li>${c.t('ವಸುಧೇಂದ್ರ', 'Vasudhendra')}</li><li>${c.t('ಓ.ಎಲ್. ನಾಗಭೂಷಣ ಸ್ವಾಮಿ', 'O.L. Nagabhushana Swamy')}</li></ul>
     <h2>${c.t('ತಂತ್ರಜ್ಞರ ತಂಡ', 'Technical team')}</h2><ul><li>${c.t('ದೇವರಾಜ್ ಕೆ.', 'Devaraj K.')}</li><li>${c.t('ಪವಿತ್ರ ಹೆಚ್.', 'Pavithra H.')}</li><li>${c.t('ಓಂಶಿವಪ್ರಕಾಶ್ ಎಚ್.ಎಲ್.', 'Omshivaprakash H.L.')}</li></ul>
     <h2>${c.t('ಇನ್ನಷ್ಟು', 'More')}</h2><ul><li><a href="https://sanchaya.org">${c.t('ಕನ್ನಡ ಸಂಚಯ', 'Kannada Sanchaya')}</a></li><li><a href="https://pada.sanchaya.net/about">${c.t('ಸಂಚಯ ತಂಡ', 'The Sanchaya team')}</a></li><li><a href="https://sanchi.org">${c.t('ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನ', 'Sanchi Foundation')}</a></li></ul></aside></div>
-    <section class="press"><h2>${c.t('ಸುದ್ದಿಯಲ್ಲಿ', 'In the news')}</h2><ul>${PRESS.map(([url, title, where]) => html`<li><a href="${url}">${title}</a> <span class="quiet">${where}</span></li>`)}</ul></section>`,
+    <section class="press"><h2>${c.t('ವಚನ ಸಂಚಯದ ಬಗ್ಗೆ ಲೇಖನಗಳು', 'Articles about Vachana Sanchaya')}</h2><ul>${PRESS.map(([date, title, where, url, also]) => html`<li><a href="${url}"${/[ಀ-೿]/.test(title) ? html` lang="kn"` : html` lang="en"`}>${title}</a> <span class="quiet">${c.t(...where)}, ${date.length === 4 ? date : c.date(date)}</span>${also ? html`<small class="quiet">${c.t('ಇಲ್ಲೂ ಪ್ರಕಟವಾಗಿದೆ:', 'Also in')} ${also.map(([name, link], i) => html`${i ? ', ' : ''}<a href="${link}" lang="en">${name}</a>`)}</small>` : ''}</li>`)}</ul>
+      <p><a href="${c.href('/cited-by')}">${c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site')}</a></p></section>`,
 };
