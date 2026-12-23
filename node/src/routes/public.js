@@ -488,7 +488,7 @@ export default async function publicRoutes(app, site) {
 
   // ---- For machines
 
-  app.get('/icon.svg', (req, reply) => reply.type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${site.literature.accent?.[0] ?? '#2f5d8a'}"/><text x="32" y="45" font-family="Noto Serif Kannada, Kannada Sangam MN, Tunga, serif" font-size="40" font-weight="600" text-anchor="middle" fill="#fff">${site.literature.mark}</text></svg>`));
+  app.get('/icon.svg', (req, reply) => reply.type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${site.literature.accent?.[0] ?? '#7a4574'}"/><text x="32" y="45" font-family="Noto Serif Kannada, Kannada Sangam MN, Tunga, serif" font-size="40" font-weight="600" text-anchor="middle" fill="#fff">${site.literature.mark}</text></svg>`));
   app.get('/manifest.webmanifest', (req, reply) => reply.type('application/manifest+json').send(JSON.stringify({
     name: site.literature.name.join(' '), short_name: site.literature.name[0], lang: 'kn', start_url: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff',
     icons: [180, 512].map((n) => ({ src: req.c.iconFile(`${n}.png`), sizes: `${n}x${n}`, type: 'image/png' })),

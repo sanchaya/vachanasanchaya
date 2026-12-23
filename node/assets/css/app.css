@@ -3,9 +3,9 @@
 
 :root {
   color-scheme: light dark;
-  /* The colours of the first portal, softened: white pages, warm grey boxes, a deep quiet blue, and a pale warm mark on the searched word. */
-  --accent: light-dark(#2f5d8a, #a6c5e8);
-  --on-accent: light-dark(#fff, #10263d);
+  /* The colours of the first portal, softened: white pages, warm grey boxes, the plum of the logo, and a pale warm mark on the searched word. */
+  --accent: light-dark(#7a4574, #dcb4d8);
+  --on-accent: light-dark(#fff, #34152f);
   --ground: light-dark(#fff, #121316);
   --surface: light-dark(#fafaf8, #1c1d21);
   --raised: light-dark(#fff, #26282d);
