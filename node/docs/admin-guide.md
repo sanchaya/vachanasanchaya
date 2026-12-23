@@ -50,6 +50,15 @@ The form refuses robots, forms sent within three seconds, more than three links,
 
 On a preview, set `INBOX` to the path of a small file of its own. `npm run suggestions -- INBOX` prints what has arrived. `npm run suggestions -- INBOX DATABASE` moves it into the database of the real site, each entry once, where it waits for a reviewer.
 
+### Questions for a scholar about names
+
+`sites/vachana-names.json` holds 68 questions about vachanas whose vachanakara differs between the portal and the printed volumes. A scholar answers them at a private address, without an account.
+
+- `npm run review-link` prints the address. Run it with the `SECRET_KEY` and `SITE_URL` of the running site. The address changes when the key changes, and that is also how to withdraw it.
+- Whoever has the address can read and change the answers, so send it only to the scholar. Every answer is kept in the table `name_answers`, and the last one to a question counts.
+- The first page lists all questions with their answers. **No answer changes a vachana.** Change the names in the admin once you have decided.
+- On a preview the answers go to the `INBOX` file, and the command above moves them too.
+
 ### Reading lists, word of the week, research and reviews
 
 - **Reading lists.** A teacher saves vachanas and presses "Share with a class" on the Saved page. That link works at once and holds only the numbers of the vachanas. A list with a title and a note waits under Reading lists until an administrator sets it to "Shown to everyone".

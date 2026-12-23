@@ -18,8 +18,8 @@ const NAV = [
   ['/glossaries', 'ಪದಕೋಶ', 'Glossary', 'text'],
 ];
 
-/** The page around every public view. */
-export function layout(c, { title, description, active, body, data, noindex, wide, canonical, share }) {
+/** The page around every public view. untracked: its address is private, so no statistics service may learn it. */
+export function layout(c, { title, description, active, body, data, noindex, wide, canonical, share, untracked }) {
   const { t, href, asset, site } = c;
   const { name } = c;
   const { literature } = site;
@@ -71,7 +71,7 @@ ${logo ? html`<link rel="icon" href="${c.iconFile('logo.png')}" type="image/png"
 <script src="${asset('app.js')}" type="module"></script>
 ${data && html`<script type="application/ld+json">${json(data)}</script>`}
 </head>
-<body data-locale="${c.locale}"${c.site.config.analyticsId ? html` data-analytics="${c.site.config.analyticsId}"` : ''}>
+<body data-locale="${c.locale}"${c.site.config.analyticsId && !untracked ? html` data-analytics="${c.site.config.analyticsId}"` : ''}>
 <a class="skip" href="#main">${t('ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ', 'Skip to content')}</a>
 <header class="bar">
   <div class="bar-in">

@@ -18,6 +18,7 @@ import adminRoutes from './routes/admin.js';
 import apiRoutes from './routes/api.js';
 import engageRoutes from './routes/engage.js';
 import feedbackRoutes from './routes/feedback.js';
+import nameReviewRoutes from './routes/name-review.js';
 import noteRoutes from './routes/notes.js';
 import publicRoutes from './routes/public.js';
 import researchRoutes from './routes/research.js';
@@ -226,11 +227,11 @@ export async function buildApp({ db, config, mailer, literature }) {
     req.c = context(site, req, { locale, user, flash, cookies });
   });
 
-  // A preview takes nothing in but words to look up, feedback, and suggestions, which nobody sees before a reviewer.
+  // A preview takes nothing in but words to look up, feedback, suggestions, which nobody sees before a reviewer, and the answers of the scholar with the private address.
   if (config.preview) {
     app.addHook('preValidation', async (req, reply) => {
       const path = req.routeOptions.url ?? '';
-      if (req.method === 'POST' ? ['/glossaries/search', '/feedback', '/suggestions', '/reading-lists'].includes(path) : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
+      if (req.method === 'POST' ? ['/glossaries/search', '/feedback', '/suggestions', '/reading-lists', '/name-review/:key/:n'].includes(path) : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
       return reply.code(403).page(errorPage(req.c, 'preview'));
     });
   }
@@ -296,7 +297,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   });
 
   shareRoutes(app, site);
-  for (const routes of [publicRoutes, researchRoutes, noteRoutes, feedbackRoutes, engageRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
+  for (const routes of [publicRoutes, researchRoutes, noteRoutes, feedbackRoutes, engageRoutes, nameReviewRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
   return app;
 }
 

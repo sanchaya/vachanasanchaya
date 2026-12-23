@@ -131,3 +131,7 @@ CREATE TABLE IF NOT EXISTS voices (
 CREATE TABLE IF NOT EXISTS citing_works (
   id INTEGER PRIMARY KEY, title TEXT, authors TEXT, venue TEXT, published_year TEXT, url TEXT, note TEXT, note_en TEXT,
   status VARCHAR(20) NOT NULL DEFAULT 'pending', created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+-- Answers of a scholar about whose vachana it is. question: its number in sites/vachana-names.json. The last answer counts.
+CREATE TABLE IF NOT EXISTS name_answers (
+  id INTEGER PRIMARY KEY, question INTEGER NOT NULL, answer TEXT NOT NULL, note TEXT, status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);

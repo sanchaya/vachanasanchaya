@@ -157,6 +157,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; } .plain legend { padding: 0 6px; font-weight: 600; }
 .check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; }
+.verse-note { padding: 8px 0; } .names { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 12px; } .names > div { padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .names dt { font-size: .9375rem; color: var(--quiet); } .names dd { margin: 0; font-weight: 600; font-size: 1.125rem; }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: start; }
 [data-saved] { display: grid; gap: 20px; }
 .stack > .field, .stack > .filters, .stack > details { width: 100%; }
