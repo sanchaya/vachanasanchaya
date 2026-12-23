@@ -17,7 +17,7 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 - Results can be limited to a vachanakara or a first letter.
 - Beside the results is an index: how many vachanas hold the word under each first letter and for each vachanakara. Choose one to narrow the search.
 - The searched word is marked in every result. Part of a word marks the whole word around it.
-- Choosing a result opens the vachana over the list. The results can be saved as CSV or BibTeX (the first 500).
+- Choosing a result opens the vachana over the list. The results can be saved as BibTeX (the first 500).
 
 ## Tools
 
@@ -32,7 +32,7 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 | Compare | Which words set two vachanakaras apart? |
 | Word page | All of the above for one word, with its meaning. |
 
-Every table can be downloaded as CSV. Each vachana can be downloaded as TEI XML and JSON, and cited in MLA, APA, Chicago and BibTeX.
+Each vachana can be downloaded as TEI XML and JSON, and cited in MLA, APA, Chicago and BibTeX.
 
 ## How things are counted
 

@@ -1,8 +1,7 @@
-import { Readable } from 'node:stream';
 import { fold, isKannada, latin, romanize, squish, tokens, wordKey } from '../text.js';
 import { html, icon } from '../html.js';
 import { layout } from '../views/layout.js';
-import { bars, csv, download, empty, excerpt, letters, pageNumber, pager, poetOptions, researchTabs, roman, searchField, segmented, select, shorten, verse, vachanaPath, wordPath, VACHANAS } from '../views/ui.js';
+import { bars, empty, excerpt, letters, pageNumber, pager, poetOptions, researchTabs, roman, searchField, segmented, select, shorten, verse, vachanaPath, wordPath, VACHANAS } from '../views/ui.js';
 import { ask, PROVIDERS } from '../ai.js';
 
 /** One line of the concordance. */
@@ -48,15 +47,13 @@ export default async function researchRoutes(app, site) {
     const poet = poetId(query.vachanakaara);
     const sort = ['word', 'ending'].includes(query.sort) ? query.sort : 'count';
     const page = pageNumber(query);
-    const isCsv = query.format === 'csv';
-    const list = corpus.frequencies({ q: q || letter, mode: q ? mode : 'starts', poet, sort, offset: isCsv ? 0 : (page - 1) * 100, limit: isCsv ? 50000 : 100 });
-    if (isCsv) return download(reply, 'words.csv', 'text/csv', csv([['word', 'latin', 'count', 'texts', 'per 10,000 words'], ...list.rows.map((r) => [r.word, romanize(r.word), r.count, r.docs, r.rate.toFixed(3)])]));
+    const list = corpus.frequencies({ q: q || letter, mode: q ? mode : 'starts', poet, sort, offset: (page - 1) * 100, limit: 100 });
     const max = Math.max(...list.rows.map((r) => r.count), 1);
     return reply.page(layout(c, { title: c.t('ಪದಗಳು', 'Words'), description: c.t('ವಚನಗಳಲ್ಲಿ ಬಳಕೆಯಾದ ಎಲ್ಲ ಪದಗಳು ಮತ್ತು ಅವುಗಳ ಬಳಕೆಯ ಸಂಖ್ಯೆ.', 'Every word used in the vachanas and how often it occurs.'), active: '/researches', wide: true, noindex: Boolean(q || poet), canonical: `/researches${letter || page > 1 ? `?${new URLSearchParams({ ...(letter && { start_letter: letter }), ...(page > 1 && { page }) })}` : ''}`, body: html`<h1>${c.t('ಪದಗಳು', 'Words')}</h1>${researchTabs(c, '/researches')}
       <form class="searchform">${searchField(c, { name: 'q', value: q, label: c.t('ಪದದ ಭಾಗ', 'Part of a word'), suggest: false })}
       <div class="filters">${select('mode', c.t('ಹೊಂದಿಕೆ', 'Match'), [['starts', c.t('ಪದದ ಆರಂಭ', 'Beginning')], ['ends', c.t('ಪದದ ಕೊನೆ', 'Ending')], ['contains', c.t('ಯಾವುದೇ ಭಾಗ', 'Any part')]], mode)}${select('vachanakaara', c.t('ವಚನಕಾರ', 'Vachanakara'), poetOptions(c, c.t('ಎಲ್ಲರೂ', 'Everyone')), poet)}${select('sort', c.t('ಜೋಡಣೆ', 'Sort'), [['count', c.t('ಬಳಕೆಯ ಸಂಖ್ಯೆ', 'Most used')], ['word', c.t('ಅಕ್ಷರ ಕ್ರಮ', 'Alphabetical')], ['ending', c.t('ಕೊನೆಯ ಅಕ್ಷರದಿಂದ', 'By word ending')]], sort)}</div></form>
       ${letters(c, letter, (l) => c.with({ start_letter: l, q: null, page: null }), poet ? null : corpus.wordLetters())}
-      <div class="results-head"><p class="count">${c.t(`${c.n(list.total)} ಪದರೂಪಗಳು, ಒಟ್ಟು ${c.n(list.occurrences)} ಬಳಕೆಗಳು`, `${c.n(list.total)} word forms, used ${c.n(list.occurrences)} times`)}</p>${list.total ? html`<a class="button button-plain" href="${c.with({ format: 'csv', page: null })}" download>${icon('download')}CSV</a>` : ''}</div>
+      <div class="results-head"><p class="count">${c.t(`${c.n(list.total)} ಪದರೂಪಗಳು, ಒಟ್ಟು ${c.n(list.occurrences)} ಬಳಕೆಗಳು`, `${c.n(list.total)} word forms, used ${c.n(list.occurrences)} times`)}</p></div>
       ${list.rows.length ? html`<div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದ', 'Word')}</th><th scope="col">${c.t('ಉಚ್ಚಾರ', 'In Latin letters')}</th><th scope="col">${c.t('ಬಳಕೆ', 'Uses')}</th><th scope="col">${c.t('ವಚನಗಳು', 'Vachanas')}</th><th scope="col">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</th><th scope="col">${c.t('೧೦,೦೦೦ ಪದಗಳಿಗೆ', 'Per 10,000 words')}</th></tr></thead><tbody>${list.rows.map((r) => html`<tr><th scope="row" lang="kn"><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(r.word)}&search_type=exact_search${poet ? `&vachanakaara=${poet}` : ''}`)}" rel="nofollow">${r.word}</a></th><td><a href="${c.href(wordPath(r.word))}" title="${c.t('ಅರ್ಥ ಮತ್ತು ಪೂರ್ಣ ವಿವರ', 'Meaning and full profile')}">${roman(r.word)}</a></td><td class="num"><span class="track"><i style="width:${((r.count / max) * 100).toFixed(0)}%"></i></span>${c.n(r.count)}</td><td class="num">${c.n(r.docs)}</td><td class="num">${c.n(r.poets)}</td><td class="num">${c.d(r.rate)}</td></tr>`)}</tbody></table></div>${pager(c, page, list.total, 100)}` : empty(c.t('ಪದ ಸಿಗಲಿಲ್ಲ', 'No words match'), c.t('ಚಿಕ್ಕ ಭಾಗ ಅಥವಾ ಬೇರೆ ಹೊಂದಿಕೆ ಬಳಸಿ.', 'Try a shorter part or another kind of match.'))}` }));
   });
 
@@ -147,13 +144,12 @@ export default async function researchRoutes(app, site) {
       const soft = fold(q);
       list = list.filter((p) => (isKannada(q) ? p.words.some((w) => w.startsWith(key)) : p.words.some((w) => fold(w).startsWith(soft))));
     }
-    if (query.format === 'csv') return download(reply, `phrases-${n}.csv`, 'text/csv', csv([['phrase', 'count', 'texts'], ...list.slice(0, 50000).map((p) => [p.words.join(' '), p.count, p.docs])]));
     const rows = list.slice((page - 1) * 100, page * 100);
     return reply.page(layout(c, { title: c.t('ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'Repeated phrases'), active: '/researches', body: html`<h1>${c.t('ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'Repeated phrases')}</h1>${researchTabs(c, '/phrases')}
       <p class="lead">${c.t('ಕನಿಷ್ಠ ಮೂರು ಬಾರಿ, ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ವಚನಗಳಲ್ಲಿ ಒಂದೇ ಕ್ರಮದಲ್ಲಿ ಬಂದಿರುವ ಪದಗಳು.', 'Words that follow each other in the same order at least three times, in more than one vachana.')}</p>
       <form class="searchform"><input type="hidden" name="n" value="${n}">${searchField(c, { name: 'q', value: q, label: c.t('ಈ ಪದವಿರುವ ಗುಚ್ಛಗಳು', 'Phrases with this word'), suggest: false })}<div class="filters">${select('vachanakaara', c.t('ವಚನಕಾರ', 'Vachanakara'), poetOptions(c, c.t('ಎಲ್ಲರೂ', 'Everyone')), poet)}</div></form>
       ${segmented(c.t('ಪದಗಳ ಸಂಖ್ಯೆ', 'Number of words'), [2, 3, 4, 5].map((k) => [c.t(`${c.n(k)} ಪದಗಳು`, `${k} words`), c.with({ n: k, page: null }), k === n]))}
-      <div class="results-head"><p class="count">${c.t(`${c.n(list.length)} ಪದಗುಚ್ಛಗಳು`, `${c.n(list.length)} phrases`)}</p>${list.length ? html`<a class="button button-plain" href="${c.with({ format: 'csv', page: null })}" download>${icon('download')}CSV</a>` : ''}</div>
+      <div class="results-head"><p class="count">${c.t(`${c.n(list.length)} ಪದಗುಚ್ಛಗಳು`, `${c.n(list.length)} phrases`)}</p></div>
       ${rows.length ? html`<div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದಗುಚ್ಛ', 'Phrase')}</th><th scope="col">${c.t('ಬಳಕೆ', 'Uses')}</th><th scope="col">${c.t('ವಚನಗಳು', 'Vachanas')}</th></tr></thead><tbody>${rows.map((p) => html`<tr><th scope="row" lang="kn"><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(p.words.join(' '))}${poet ? `&vachanakaara=${poet}` : ''}`)}">${p.words.join(' ')}</a></th><td class="num"><span class="track"><i style="width:${((p.count / list[0].count) * 100).toFixed(0)}%"></i></span>${c.n(p.count)}</td><td class="num">${c.n(p.docs)}</td></tr>`)}</tbody></table></div>${pager(c, page, list.length, 100)}` : empty(c.t('ಪದಗುಚ್ಛ ಸಿಗಲಿಲ್ಲ', 'No repeated phrases'), c.t('ಕಡಿಮೆ ಪದಗಳ ಗುಚ್ಛ ಅಥವಾ ಬೇರೆ ವಚನಕಾರರನ್ನು ಆರಿಸಿ.', 'Choose a shorter phrase or another vachanakara.'))}` }));
   });
 
@@ -192,25 +188,7 @@ export default async function researchRoutes(app, site) {
     const total = all.length;
     const rows = all.slice((page - 1) * 100, page * 100);
     return reply.page(layout(c, { title: c.t('ಹುಡುಕಿದ ಪದಗಳು', 'Searched words'), body: html`<h1>${c.t('ಹುಡುಕಿದ ಪದಗಳು', 'Searched words')}</h1><p class="lead">${c.t('ಈ ತಾಣದಲ್ಲಿ ಜನರು ಹೆಚ್ಚು ಹುಡುಕಿರುವ ಪದಗಳು.', 'What people search for most on this site.')}</p>
-      <div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದ', 'Word')}</th><th scope="col">${c.t('ಹುಡುಕಾಟಗಳು', 'Searches')}</th></tr></thead><tbody>${rows.map((r) => html`<tr><th scope="row" lang="kn"><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(r.name)}`)}" rel="nofollow">${r.name}</a></th><td class="num">${c.n(r.n)}</td></tr>`)}</tbody></table></div>${pager(c, page, total, 100)}
-      <p><a href="${c.href('/word_lists/download_keyword_csv')}">${c.t('ಎಲ್ಲ ಪದಗಳು (CSV)', 'All words in the texts (CSV)')}</a>, <a href="${c.href('/word_lists/download_vachanakaara_keyword_csv')}">${c.t('ವಚನಕಾರರ ಪ್ರಕಾರ ಪದಗಳು (CSV)', 'Words by vachanakara (CSV)')}</a></p>` }));
-  });
-  app.get('/word_lists/download_keyword_csv', { preHandler: app.limit('export', 6, 60) }, async (req, reply) => {
-    const { rows } = site.corpus.frequencies({ sort: 'word', limit: Infinity });
-    return download(reply, 'KeyWord.csv', 'text/csv', csv([['word', 'count', 'texts'], ...rows.map((r) => [r.word, r.count, r.docs])]));
-  });
-  app.get('/word_lists/download_vachanakaara_keyword_csv', { preHandler: app.limit('export', 6, 60) }, async (req, reply) => {
-    const { corpus } = site;
-    const only = poetId(req.query.vachanakaara);
-    // One poet at a time, so that other visitors are served in between.
-    async function* parts() {
-      yield csv([['vachanakaara', 'word', 'count']]);
-      for (const p of only ? [corpus.poets.get(only)] : corpus.poets.values()) {
-        await new Promise(setImmediate);
-        if (p.tokens) yield csv(corpus.frequencies({ poet: p.id, limit: Infinity }).rows.map((r) => [p.name, r.word, r.count])).slice(1);
-      }
-    }
-    return download(reply, 'KeyWord-vachanakaara.csv', 'text/csv', Readable.from(parts()));
+      <div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದ', 'Word')}</th><th scope="col">${c.t('ಹುಡುಕಾಟಗಳು', 'Searches')}</th></tr></thead><tbody>${rows.map((r) => html`<tr><th scope="row" lang="kn"><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(r.name)}`)}" rel="nofollow">${r.name}</a></th><td class="num">${c.n(r.n)}</td></tr>`)}</tbody></table></div>${pager(c, page, total, 100)}` }));
   });
 
   // ---- AI research, with the visitor's own key

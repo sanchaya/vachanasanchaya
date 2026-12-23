@@ -1,9 +1,11 @@
+import { Readable } from 'node:stream';
+import yazl from 'yazl';
 import { ROLES } from '../security.js';
 import { conflict, seenHash, sideBySide } from '../edit.js';
 import { html, icon } from '../html.js';
 import { isKannada, now, squish, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { bars, csv, download, empty, firstLine, pageNumber, pager, poetOptions, segmented, select, shorten, vachanaPath, vachanakaaraPath, verse } from '../views/ui.js';
+import { VACHANAS, bars, csv, download, empty, firstLine, pageNumber, pager, poetOptions, segmented, select, shorten, vachanaPath, vachanakaaraPath, verse } from '../views/ui.js';
 import { MIN_PASSWORD, cleanEmail, hashPassword, passwordProblem, resetLink } from './account.js';
 
 const ADMIN = [ROLES.admin];
@@ -496,8 +498,38 @@ ${p?.body}</textarea><small>${c.t('ಖಾಲಿ ಸಾಲು ಹೊಸ ಪ್ಯ
   });
   app.get('/admin/exports', only, async (req, reply) => {
     const { c } = req;
-    const files = [['/vachanas/download_vachana_csv', 'ಎಲ್ಲ ವಚನಗಳು (CSV)', 'All vachanas (CSV)'], ['/vachanakaaras/download_all_vachana_csv', 'ವಚನಕಾರರಿಗೊಂದು ಕಡತ (ZIP)', 'One file per vachanakara (ZIP)'], ['/vachanakaaras/download_vachanakaara_csv', 'ವಚನಕಾರರ ಪಟ್ಟಿ (CSV)', 'List of vachanakaras (CSV)'], ['/admin/glossaries.csv', 'ಪದಕೋಶ (CSV)', 'Glossary (CSV)'], ['/word_lists/download_keyword_csv', 'ಎಲ್ಲ ಪದಗಳು (CSV)', 'All words (CSV)'], ['/word_lists/download_vachanakaara_keyword_csv', 'ವಚನಕಾರರ ಪ್ರಕಾರ ಪದಗಳು (CSV)', 'Words by vachanakara (CSV)'], ['/admin/searches.csv', 'ಹುಡುಕಿದ ಪದಗಳು (CSV)', 'Searched words (CSV)']];
+    const files = [['/admin/exports/vachanas.csv', 'ಎಲ್ಲ ವಚನಗಳು (CSV)', 'All vachanas (CSV)'], ['/admin/exports/vachanas.zip', 'ವಚನಕಾರರಿಗೊಂದು ಕಡತ (ZIP)', 'One file per vachanakara (ZIP)'], ['/admin/exports/vachanakaaras.csv', 'ವಚನಕಾರರ ಪಟ್ಟಿ (CSV)', 'List of vachanakaras (CSV)'], ['/admin/glossaries.csv', 'ಪದಕೋಶ (CSV)', 'Glossary (CSV)'], ['/admin/exports/words.csv', 'ಎಲ್ಲ ಪದಗಳು (CSV)', 'All words (CSV)'], ['/admin/exports/words-by-vachanakaara.csv', 'ವಚನಕಾರರ ಪ್ರಕಾರ ಪದಗಳು (CSV)', 'Words by vachanakara (CSV)'], ['/admin/searches.csv', 'ಹುಡುಕಿದ ಪದಗಳು (CSV)', 'Searched words (CSV)']];
     return reply.page(page(c, '/admin/exports', c.t('ಡೌನ್‌ಲೋಡ್', 'Downloads'), html`<h1>${c.t('ಡೌನ್‌ಲೋಡ್', 'Downloads')}</h1><ul class="group">${files.map(([p, kn, en]) => html`<li><a href="${c.href(p)}" download><span>${c.t(kn, en)}</span>${icon('download')}</a></li>`)}</ul>`));
+  });
+  app.get('/admin/exports/vachanas.csv', only, async (req, reply) => download(reply, 'vachanas.csv', 'text/csv',
+    csv([['id', 'number', 'vachanakaara', 'vachana'], ...(await db.all(`${VACHANAS} > 0 ORDER BY v.id`)).map((v) => [v.id, v.vachanaid, v.poet, verse(v.vachana)])])));
+  app.get('/admin/exports/vachanakaaras.csv', only, async (req, reply) => download(reply, 'vachanakaaras.csv', 'text/csv', csv([['id', 'name', 'signature', 'period', 'vachanas', 'birth place', 'parents', 'spouse'],
+    ...(await db.all('SELECT * FROM vachanakaaras ORDER BY id')).map((p) => [p.id, p.name, p.ankitha_naama, p.time_period, site.corpus.poets.get(p.id)?.docs ?? 0, p.birth_place, p.parents, p.spouse])])));
+  app.get('/admin/exports/vachanas.zip', only, async (req, reply) => {
+    const zip = new yazl.ZipFile();
+    const by = Map.groupBy(await db.all('SELECT id, vachanaid, vachana, vachanakaara_id FROM vachanas ORDER BY id'), (v) => v.vachanakaara_id);
+    for (const p of site.corpus.poets.values()) {
+      await new Promise(setImmediate); // let other visitors in between
+      zip.addBuffer(Buffer.from(csv([['id', 'number', 'vachana'], ...(by.get(p.id) ?? []).map((v) => [v.id, v.vachanaid, verse(v.vachana)])])), `${p.id}-${(p.name ?? '').replace(/[\\/:*?"<>|]/g, '_')}.csv`);
+    }
+    zip.end();
+    return reply.header('content-disposition', 'attachment; filename="vachanas-by-vachanakaara.zip"').type('application/zip').send(zip.outputStream);
+  });
+  app.get('/admin/exports/words.csv', only, async (req, reply) => {
+    const { rows } = site.corpus.frequencies({ sort: 'word', limit: Infinity });
+    return download(reply, 'KeyWord.csv', 'text/csv', csv([['word', 'count', 'texts'], ...rows.map((r) => [r.word, r.count, r.docs])]));
+  });
+  app.get('/admin/exports/words-by-vachanakaara.csv', only, async (req, reply) => {
+    const { corpus } = site;
+    // One poet at a time, so that other visitors are served in between.
+    async function* parts() {
+      yield csv([['vachanakaara', 'word', 'count']]);
+      for (const p of corpus.poets.values()) {
+        await new Promise(setImmediate);
+        if (p.tokens) yield csv(corpus.frequencies({ poet: p.id, limit: Infinity }).rows.map((r) => [p.name, r.word, r.count])).slice(1);
+      }
+    }
+    return download(reply, 'KeyWord-vachanakaara.csv', 'text/csv', Readable.from(parts()));
   });
   app.get('/admin/glossaries.csv', only, async (req, reply) => download(reply, 'glossary.csv', 'text/csv', csv([['word', 'meaning'], ...(await site.glossary()).map((g) => [g.word, g.meanings])])));
 

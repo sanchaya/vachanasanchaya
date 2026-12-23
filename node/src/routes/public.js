@@ -1,12 +1,11 @@
 import { html, icon, raw } from '../html.js';
 import { fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { MODES, VACHANAS, bars, csv, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, searchField, segmented, select, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, wordPath } from '../views/ui.js';
+import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, searchField, segmented, select, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { bibtex, citations, tei } from '../cite.js';
 import { HELP } from '../views/pages.js';
 import { lineRow } from './research.js';
-import yazl from 'yazl';
 
 const PER_PAGE = 30;
 const matchSelect = (c, type) => select('search_type', c.t('ಹೊಂದಿಕೆ', 'Match'), MODES.map(([v, kn, en]) => [v, c.t(kn, en)]), type);
@@ -104,14 +103,6 @@ export default async function publicRoutes(app, site) {
     const found = corpus.search(q, engineMode(type), { poet, letter, century: cent });
     const hits = corpus.byVachana(found);
 
-    if (query.format === 'csv') {
-      const names = corpus.poets;
-      const rows = await db.byIds('SELECT id, vachanaid, vachana FROM vachanas WHERE id', hits.map((h) => h.id));
-      const count = new Map(hits.map((h) => [h.id, h]));
-      return download(reply, 'vachanas-search.csv', 'text/csv', csv([['id', 'number', 'vachanakaara', 'count', 'vachana', 'url'],
-        ...rows.map((v) => [v.id, v.vachanaid, names.get(count.get(v.id).poet)?.name, count.get(v.id).count, verse(v.vachana), site.url(vachanaPath(v))])]));
-    }
-
     if (query.format === 'bib') return download(reply, 'vachanas-search.bib', 'text/plain', (await db.byIds(VACHANAS, hits.slice(0, 500).map((h) => h.id))).map((v) => bibtex(site, v)).join('\n'));
 
     const poetsHit = corpus.distribution(found);
@@ -168,7 +159,7 @@ export default async function publicRoutes(app, site) {
     return reply.page(layout(c, {
       title: c.t(`"${c.u(q)}" ಪದವಿರುವ ವಚನಗಳು`, `Vachanas with ${c.u(q)}`), active: kwic ? '/researches' : '/vachanas', ...(known ? { canonical: wordPath(wordKey(q)) } : { noindex: true }), wide: found.hits.length > 0,
       body: html`<h1 class="sr">${c.t('ಹುಡುಕಾಟದ ಫಲಿತಾಂಶ', 'Search results')}</h1>${form}
-      <div class="results-head">${summary}${found.hits.length ? html`<span class="actions"><a class="button button-plain" href="${c.with({ format: 'csv', page: null })}" download>${icon('download')}CSV</a><a class="button button-plain" href="${c.with({ format: 'bib', page: null })}" download>${icon('download')}BibTeX</a></span>` : ''}</div>
+      <div class="results-head">${summary}${found.hits.length ? html`<span class="actions"><a class="button button-plain" href="${c.with({ format: 'bib', page: null })}" download>${icon('download')}BibTeX</a></span>` : ''}</div>
       ${found.hits.length ? views : ''}${result}
       ${found.hits.length && found.terms.length === 1 && isKannada(q) && corpus.wordId(q) >= 0 && view === 'list' && page === 1 ? html`<p><a href="${c.href(wordPath(wordKey(q)))}">${c.t(`"${c.u(q)}" ಪದದ ಪೂರ್ಣ ವಿವರ`, `Full profile of ${c.u(q)}`)}</a></p>` : ''}`,
     }));
@@ -205,8 +196,6 @@ export default async function publicRoutes(app, site) {
     if (!v) return reply.go('/vachanas');
     return req.query.part ? reply.page(todayCard(req.c, v)) : reply.go(vachanaPath(v), 302);
   });
-  app.get('/vachanas/download_vachana_csv', { preHandler: app.limit('export', 6, 60) }, async (req, reply) => download(reply, 'vachanas.csv', 'text/csv',
-    csv([['id', 'number', 'vachanakaara', 'vachana'], ...(await db.all(`${VACHANAS} > 0 ORDER BY v.id`)).map((v) => [v.id, v.vachanaid, v.poet, verse(v.vachana)])])));
 
   const idList = (q) => [q.ids ?? q['ids[]'] ?? []].flat().flatMap((s) => String(s).split(',')).map(Number).filter(Number.isInteger).slice(0, 500);
   app.get('/vachanas/saved', async (req, reply) => {
@@ -324,21 +313,13 @@ export default async function publicRoutes(app, site) {
       ${segmented(c.t('ಜೋಡಣೆ', 'Sort'), [['name', 'ಹೆಸರು', 'Name'], ['count', 'ವಚನಗಳ ಸಂಖ್ಯೆ', 'Number of vachanas'], ['period', 'ಕಾಲ', 'Period']].map(([v, kn, en]) => [c.t(kn, en), c.with({ sort: v === 'name' ? null : v }), v === sort]))}
       ${letters(c, letter, (l) => c.with({ start_letter: l, q: null }), poetLetters())}
       ${poets.length ? [...groups].map(([g, list]) => html`<section>${g ? html`<h2 class="group-title">${g}</h2>` : ''}<ul class="group">${list.map((p) => html`<li><a href="${c.href(vachanakaaraPath(p))}"><span lang="kn">${p.name}${p.ankitha_naama ? html`<small>${p.ankitha_naama}</small>` : ''}</span><span class="quiet">${c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}</ul></section>`) : empty(c.t('ಯಾರೂ ಸಿಗಲಿಲ್ಲ', 'No one matches'), c.t('ಹೆಸರಿನ ಒಂದು ಭಾಗ ಮಾತ್ರ ಬರೆದು ನೋಡಿ.', 'Try only part of the name.'))}
-      <p><a href="${c.href('/vachanakaaras/download_vachanakaara_csv')}">${c.t('ವಚನಕಾರರ ಪಟ್ಟಿ (CSV)', 'List of vachanakaras (CSV)')}</a>, <a href="${c.href('/vachanakaaras/download_all_vachana_csv')}">${c.t('ಎಲ್ಲ ವಚನಗಳು, ವಚನಕಾರರಿಗೊಂದು ಕಡತ (ZIP)', 'All vachanas, one file per vachanakara (ZIP)')}</a></p>` }));
+` }));
   });
+  // The old site offered its texts as CSV and ZIP files. Only administrators have them now.
+  for (const p of ['/vachanas/download_vachana_csv', '/vachanakaaras/download_vachanakaara_csv', '/vachanakaaras/download_all_vachana_csv', '/word_lists/download_keyword_csv', '/word_lists/download_vachanakaara_keyword_csv']) {
+    app.get(p, (req, reply) => reply.go(p.slice(0, p.lastIndexOf('/')), 301));
+  }
   app.get('/vachanakaaras/search_vachanakaara_name', (req, reply) => reply.redirect(req.c.with({}, '/vachanakaaras'), 301));
-  app.get('/vachanakaaras/download_vachanakaara_csv', async (req, reply) => download(reply, 'vachanakaaras.csv', 'text/csv', csv([['id', 'name', 'signature', 'period', 'vachanas', 'birth place', 'parents', 'spouse'],
-    ...(await db.all('SELECT * FROM vachanakaaras ORDER BY id')).map((p) => [p.id, p.name, p.ankitha_naama, p.time_period, site.corpus.poets.get(p.id)?.docs ?? 0, p.birth_place, p.parents, p.spouse])])));
-  app.get('/vachanakaaras/download_all_vachana_csv', { preHandler: app.limit('export', 6, 60) }, async (req, reply) => {
-    const zip = new yazl.ZipFile();
-    const by = Map.groupBy(await db.all('SELECT id, vachanaid, vachana, vachanakaara_id FROM vachanas ORDER BY id'), (v) => v.vachanakaara_id);
-    for (const p of site.corpus.poets.values()) {
-      await new Promise(setImmediate); // let other visitors in between
-      zip.addBuffer(Buffer.from(csv([['id', 'number', 'vachana'], ...(by.get(p.id) ?? []).map((v) => [v.id, v.vachanaid, verse(v.vachana)])])), `${p.id}-${(p.name ?? '').replace(/[\\/:*?"<>|]/g, '_')}.csv`);
-    }
-    zip.end();
-    return reply.header('content-disposition', 'attachment; filename="vachanas-by-vachanakaara.zip"').type('application/zip').send(zip.outputStream);
-  });
   app.get('/vachanakaaras/:id/vachanas', (req, reply) => reply.go(`/vachanas?vachanakaara=${parseInt(req.params.id, 10) || 0}`, 301));
   app.get('/vachanakaaras/:id', async (req, reply) => {
     const { c } = req;

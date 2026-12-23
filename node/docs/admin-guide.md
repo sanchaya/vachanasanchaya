@@ -50,4 +50,4 @@ Lists what probably needs attention: badly converted characters, empty vachanas,
 - **Pages**: your own text for pages such as About and Help. Delete it to return to the built-in text.
 - **Donation reminders**: addresses of people who asked to be reminded. Only administrators can see them.
 - **Activity**: who changed what, and when.
-- **Downloads**: vachanas, vachanakaras, glossary, word counts and searches as CSV.
+- **Downloads**: vachanas, vachanakaras, glossary, word counts and searches as CSV or ZIP. Only administrators can open them; the public site offers no such files.

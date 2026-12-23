@@ -9,7 +9,6 @@ const PARTS = (c) => [
   [c.t('ಫಲಿತಾಂಶದ ನಾಲ್ಕು ನೋಟಗಳು', 'Four views of a result'), [
     c.t('ವಚನಗಳು: ಪದವಿರುವ ವಚನಗಳ ಪಟ್ಟಿ. ಸಂದರ್ಭ ಸೂಚಿ: ಪ್ರತಿ ಬಳಕೆಯೂ ಒಂದು ಸಾಲು, ಎಡ ಅಥವಾ ಬಲದ ಪದದ ಪ್ರಕಾರ ಜೋಡಿಸಬಹುದು.', 'Vachanas lists the texts. Concordance shows every use on a line of its own, sorted by the word before or after if you like.'),
     c.t('ಹರಡಿಕೆ: ಯಾವ ವಚನಕಾರರು, ಯಾವ ಕಾಲದಲ್ಲಿ ಎಷ್ಟು ಬಳಸಿದ್ದಾರೆ. ಜೊತೆಯ ಪದಗಳು: ಹತ್ತಿರದಲ್ಲಿ ಹೆಚ್ಚಾಗಿ ಬರುವ ಪದಗಳು.', 'Spread shows who used it, and when. Nearby words lists the words that tend to occur close to it.'),
-    c.t('ಪ್ರತಿ ಫಲಿತಾಂಶವನ್ನೂ CSV ಕಡತವಾಗಿ ಪಡೆಯಬಹುದು.', 'Every result can be downloaded as a CSV file.'),
   ]],
   [c.t('ಅಳತೆಗಳ ಅರ್ಥ', 'What the measures mean'), [
     c.t('೧೦,೦೦೦ ಪದಗಳಿಗೆ: ಪಠ್ಯದ ಗಾತ್ರ ಬೇರೆ ಇರುವವರನ್ನು ಹೋಲಿಸಲು ಒಟ್ಟು ಸಂಖ್ಯೆಗಿಂತ ಇದು ಸರಿಯಾದ ಅಳತೆ.', 'Per 10,000 words: the fair way to compare vachanakaras who left very different amounts of text.'),

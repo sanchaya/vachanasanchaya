@@ -20,7 +20,7 @@ test('reading pages answer in both languages', async () => {
     }
   }
 });
-test('search: whole word, part of a word, Latin letters, views and CSV', async () => {
+test('search: whole word, part of a word, Latin letters, and views', async () => {
   const count = async (q) => Number((await ask(`/en/vachanas?${q}`)).body.match(/([\d,]+)<\/b> times in/)?.[1] ?? 0);
   assert.equal(await count('vachana=ಕಾಯಕ'), 2);
   assert.equal(await count('vachana=ಕಾಯಕ&search_type=like_search'), 3);
@@ -29,7 +29,6 @@ test('search: whole word, part of a word, Latin letters, views and CSV', async (
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ&vachanakaara=1'), 1);
   assert.equal(await count('vachana=zzz'), 0);
   for (const view of ['kwic', 'spread', 'near']) assert.equal((await ask(`/vachanas?vachana=ಭಕ್ತನ&view=${view}`)).statusCode, 200, view);
-  assert.equal((await ask('/vachanas?vachana=ಕಾಯಕ&format=csv')).body.trim().split('\r\n').length, 3);
 });
 test('results show the word, count it by letter and poet, and open in place', async () => {
   const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&search_type=like_search');
@@ -105,6 +104,21 @@ test('forms from other sites are refused', async () => {
     assert.equal((await ask('/admin/vachanas/1/delete', { as: 'admin', form: { a: 1 }, headers })).statusCode, 403);
   }
   assert.ok(await text(1));
+});
+test('only administrators get CSV and ZIP files', async () => {
+  const files = [...(await ask('/admin/exports', { as: 'admin' })).body.matchAll(/href="([^"]+\.(?:csv|zip))"/g)].map((m) => m[1]);
+  assert.equal(files.length, 7);
+  for (const p of files) {
+    assert.equal((await ask(p)).statusCode, 303, p);
+    assert.equal((await ask(p, { as: 'scholar' })).statusCode, 403, p);
+    assert.match((await ask(p, { as: 'admin' })).headers['content-disposition'], /attachment/, p);
+  }
+  for (const p of ['/vachanas/download_vachana_csv', '/vachanakaaras/download_all_vachana_csv', '/word_lists/download_keyword_csv']) assert.equal((await ask(p)).statusCode, 301, p);
+  for (const p of ['/vachanas?vachana=ಕಾಯಕ', '/researches', '/phrases', '/vachanakaaras', '/word_lists']) {
+    const r = await ask(`${p}${p.includes('?') ? '&' : '?'}format=csv`);
+    assert.match(r.headers['content-type'], /html/, p);
+    assert.doesNotMatch(r.body, />[^<]*(CSV|ZIP)/, p);
+  }
 });
 test('publishers cannot make or touch administrators', async () => {
   const make = (role) => ask('/admin/users', { as: 'publisher', form: { name: 'x', email: `r${role}@example.org`, role_id: role, password: 'a long password' } });
