@@ -710,6 +710,13 @@ if (reader) {
 
 // ---- Small helpers
 
+// A cover that cannot be had leaves a plain one.
+const bookIcon = el('template');
+bookIcon.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-13C17 4.5 14 5 12 6.5Zm0 0v13"/></svg>';
+const uncovered = (img) => img.replaceWith(el('span', { class: 'nocover' }, bookIcon.content.cloneNode(true)));
+document.addEventListener('error', (e) => { if (e.target.matches?.('.books img')) uncovered(e.target); }, true);
+for (const img of $$('.books img')) if (img.complete && img.currentSrc && !img.naturalWidth) uncovered(img);
+
 // The searched word starts in the middle, however narrow the screen is.
 slideArrows();
 for (const box of $$('.scroll')) {

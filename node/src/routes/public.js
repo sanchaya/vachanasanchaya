@@ -4,7 +4,7 @@ import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens
 import { layout } from '../views/layout.js';
 import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
-import { archiveName, cover, readAddress, stores } from '../books.js';
+import { amazonSearch, archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
 import { MEANINGS_AN_HOUR, sha256 } from '../security.js';
 import { byline, creditsFor, weeklyWord } from '../engage.js';
@@ -448,22 +448,28 @@ export default async function publicRoutes(app, site) {
     const q = squish(req.query.q ?? req.query.query).slice(0, 100);
     const page = pageNumber(req.query);
     // The site's own list, once it has one. The search at the Internet Archive stays beside it.
-    const own = (await db.all('SELECT * FROM books')).map((b) => ({ ...b, stores: stores(b.buy_urls, site.config.amazonTag) })).sort((a, b) => (Number(a.published_year) || 9999) - (Number(b.published_year) || 9999) || a.id - b.id);
-    const view = !own.length || req.query.from === 'archive' ? 'archive' : req.query.buy ? 'buy' : 'list';
-    const tabs = own.length ? segmented(c.t('ಪುಸ್ತಕಗಳು', 'Books'), [[c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books'), c.href('/books'), view === 'list'], own.some((b) => b.stores.length) && [c.t('ಕೊಳ್ಳಲು', 'To buy'), `${c.href('/books')}?buy=1`, view === 'buy'], [c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್', 'Internet Archive'), `${c.href('/books')}?from=archive`, view === 'archive']]) : '';
+    const own = (await db.all('SELECT * FROM books')).map((b) => {
+      const found = stores(b.buy_urls, site.config.amazonTag);
+      return { ...b, stores: found.length && found[0].name !== 'Amazon' && site.config.amazonTag ? [amazonSearch(b, site.config.amazonTag), ...found] : found };
+    }).sort((a, b) => (Number(a.published_year) || 9999) - (Number(b.published_year) || 9999) || a.id - b.id);
+    const view = !own.length || req.query.from === 'archive' ? 'archive' : req.query.buy ? 'buy' : req.query.read ? 'read' : 'list';
+    const tabs = own.length ? segmented(c.t('ಪುಸ್ತಕಗಳು', 'Books'), [[c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books'), c.href('/books'), view === 'list'], own.some((b) => b.read_url) && [c.t('ಉಚಿತವಾಗಿ ಓದಲು', 'Free to read'), `${c.href('/books')}?read=1`, view === 'read'], own.some((b) => b.stores.length) && [c.t('ಕೊಳ್ಳಲು', 'To buy'), `${c.href('/books')}?buy=1`, view === 'buy'], [c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್', 'Internet Archive'), `${c.href('/books')}?from=archive`, view === 'archive']]) : '';
     const head = (kept) => html`<div class="shelf-head"><h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}<form class="searchform">${kept}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form></div>`;
     if (view !== 'archive') {
-      const found = own.filter((b) => (view === 'list' || b.stores.length) && (!q || fold(`${b.title} ${b.author ?? ''}`).includes(fold(q))));
+      const found = own.filter((b) => (view === 'list' || (view === 'read' ? b.read_url : b.stores.length)) && (!q || fold(`${b.title} ${b.author ?? ''}`).includes(fold(q))));
       const shown = found.slice((page - 1) * SHELF, page * SHELF);
       const card = (b) => {
         const scan = archiveName(b);
         const read = scan ? c.href(`/books/read/${scan}`) : readAddress(b); const picture = cover(b);
-        const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span class="book-title" title="${b.title}">${b.title}</span><small>${b.author}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
-        return html`<li>${read ? html`<a href="${read}">${face}</a>` : html`<div>${face}</div>`}<p>${b.stores.map((s) => html`<a class="chip" data-store rel="sponsored noopener" href="${s.href}" aria-label="${s.name}: ${b.title}">${s.name}</a>`)}</p></li>`;
+        const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" referrerpolicy="no-referrer" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span class="book-title" title="${b.title}">${b.title}</span><small>${b.author}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
+        return html`<li>${read ? html`<a href="${read}">${face}</a>` : html`<div>${face}</div>`}${b.stores.length ? html`<p>${view === 'buy' ? b.stores.map((s) => {
+          const name = s.search ? c.t('ಅಮೆಜಾನ್‌ನಲ್ಲಿ ಹುಡುಕಿ', 'Search Amazon') : s.name;
+          return html`<a class="chip" data-store rel="sponsored noopener" href="${s.href}" aria-label="${name}: ${b.title}">${name}</a>`;
+        }) : html`<a class="chip" href="${c.href('/books')}?buy=1&q=${encodeURIComponent(b.title)}" aria-label="${c.t('ಕೊಳ್ಳಿ', 'Buy')}: ${b.title}">${c.t('ಕೊಳ್ಳಿ', 'Buy')}</a>`}</p>` : ''}</li>`;
       };
-      return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q), wide: true, body: html`${head(view === 'buy' && html`<input type="hidden" name="buy" value="1">`)}
-        ${found.length ? html`<ul class="books shelf" tabindex="0">${shown.map(card)}</ul>${pager(c, page, found.length, SHELF)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
-        ${shown.some((b) => b.stores.some((s) => s.paid)) ? html`<p class="hint quiet">${c.en ? '' : 'ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳು ಜಾಹೀರಾತು ಕೊಂಡಿಗಳು. ಅಲ್ಲಿ ಕೊಂಡರೆ ಈ ತಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಹಣ ಬರುತ್ತದೆ, ನಿಮಗೆ ಬೆಲೆ ಹೆಚ್ಚಾಗುವುದಿಲ್ಲ. '}<span lang="en">${c.en ? 'Amazon links are paid links. ' : ''}As an Amazon Associate I earn from qualifying purchases.</span></p>` : ''}` }));
+      return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q), wide: true, body: html`${head(view !== 'list' && html`<input type="hidden" name="${view}" value="1">`)}
+        ${found.length ? html`<ul class="books shelf${view === 'buy' ? ' stores' : ''}" tabindex="0">${shown.map(card)}</ul>${pager(c, page, found.length, SHELF)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
+        ${view === 'buy' && shown.some((b) => b.stores.some((s) => s.paid)) ? html`<p class="hint quiet">${c.en ? '' : 'ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳು ಜಾಹೀರಾತು ಕೊಂಡಿಗಳು. ಅಲ್ಲಿ ಕೊಂಡರೆ ಈ ತಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಹಣ ಬರುತ್ತದೆ, ನಿಮಗೆ ಬೆಲೆ ಹೆಚ್ಚಾಗುವುದಿಲ್ಲ. '}<span lang="en">${c.en ? 'Amazon links are paid links. ' : ''}As an Amazon Associate I earn from qualifying purchases.</span></p>` : ''}` }));
     }
     booksCache ??= new Map();
     let data = booksCache.get(q);
