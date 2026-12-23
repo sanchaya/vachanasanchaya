@@ -30,6 +30,13 @@ test('search: whole word, part of a word, Latin letters, and views', async () =>
   assert.equal(await count('vachana=zzz'), 0);
   for (const view of ['kwic', 'spread', 'near']) assert.equal((await ask(`/vachanas?vachana=ಭಕ್ತನ&view=${view}`)).statusCode, 200, view);
 });
+test('a test address asks search engines to stay away, the real one does not', async () => {
+  assert.equal((await ask('/')).headers['x-robots-tag'], undefined);
+  const other = await start({ noindex: true });
+  try {
+    for (const p of ['/', '/', '/vachanas/1.json', '/nope']) assert.equal((await other.ask(p)).headers['x-robots-tag'], 'noindex, nofollow', p);
+  } finally { await other.stop(); }
+});
 test('the spell checker marks unknown words and puts a suggestion in their place', async () => {
   assert.match((await ask('/en')).body, /href="\/en\/spell"/);
   const r = await ask('/en/spell', { form: { text: 'ಖಾಯಕ ಸತ್ಯ,\r\nಖಾಯಕ <b> abc' } });

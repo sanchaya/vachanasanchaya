@@ -165,6 +165,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   app.addHook('onRequest', async (req, reply) => {
     reply.header('content-security-policy', CSP).header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin');
     if (config.production) reply.header('strict-transport-security', 'max-age=31536000');
+    if (config.noindex) reply.header('x-robots-tag', 'noindex, nofollow');
     if (BLOCKED_BOTS.test(req.headers['user-agent'] ?? '')) return reply.code(403).type('text/plain').send('Forbidden');
     if (req.url.startsWith('/assets/')) return;
 

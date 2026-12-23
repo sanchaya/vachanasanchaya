@@ -20,6 +20,8 @@ export const config = {
   smtpUrl: env.SMTP_URL ?? 'smtp://localhost:25',
   mailFrom: env.MAIL_FROM ?? 'info@sanchaya.net',
   razorpayWebhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+  // For a test address: search engines are asked not to list any page.
+  noindex: env.NOINDEX === '1',
   // The code from Google Search Console, when ownership is proved by a tag on the page.
   googleVerification: env.GOOGLE_SITE_VERIFICATION ?? '',
   analyticsId: env.ANALYTICS_ID ?? '',

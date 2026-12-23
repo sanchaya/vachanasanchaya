@@ -53,6 +53,7 @@ All settings are environment variables.
 | `RAZORPAY_WEBHOOK_SECRET` | | Without it, donations stay "pending". |
 | `GOOGLE_SITE_VERIFICATION` | | The code for Google Search Console, if ownership is proved by a tag. |
 | `ANALYTICS_ID` | | Google Analytics id. The old site used `G-VME3PFV3ZW`. Off when empty. |
+| `NOINDEX` | | `1` asks search engines not to list any page. Use it on a test address, never on the real one. |
 | `LOG_LEVEL` | `warn` | `info` logs every request. |
 
 ## Read more
