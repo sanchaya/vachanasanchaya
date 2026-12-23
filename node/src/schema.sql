@@ -127,6 +127,10 @@ CREATE TABLE IF NOT EXISTS voices (
   id INTEGER PRIMARY KEY, kind VARCHAR(20), name TEXT, name_en TEXT, role TEXT, role_en TEXT, text TEXT, text_en TEXT,
   url TEXT, logo_url TEXT, permission TEXT, position INTEGER, status VARCHAR(20) NOT NULL DEFAULT 'pending',
   created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+-- Requests to take something off the site. decision: what was done and why, for the administrators.
+CREATE TABLE IF NOT EXISTS removal_requests (
+  id INTEGER PRIMARY KEY, item TEXT, reason VARCHAR(20), details TEXT, name VARCHAR(120), email VARCHAR(200), decision TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending', created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
 -- Research that used the site.
 CREATE TABLE IF NOT EXISTS citing_works (
   id INTEGER PRIMARY KEY, title TEXT, authors TEXT, venue TEXT, published_year TEXT, url TEXT, note TEXT, note_en TEXT,
