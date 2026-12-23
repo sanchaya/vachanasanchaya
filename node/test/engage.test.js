@@ -125,6 +125,7 @@ test('reviews and partners do not exist until a real one is shown', async () => 
 });
 test('research that came with the site can be changed, and does not come back', async () => {
   assert.match((await ask('/en/cited-by')).body, /10\.1016\/j\.dib\.2026\.112983/);
+  assert.doesNotMatch((await ask('/cited-by')).body, /\.\. /, 'one full stop after initials');
   assert.equal(await db.value('SELECT COUNT(*) FROM citing_works'), s.app.site.literature.citedBy.length);
   const count = () => db.value('SELECT COUNT(*) FROM citing_works');
   const works = s.app.site.literature.citedBy;

@@ -191,7 +191,7 @@ ${b.note}</textarea></label>${senderFields(c, b, c.t('ಪಟ್ಟಿಯ ಜೊ�
     const { c } = req;
     const rows = await db.all("SELECT * FROM citing_works WHERE status = 'accepted' ORDER BY published_year DESC, id DESC");
     return reply.page(layout(c, { title: c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site'), active: '/take-part', body: html`<h1>${c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site')}</h1><p class="lead">${c.t(`${c.u(site.literature.name[0])} ತಾಣವನ್ನು ಆಕರವಾಗಿ ಹೆಸರಿಸಿದ ಕೃತಿಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ನೋಡಿ ಖಚಿತಪಡಿಸಿ ಸೇರಿಸಲಾಗಿದೆ.`, `Works that name ${site.literature.name[1]} as a source. Each was checked before it was added.`)}</p>
-      ${rows.length ? html`<ul class="works">${rows.map((w) => html`<li><h2>${w.url ? html`<a href="${w.url}">${w.title}</a>` : w.title}</h2><p>${[w.authors, w.venue, w.published_year].filter(Boolean).join('. ')}</p>${w.note || w.note_en ? html`<p class="quiet">${(c.en ? w.note_en : w.note) || w.note || w.note_en}</p>` : ''}</li>`)}</ul>` : empty(c.t('ಇನ್ನೂ ಏನೂ ಸೇರಿಸಿಲ್ಲ', 'Nothing here yet'), '')}
+      ${rows.length ? html`<ul class="works">${rows.map((w) => html`<li><h2>${w.url ? html`<a href="${w.url}">${w.title}</a>` : w.title}</h2><p>${[w.authors?.replace(/\.$/, ''), w.venue, w.published_year].filter(Boolean).join('. ')}</p>${w.note || w.note_en ? html`<p class="quiet">${(c.en ? w.note_en : w.note) || w.note || w.note_en}</p>` : ''}</li>`)}</ul>` : empty(c.t('ಇನ್ನೂ ಏನೂ ಸೇರಿಸಿಲ್ಲ', 'Nothing here yet'), '')}
       <p class="quiet">${c.t('ನಿಮ್ಮ ಸಂಶೋಧನೆಯಲ್ಲಿ ವಚನವನ್ನು ಉಲ್ಲೇಖಿಸಲು, ಅದರ ಪುಟದ "ಉಲ್ಲೇಖ" ಗುಂಡಿ ಬಳಸಿ.', 'To cite a vachana in your own work, use the Cite button on its page.')}</p>` }));
   });
   app.get('/reviews', async (req, reply) => {
