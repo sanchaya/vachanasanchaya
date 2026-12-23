@@ -8,7 +8,7 @@ import { MEANINGS_AN_HOUR } from '../security.js';
 import { HELP } from '../views/pages.js';
 import { lineItem, lineRow } from './research.js';
 
-const PER_PAGE = 30;
+const PER_PAGE = 10; // whole vachanas are long; app.js brings more as the reader scrolls
 const matchSelect = (c, type) => select('search_type', c.t('ಹೊಂದಿಕೆ', 'Match'), MODES.map(([v, kn, en]) => [v, c.t(kn, en)]), type);
 // Several vachanakaras can be chosen. The chosen ones stand below the form as tags, and the menu adds one more.
 const poetSelect = (c, chosen = []) => html`<label class="field" data-many><span>${c.t('ವಚನಕಾರ', 'Vachanakara')}</span><select name="vachanakaara">${poetOptions(c, chosen.length ? c.t('ಇನ್ನೊಬ್ಬರನ್ನು ಸೇರಿಸಿ', 'Add another') : c.t('ಎಲ್ಲರೂ', 'Everyone')).map(([v, name]) => html`<option value="${v}">${name}</option>`)}</select></label>`;
