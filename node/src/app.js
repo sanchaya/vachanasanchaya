@@ -23,6 +23,7 @@ const SESSION_DAYS = 14;
 
 export async function buildApp({ db, config, mailer, literature }) {
   literature ??= await loadSite(config.site);
+  if (config.preview) literature = { ...literature, razorpayButton: undefined };
   const { inward, outward } = addresses(literature.paths);
   const app = Fastify({
     logger: config.log ?? false,
@@ -196,6 +197,15 @@ export async function buildApp({ db, config, mailer, literature }) {
     if (cookies.flash) reply.setCookie('flash', '');
     req.c = context(site, req, { locale, user, flash, cookies });
   });
+
+  // A preview takes nothing in but text to check or look up.
+  if (config.preview) {
+    app.addHook('preValidation', async (req, reply) => {
+      const path = req.routeOptions.url ?? '';
+      if (req.method === 'POST' ? ['/spell', '/glossaries/search'].includes(path) : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
+      return reply.code(403).page(errorPage(req.c, 'preview'));
+    });
+  }
 
   // Forms may only be posted from this site. Browsers send at least one of these headers with every POST.
   app.addHook('preValidation', async (req, reply) => {

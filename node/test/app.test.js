@@ -37,6 +37,26 @@ test('a test address asks search engines to stay away, the real one does not', a
     for (const p of ['/', '/', '/vachanas/1.json', '/nope']) assert.equal((await other.ask(p)).headers['x-robots-tag'], 'noindex, nofollow', p);
   } finally { await other.stop(); }
 });
+test('a preview takes no accounts, messages or donations', async () => {
+  const other = await start({ preview: true });
+  try {
+    const page = await other.ask('/en/vachanas/1', {});
+    const { body } = await other.ask(page.headers.location ?? '/en/vachanas/1');
+    assert.match(body, /ಕಾಯಕವೇ/);
+    assert.doesNotMatch(body, /user_feedbacks|\/support/);
+    assert.equal((await other.ask('/support')).statusCode, 404);
+    for (const p of ['/en/login', '/users/sign_up', '/en/users/password/new']) assert.equal((await other.ask(p)).statusCode, 403, p);
+    const people = await other.db.value('SELECT COUNT(*) FROM users');
+    for (const [p, form] of Object.entries({
+      '/user_feedbacks': { feedbackable_type: 'Vachana', feedbackable_id: 1, comment: 'x' }, '/donations/reminder': { name: 'x', email: 'x@example.org' },
+      '/en/users/sign_up': { name: 'x', email: 'x@example.org', password: 'a good password' }, '/users/sign_in': { email: 'admin@example.org', password: 'a good password' },
+      '/donations': { amount: 1 }, '/donations/webhook': { a: 1 }, '/notes': { a: 1 }, '/vachanas/ai_search': { q: 'x' },
+    })) assert.equal((await other.ask(p, { form })).statusCode, 403, p);
+    for (const t of ['user_feedbacks', 'donation_reminders', 'donations']) assert.equal(await other.db.value(`SELECT COUNT(*) FROM ${t}`), 0, t);
+    assert.equal(await other.db.value('SELECT COUNT(*) FROM users'), people);
+    assert.equal((await other.ask('/en/spell', { form: { text: 'ಕಾಯಕ' } })).statusCode, 200);
+  } finally { await other.stop(); }
+});
 test('the spell checker marks unknown words and puts a suggestion in their place', async () => {
   assert.match((await ask('/en')).body, /href="\/en\/spell"/);
   const r = await ask('/en/spell', { form: { text: 'ಖಾಯಕ ಸತ್ಯ,\r\nಖಾಯಕ <b> abc' } });

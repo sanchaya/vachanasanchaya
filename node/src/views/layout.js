@@ -100,6 +100,7 @@ export const home = (user) => ({ 1: '/admin_panel', 2: `/users/${user.id}/review
 const ERRORS = {
   403: ['ಈ ಪುಟಕ್ಕೆ ಅನುಮತಿ ಇಲ್ಲ', 'You do not have access to this page', 'ಬೇರೆ ಖಾತೆಯಿಂದ ಪ್ರವೇಶಿಸಿ, ಅಥವಾ ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.', 'Sign in with another account, or ask an administrator.'],
   404: ['ಈ ಪುಟ ಸಿಗಲಿಲ್ಲ', 'This page was not found', 'ವಿಳಾಸ ಬದಲಾಗಿರಬಹುದು. ಹುಡುಕಿ ನೋಡಿ, ಅಥವಾ ಮುಖಪುಟದಿಂದ ಆರಂಭಿಸಿ.', 'The address may have changed. Try a search, or start from the home page.'],
+  preview: ['ಇದು ಪರೀಕ್ಷಾ ತಾಣ', 'This is a preview', 'ಖಾತೆ, ಸಂದೇಶ ಮತ್ತು ದೇಣಿಗೆಯ ಸೌಲಭ್ಯಗಳು ಇಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.', 'Accounts, messages and donations are switched off here.'],
   500: ['ಏನೋ ತಪ್ಪಾಗಿದೆ', 'Something went wrong on our side', 'ಸ್ವಲ್ಪ ಸಮಯ ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 'Please try again in a little while.'],
 };
 export function errorPage(c, code) {

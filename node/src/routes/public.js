@@ -370,12 +370,12 @@ export default async function publicRoutes(app, site) {
 
   // ---- Feedback
 
-  const feedbackForm = (c, type, id) => html`<details class="disclosure"><summary>${c.t('ತಪ್ಪು ಕಂಡಿತೇ? ತಿಳಿಸಿ', 'Found a mistake? Tell us')}</summary><form method="post" action="${c.href('/user_feedbacks')}" class="stack">
+  const feedbackForm = (c, type, id) => (site.config.preview ? '' : html`<details class="disclosure"><summary>${c.t('ತಪ್ಪು ಕಂಡಿತೇ? ತಿಳಿಸಿ', 'Found a mistake? Tell us')}</summary><form method="post" action="${c.href('/user_feedbacks')}" class="stack">
     <input type="hidden" name="feedbackable_type" value="${type}"><input type="hidden" name="feedbackable_id" value="${id}">
     <label class="hp" aria-hidden="true">Leave empty <input name="gotcha" tabindex="-1" autocomplete="off"></label>
     <label class="field"><span>${c.t('ಏನು ತಪ್ಪಾಗಿದೆ?', 'What is wrong?')}</span><textarea name="comment" required maxlength="4000" rows="3" data-ime></textarea></label>
     <div class="filters"><label class="field"><span>${c.t('ಹೆಸರು (ಬೇಕಿದ್ದರೆ)', 'Name (optional)')}</span><input name="name" maxlength="120" autocomplete="name"></label><label class="field"><span>${c.t('ಇಮೇಲ್ (ಬೇಕಿದ್ದರೆ)', 'Email (optional)')}</span><input type="email" name="email" maxlength="200" autocomplete="email"></label></div>
-    <button class="button">${c.t('ಕಳುಹಿಸು', 'Send')}</button></form></details>`;
+    <button class="button">${c.t('ಕಳುಹಿಸು', 'Send')}</button></form></details>`);
   app.post('/user_feedbacks', { preHandler: app.limit('feedback', 8, 600) }, async (req, reply) => {
     const b = { ...req.body };
     const table = { Vachana: 'vachanas', Vachanakaara: 'vachanakaaras' }[b.feedbackable_type];
