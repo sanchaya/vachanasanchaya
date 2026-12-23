@@ -129,7 +129,7 @@ ${b.comment}</textarea></label>
         <p class="actions"><a class="button" href="${c.href(wordPath(w.word))}">${c.t('ಪದದ ಪೂರ್ಣ ವಿವರ', 'All about this word')}</a><a class="button button-plain" href="${c.href(`/vachanas?vachana=${encodeURIComponent(w.word)}&view=kwic`)}">${c.t('ಎಲ್ಲ ಬಳಕೆಗಳು', 'Every use')}</a></p></div>
       <figure class="share-card"><img src="${picture}" width="1200" height="630" alt="${c.t(`"${c.u(w.word)}": ಒಟ್ಟು ${c.n(found.hits.length)} ಬಳಕೆ, ${c.n(poets.length)} ವಚನಕಾರರಲ್ಲಿ`, `${c.u(w.word)}: ${c.n(found.hits.length)} uses by ${c.n(poets.length)} vachanakaras`)}">
         <figcaption class="actions">${whatsapp(c, text, path)}<button type="button" class="button button-plain" data-share-picture="${picture}" data-text="${text}" data-url="${site.config.siteUrl}${c.href(path)}" hidden>${icon('share')}${c.t('ಚಿತ್ರ ಹಂಚಿ', 'Share picture')}</button><a class="button button-plain" href="${picture}" download="${week}.png">${icon('download')}${c.t('ಚಿತ್ರ', 'Picture')}</a></figcaption></figure></div>
-      <section><h2>${c.t('ಬೇರೆ ಬೇರೆ ವಚನಕಾರರಲ್ಲಿ', 'In the words of different vachanakaras')}</h2><ol class="lines" lang="kn">${lines.filter(Boolean).map(([v, l]) => lineItem(c, v, l, new URLSearchParams({ q: w.word })))}</ol></section>
+      <section><h2>${c.t('ಬೇರೆ ಬೇರೆ ವಚನಕಾರರಲ್ಲಿ', 'In the words of different vachanakaras')}</h2><div class="pane"><ol class="lines" lang="kn">${lines.filter(Boolean).map(([v, l]) => lineItem(c, v, l, new URLSearchParams({ q: w.word })))}</ol></div></section>
       ${earlier.length ? html`<section><h2>${c.t('ಹಿಂದಿನ ವಾರಗಳು', 'Earlier weeks')}</h2><p lang="kn">${earlier.map((e) => html`<a class="chip" href="${c.href(`/word-of-the-week/${e.week}`)}">${e.word}</a> `)}</p></section>` : ''}` }));
   }
 

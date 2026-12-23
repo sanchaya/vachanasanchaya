@@ -54,17 +54,17 @@ const send = async (url, data) => {
 
 // ---- Appearance
 
-for (const box of $$('[data-theme-choice]')) {
-  box.hidden = false;
-  const now = document.documentElement.dataset.theme ?? 'auto';
-  for (const input of $$('input', box)) {
-    input.checked = input.value === now;
-    input.addEventListener('change', () => {
-      try { localStorage.setItem('theme', input.value); } catch { /* storage is off */ }
-      if (input.value === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = input.value;
-    });
-  }
+const themes = $$('[data-theme-choice] input');
+const showTheme = () => { for (const input of themes) input.checked = input.value === (document.documentElement.dataset.theme ?? 'auto'); };
+for (const input of themes) {
+  input.closest('[data-theme-choice]').hidden = false;
+  input.addEventListener('change', () => {
+    try { localStorage.setItem('theme', input.value); } catch { /* storage is off */ }
+    if (input.value === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = input.value;
+    showTheme();
+  });
 }
+showTheme();
 
 // ---- Typing in Kannada
 
@@ -555,15 +555,21 @@ async function readOn() {
   if (!list) return;
   const status = el('p', { class: 'sr', role: 'status' });
   const button = el('button', { type: 'button', class: 'button button-plain more', hidden: true, async onclick() {
-    const first = await more();
-    unasked = 3;
+    const first = list.classList.contains('short') ? (list.classList.remove('short'), list.children[5]) : await more();
+    unasked = phone ? 0 : 3;
     first?.querySelector('a')?.focus({ preventScroll: true });
   } }, t('ಇನ್ನಷ್ಟು ತೋರಿಸು', 'Show more'));
   // Page numbers would no longer say where the reader is. The way back stays for those who came to a later page.
   pager.replaceChildren(...$$('a[rel="prev"]', pager), button);
   pager.after(status);
   let pages = 0;
-  let unasked = 3; // then a button, so that the foot of the page can be reached
+  const pane = pager.closest('.pane, .concord > div');
+  const inner = () => (pane && getComputedStyle(pane).overflowY === 'auto' ? pane : null); // the list scrolls by itself, not the page
+  // Whole vachanas make a long page on a phone: five at first, and more only when asked for.
+  const phone = list.matches('.verses') && matchMedia('(max-width: 860px)').matches;
+  if (phone && list.children.length > 5) list.classList.add('short');
+  if (phone) button.hidden = false;
+  let unasked = phone ? 0 : 3; // then a button, so that the foot of the page can be reached
   let loading;
   const fetchMore = async () => {
     const r = await fetch(next).catch(() => null);
@@ -583,10 +589,11 @@ async function readOn() {
 
   // Coming back from another page: the same place in the same list.
   const place = JSON.parse(sessionStorage.getItem('place') ?? 'null');
-  addEventListener('pagehide', () => sessionStorage.setItem('place', JSON.stringify({ href: location.href, pages, y: scrollY })));
-  if (place?.pages && place.href === location.href && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+  addEventListener('pagehide', () => sessionStorage.setItem('place', JSON.stringify({ href: location.href, pages, y: scrollY, inner: inner()?.scrollTop, short: list.classList.contains('short') })));
+  if ((place?.pages || place?.short === false) && place.href === location.href && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+    if (!place.short) list.classList.remove('short');
     while (pages < place.pages && next && await more());
-    requestAnimationFrame(() => requestAnimationFrame(() => scrollTo({ top: place.y, behavior: 'instant' })));
+    requestAnimationFrame(() => requestAnimationFrame(() => { scrollTo({ top: place.y, behavior: 'instant' }); inner()?.scrollTo({ top: place.inner, behavior: 'instant' }); }));
   }
   const near = new IntersectionObserver(async ([entry]) => {
     if (!entry.isIntersecting || !next || unasked < 1) return;
@@ -594,7 +601,7 @@ async function readOn() {
     await more();
     near.unobserve(pager); // asked again, as a short page may still be in view
     near.observe(pager);
-  }, { rootMargin: '800px' });
+  }, { root: inner(), rootMargin: '800px' });
   near.observe(pager);
 }
 readOn();
