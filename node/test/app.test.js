@@ -30,6 +30,18 @@ test('search: whole word, part of a word, Latin letters, and views', async () =>
   assert.equal(await count('vachana=zzz'), 0);
   for (const view of ['kwic', 'spread', 'near']) assert.equal((await ask(`/vachanas?vachana=ಭಕ್ತನ&view=${view}`)).statusCode, 200, view);
 });
+test('the spell checker marks unknown words and puts a suggestion in their place', async () => {
+  assert.match((await ask('/en')).body, /href="\/en\/spell"/);
+  const r = await ask('/en/spell', { form: { text: 'ಖಾಯಕ ಸತ್ಯ,\r\nಖಾಯಕ <b> abc' } });
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.headers['cache-control'], 'no-store');
+  assert.match(r.body, /1 unfamiliar word among 3/);
+  assert.match(r.body, /<mark>ಖಾಯಕ<\/mark> ಸತ್ಯ,\n<mark>ಖಾಯಕ<\/mark> &lt;b/);
+  assert.match(r.body, /name="change" value="ಖಾಯಕ ಕಾಯಕ"/);
+  const fixed = await ask('/en/spell', { form: { text: 'ಖಾಯಕ ಸತ್ಯ, ಖಾಯಕ', change: 'ಖಾಯಕ ಕಾಯಕ' } });
+  assert.match(fixed.body, />ಕಾಯಕ ಸತ್ಯ, ಕಾಯಕ<\/textarea>/);
+  assert.match(fixed.body, /All 3 words are familiar/);
+});
 test('the concordance shows whole lines, and the aligned view stays', async () => {
   const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&view=kwic');
   const items = body.match(/<ol class="lines"[^]*?<\/ol>/)[0].match(/<li>[^]*?<\/li>/g);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isSpelt, learnEndings } from '../src/spelling.js';
 import { load, transliterate } from '../assets/js/ime.js';
 import { century, fold, latin, romanize } from '../src/kannada.js';
 import { diff, seenHash } from '../src/edit.js';
@@ -64,4 +65,13 @@ test('words damaged by an old font are put right only when undamaged text suppor
   assert.deepEqual(doubtful.changes.map((c) => c.sure), [false, false]);
   const sound = 'ಕೂಡಲಸಂಗಮದೇವಾ (೧೨) "abc" ಶಾಂತಿ ಃ\r\nಬಸವಣ್ಣ — 423';
   assert.deepEqual(repair(sound), { text: sound, changes: [] });
+});
+
+test('a dictionary word is known with the endings the texts use', () => {
+  const heads = new Set(['ಮಾಡು', 'ನೋಡು', 'ಹೇಳು', 'ಮನೆ']);
+  const endings = new Set(learnEndings(['ಮಾಡಿದ', 'ನೋಡಿದ', 'ಮನೆಯಲ್ಲಿ'], heads, 2));
+  const spelt = (w) => isSpelt(w, { known: () => false, heads, endings });
+  assert.ok(endings.has('ಿದ') && !endings.has('ಯಲ್ಲಿ'));
+  assert.ok(spelt('ಹೇಳು') && spelt('ಹೇಳಿದ'));
+  assert.ok(!spelt('ಹೆಳಿದ') && !spelt('ಮನೆಯಲ್ಲಿ'));
 });

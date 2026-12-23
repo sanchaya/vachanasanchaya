@@ -47,6 +47,14 @@ Each vachana can be downloaded as TEI XML and JSON, and cited in MLA, APA, Chica
 - **Centuries** are read from the period recorded for the vachanakara. Those without a usable period are left out of this view only.
 - **Similar vachanas** share uncommon words (tf-idf with cosine similarity).
 
+## Spell checker
+
+Paste Kannada text at `/spell`. A word is familiar when it occurs in the texts, the glossary or the dictionary, or when it is a dictionary word, or a word the texts use at least three times, with an ending that is common in the texts. Every other word is marked, with up to five close words; press one to put it in place everywhere.
+
+- A marked word is not always wrong. The dictionary is Kittel's of 1894, so modern words and names are often missing.
+- A word that was misspelt in the texts themselves counts as familiar.
+- The text is read in memory and never stored. One check takes 10,000 letters and gives suggestions for the first 100 words.
+
 ## Notes
 
 Select a passage on a vachana and write. A private note is seen only by its author. A public note appears after an administrator approves it. Notes stay with their passage when the text is corrected, if the passage can still be found. Public notes are available in the W3C Web Annotation format at `/vachanas/<address>/annotations.jsonld`.

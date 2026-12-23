@@ -50,7 +50,8 @@ export default {
   hint: 'ಕಾಯಕ, ಕೂಡಲಸಂಗಮದೇವ, kayaka',
   /** Books at the Internet Archive. Leave out to hide the page. */
   bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
-  // spellChecker: 'https://...' puts a spell checker in the top menu.
+  /** The spell checker in the top menu. It learns from the texts, the glossary and the dictionary. */
+  spellChecker: true,
   social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter']],
   /** Public id of the payment button. Leave out to hide the support page. */
   razorpayButton: 'pl_FTB1pZqrFP6jrt',

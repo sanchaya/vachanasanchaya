@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import { fold, isKannada, latin, romanize, squish, tokens, wordKey } from '../text.js';
 import { html, icon } from '../html.js';
 import { layout } from '../views/layout.js';
@@ -30,6 +31,17 @@ export function lineItem(c, v, { index, length, poet }, query) {
   const to = text.indexOf('\n', last.end) < 0 ? text.length : text.indexOf('\n', last.end);
   const near = (part, at) => part.split('\n').filter((l) => l.trim()).at(at) ?? '';
   return html`<li><a href="${c.href(vachanaPath(v))}?${query}"><span class="near">${near(text.slice(0, from), -1)}</span> <span>${text.slice(from, first.start)}<mark>${text.slice(first.start, last.end)}</mark>${text.slice(last.end, to)}</span> <span class="near">${near(text.slice(to), 0)}</span><small>${c.site.corpus.poets.get(poet)?.name}</small></a></li>`;
+}
+
+/** The text in pieces, with some of its words changed. change(word) gives the new word, or null to keep it. */
+function replaceTokens(text, change) {
+  const out = [];
+  let at = 0;
+  for (const t of tokens(text)) {
+    out.push(text.slice(at, t.start), change(t.text) ?? t.text);
+    at = t.end;
+  }
+  return [...out, text.slice(at)];
 }
 
 /** Meanings from the glossary, then from the dictionary, trying shorter forms of an inflected word. */
@@ -106,6 +118,50 @@ export default async function researchRoutes(app, site) {
   });
 
   // ---- Comparing words
+
+  // ---- Spell checker
+
+  const SPELL_LENGTH = 10000;
+  const SPELL_WORDS = 100;
+  /** Marks words that neither the texts nor the dictionary know. The text is never stored. */
+  async function spell(req, reply) {
+    const { c } = req;
+    const { corpus } = site;
+    const b = req.body ?? {};
+    let text = String(b.text ?? '').replace(/\r\n?/g, '\n').slice(0, SPELL_LENGTH);
+    const [from, to] = String(b.change ?? '').split(' ');
+    if (to) text = replaceTokens(text, (word) => (wordKey(word) === from ? to : null)).join('');
+    const unknown = new Map(); // word -> is it unknown
+    let count = 0;
+    const marked = replaceTokens(text, (word) => {
+      if (!/^[\u0c85-\u0cde]/.test(word)) return null;
+      count++;
+      const key = wordKey(word);
+      if (!unknown.has(key)) unknown.set(key, !corpus.spelt(key));
+      return unknown.get(key) ? html`<mark>${word}</mark>` : null;
+    });
+    const words = [...unknown.keys()].filter((w) => unknown.get(w));
+    const near = [];
+    for (const w of words.slice(0, SPELL_WORDS)) {
+      near.push([w, corpus.suggest(w, 5, true)]);
+      await setImmediate(); // a long text must not hold up other visitors
+    }
+    reply.header('cache-control', 'no-store');
+    return reply.page(layout(c, { title: c.t('ಕನ್ನಡ ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ', 'Kannada spell checker'), description: c.t('ಕನ್ನಡ ಪಠ್ಯದ ಕಾಗುಣಿತವನ್ನು ಸಾಹಿತ್ಯದ ಪದಗಳು, ಪದಕೋಶ ಮತ್ತು ನಿಘಂಟಿನೊಂದಿಗೆ ಹೋಲಿಸಿ ನೋಡಿ.', 'Check the spelling of Kannada text against the words of the literature, the glossary and the dictionary.'), active: '/spell', noindex: req.method === 'POST', body: html`
+      <header class="page-head"><h1>${c.t('ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ', 'Spell checker')}</h1><p>${c.t('ಇಲ್ಲಿನ ಸಾಹಿತ್ಯ, ಪದಕೋಶ ಮತ್ತು ನಿಘಂಟಿನಲ್ಲಿ ಇಲ್ಲದ ಪದಗಳನ್ನು ಗುರುತಿಸುತ್ತದೆ. ನಿಮ್ಮ ಪಠ್ಯವನ್ನು ಉಳಿಸುವುದಿಲ್ಲ.', 'Marks words that are not in this literature, the glossary or the dictionary. Your text is not stored.')}</p></header>
+      <form id="spell" class="stack" method="post" action="${c.href('/spell')}#result">
+        <label class="field"><span>${c.t('ಕನ್ನಡ ಪಠ್ಯ', 'Kannada text')}</span><textarea name="text" lang="kn" rows="8" maxlength="${SPELL_LENGTH}" required spellcheck="false" data-ime>${text}</textarea></label>
+        <button class="button">${c.t('ಪರೀಕ್ಷಿಸು', 'Check')}</button></form>
+      ${req.method === 'POST' ? html`<section id="result"><h2>${!count ? c.t('ಕನ್ನಡ ಪದಗಳು ಕಾಣಲಿಲ್ಲ', 'No Kannada words found') : words.length ? c.t(`${c.n(count)} ಪದಗಳಲ್ಲಿ ಪರಿಚಯವಿಲ್ಲದ ${c.n(words.length)} ಪದಗಳು`, `${c.n(words.length)} unfamiliar ${words.length === 1 ? 'word' : 'words'} among ${c.n(count)}`) : c.t(`ಎಲ್ಲ ${c.n(count)} ಪದಗಳು ಪರಿಚಿತ`, `All ${c.n(count)} words are familiar`)}</h2>
+        ${words.length ? html`<p class="quiet">${c.t('ಗುರುತಿಸಿದ ಪದ ತಪ್ಪೇ ಆಗಿರಬೇಕೆಂದಿಲ್ಲ. ಹೊಸ ಪದಗಳು ಮತ್ತು ಹೆಸರುಗಳು ಇಲ್ಲಿ ಇಲ್ಲದಿರಬಹುದು. ಬದಲಿಸಲು ಸಲಹೆಯನ್ನು ಒತ್ತಿ.', 'A marked word is not always wrong: modern words and names may be missing here. Press a suggestion to use it.')}</p>
+        <p class="checked" lang="kn">${marked}</p>
+        <dl class="spellings">${near.map(([w, close]) => html`<div><dt lang="kn">${w}</dt><dd>${close.length ? close.map((x) => html`<button class="chip" form="spell" name="change" value="${w} ${x}" lang="kn" aria-label="${c.t(`${w} ಬದಲು ${x}`, `Replace ${w} with ${x}`)}">${x}</button> `) : html`<span class="quiet">${c.t('ಸಲಹೆಗಳಿಲ್ಲ', 'No suggestions')}</span>`}</dd></div>`)}</dl>
+        ${words.length > SPELL_WORDS ? html`<p class="quiet">${c.t(`ಮೊದಲ ${c.n(SPELL_WORDS)} ಪದಗಳಿಗೆ ಮಾತ್ರ ಸಲಹೆಗಳಿವೆ.`, `Suggestions are shown for the first ${SPELL_WORDS} words.`)}</p>` : ''}` : ''}</section>` : ''}` }));
+  }
+  if (site.literature.spellChecker) {
+    app.get('/spell', spell);
+    app.post('/spell', { preHandler: app.limit('spell', 30, 60) }, spell);
+  }
 
   app.get('/ngram', async (req, reply) => {
     const { c, query } = req;

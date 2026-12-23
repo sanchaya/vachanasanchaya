@@ -371,6 +371,11 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 }
 @media (prefers-reduced-transparency: reduce) { .bar, .tabs { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-contrast: more) { :root { --quiet: var(--ink); --line: currentColor; } }
+.checked { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 2; }
+.spellings > div { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; align-items: center; gap: 4px 16px; padding: 6px 0; border-top: 1px solid var(--line); }
+.spellings dt { font-weight: 600; overflow-wrap: anywhere; }
+.spellings dd { margin: 0; }
+@media (max-width: 560px) { .spellings > div { grid-template-columns: 1fr; } }
 @media (forced-colors: active) { mark, .track i { forced-color-adjust: none; } .segmented [aria-current], .segmented input:checked + span { outline: 2px solid; } }
 @media print {
   .bar, .tabs, .foot, .actions, .reader-tools, .turn, .disclosure, .hint, #notes, .pager, form { display: none !important; }
