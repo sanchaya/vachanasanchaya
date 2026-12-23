@@ -9,7 +9,7 @@ const [file, address] = process.argv.slice(2);
 if (!file || !existsSync(file)) throw new Error('Usage: npm run suggestions -- INBOX [DATABASE]');
 const inbox = await openDb(file);
 const db = address && await openDb(address);
-for (const table of ['suggestions', 'reading_lists', 'name_answers']) {
+for (const table of ['suggestions', 'reading_lists', 'removal_requests', 'name_answers']) {
   const rows = await inbox.all(`SELECT * FROM ${table} WHERE status = 'pending' ORDER BY id`);
   console.log(`\n${table}: ${rows.length} waiting`);
   for (const { id, ...row } of rows) {

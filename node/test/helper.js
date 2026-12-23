@@ -23,7 +23,7 @@ export async function start({ site = 'vachana', ...config } = {}) {
   if (server && !/\/[^/]*test[^/]*$/.test(server)) throw new Error('TEST_DATABASE must name a database with "test" in its name.');
   const dir = server ? null : mkdtempSync(join(tmpdir(), 'vachana-'));
   const db = await openDb(server ?? join(dir, 'test.sqlite3'));
-  if (server) for (const t of ['vachanas', 'vachanakaaras', 'glossaries', 'users', 'user_vachanakaaras', 'review_vachanas', 'review_comments', 'old_vachanas', 'annotations', 'activities', 'user_feedbacks', 'donations', 'donation_reminders', 'word_lists', 'daily_vachanas', 'static_pages', 'reference_books', 'books', 'suggestions', 'reading_lists', 'weekly_words', 'voices', 'citing_works', 'theses', 'name_answers', 'meta']) await db.run(`DELETE FROM ${t}`);
+  if (server) for (const t of ['vachanas', 'vachanakaaras', 'glossaries', 'users', 'user_vachanakaaras', 'review_vachanas', 'review_comments', 'old_vachanas', 'annotations', 'activities', 'user_feedbacks', 'donations', 'donation_reminders', 'word_lists', 'daily_vachanas', 'static_pages', 'reference_books', 'books', 'suggestions', 'reading_lists', 'removal_requests', 'weekly_words', 'voices', 'citing_works', 'theses', 'name_answers', 'meta']) await db.run(`DELETE FROM ${t}`);
   await db.insert('vachanakaaras', { id: 1, name: 'ಬಸವಣ್ಣ', ankitha_naama: 'ಕೂಡಲಸಂಗಮದೇವ', time_period: '1160' });
   await db.insert('vachanakaaras', { id: 2, name: 'ಅಲ್ಲಮಪ್ರಭು', ankitha_naama: 'ಗುಹೇಶ್ವರ' });
   for (const [id, vachana, poet] of TEXTS) await db.insert('vachanas', { id, vachana, vachanaid: id, vachanakaara_id: poet, vachana_first_letter: vachana[0] ?? null });

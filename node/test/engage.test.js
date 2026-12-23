@@ -160,14 +160,27 @@ test('a preview keeps suggestions in a file of its own, and a script brings them
     const o = opened(await other.ask('/vachanas/1/suggest'));
     assert.equal((await other.ask('/suggestions', { form: { vachana_id: 1, comment: 'ತಪ್ಪಿದೆ', opened: o } })).statusCode, 303);
     assert.equal((await other.ask('/reading-lists', { form: { v: '1', title: 'x', opened: o } })).statusCode, 303);
-    assert.equal(await other.db.value('SELECT COUNT(*) FROM suggestions'), 0);
+    assert.equal((await other.ask('/removal-request', { form: { item: 'x', reason: 'other', details: 'x', name: 'x', email: 'x@example.org', opened: o } })).statusCode, 303);
+    for (const t of ['suggestions', 'removal_requests']) assert.equal(await other.db.value(`SELECT COUNT(*) FROM ${t}`), 0, t);
   } finally { await other.stop(); }
   const target = join(dir, 'real.sqlite3');
   const script = (...args) => execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/suggestions.js', ...args], { encoding: 'utf8', cwd: new URL('..', import.meta.url) });
   assert.match(script(inbox), /ತಪ್ಪಿದೆ/);
   for (let i = 0; i < 2; i++) script(inbox, target);
   const real = await openDb(target);
-  for (const t of ['suggestions', 'reading_lists']) assert.equal(await real.value(`SELECT COUNT(*) FROM ${t} WHERE status = 'pending'`), 1, t);
+  for (const t of ['suggestions', 'reading_lists', 'removal_requests']) assert.equal(await real.value(`SELECT COUNT(*) FROM ${t} WHERE status = 'pending'`), 1, t);
   await real.close();
   rmSync(dir, { recursive: true });
+});
+
+test('the About page shows what the site can do, with links that work, and dated articles', async () => {
+  for (const lang of ['', '/en']) {
+    const { body } = await s.ask(`${lang}/about_us`);
+    const features = body.split('class="features"')[1].split('class="about"')[0];
+    const links = [...new Set([...features.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replaceAll('&amp;', '&')))];
+    assert.ok(links.length > 15);
+    for (const link of links) assert.ok([200, 302].includes((await s.ask(link)).statusCode), link);
+    assert.doesNotMatch(body, /Invalid Date|undefined|class="versions"/);
+    assert.match(body, /diff\.wikimedia\.org\/2014\/03\/12/);
+  }
 });

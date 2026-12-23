@@ -561,6 +561,7 @@ export default async function publicRoutes(app, site) {
   };
   app.get('/contact_us', (req, reply) => reply.go('/about_us', 301)); // still listed by search engines
   app.get('/about_us', staticPage('about', site.literature.about ?? ((c) => html`<h1>${c.name}</h1>`), ['ನಮ್ಮ ಬಗ್ಗೆ', 'About']));
+  if (site.literature.terms) app.get('/terms', staticPage('terms', site.literature.terms, ['ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use']));
   app.get('/help', staticPage('help', HELP, ['ಸಹಾಯ', 'Help']));
 
   // ---- Support
@@ -635,7 +636,7 @@ Sitemap: ${site.config.siteUrl}/sitemap-index.xml
   app.get('/sitemaps/:part', async (req, reply) => {
     const [, kind, n] = req.params.part.match(/^([a-z]+)(?:-(\d{1,4}))?\.xml$/) ?? [];
     let urls;
-    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.theses ? ['/theses'] : []), ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
+    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', ...(site.literature.terms ? ['/terms'] : []), '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.theses ? ['/theses'] : []), ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
     else if (kind === 'vachanakaaras') urls = (await db.all('SELECT id, name, updated_at FROM vachanakaaras ORDER BY id')).map((p) => [vachanakaaraPath(p), p.updated_at]);
     else if (kind === 'vachanas' && n > 0) urls = (await db.all("SELECT id, vachana, updated_at FROM vachanas WHERE vachana > '' ORDER BY id LIMIT ? OFFSET ?", SITEMAP, (n - 1) * SITEMAP)).map((v) => [vachanaPath(v), v.updated_at]);
     if (!urls?.length) return reply.callNotFound();
