@@ -52,6 +52,7 @@ All settings are environment variables.
 | `SMTP_URL`, `MAIL_FROM` | `smtp://localhost:25`, `info@sanchaya.net` | For password links. |
 | `RAZORPAY_WEBHOOK_SECRET` | | Without it, donations stay "pending". |
 | `GOOGLE_SITE_VERIFICATION` | | The code for Google Search Console, if ownership is proved by a tag. |
+| `AMAZON_TAG` | | The Amazon.in Associates tag of this site. Added to every link to amazon.in on the books page, with the notice Amazon asks for. |
 | `ANALYTICS_ID` | | Google Analytics id. The old site used `G-VME3PFV3ZW`. Off when empty. |
 | `NOINDEX` | | `1` asks search engines not to list any page. Use it on a test address, never on the real one. |
 | `PREVIEW` | | `1` for a copy that anyone may look at: as `NOINDEX`, and without accounts, messages or donations. |

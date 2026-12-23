@@ -4,6 +4,7 @@ import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens
 import { layout } from '../views/layout.js';
 import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
+import { cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
 import { MEANINGS_AN_HOUR, sha256 } from '../security.js';
 import { HELP } from '../views/pages.js';
@@ -438,6 +439,23 @@ export default async function publicRoutes(app, site) {
     const { c } = req;
     const q = squish(req.query.q ?? req.query.query).slice(0, 100);
     const page = pageNumber(req.query);
+    // The site's own list, once it has one. The search at the Internet Archive stays beside it.
+    const own = (await db.all('SELECT * FROM books')).map((b) => ({ ...b, stores: stores(b.buy_urls, site.config.amazonTag) })).sort((a, b) => (Number(a.published_year) || 9999) - (Number(b.published_year) || 9999) || a.id - b.id);
+    const view = !own.length || req.query.from === 'archive' ? 'archive' : req.query.buy ? 'buy' : 'list';
+    const tabs = own.length ? segmented(c.t('ಪುಸ್ತಕಗಳು', 'Books'), [[c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books'), c.href('/books'), view === 'list'], own.some((b) => b.stores.length) && [c.t('ಕೊಳ್ಳಲು', 'To buy'), `${c.href('/books')}?buy=1`, view === 'buy'], [c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್', 'Internet Archive'), `${c.href('/books')}?from=archive`, view === 'archive']]) : '';
+    if (view !== 'archive') {
+      const found = own.filter((b) => (view === 'list' || b.stores.length) && (!q || fold(`${b.title} ${b.author ?? ''}`).includes(fold(q))));
+      const shown = found.slice((page - 1) * 30, page * 30);
+      const card = (b) => {
+        const read = readAddress(b); const picture = cover(b);
+        const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span>${b.title}</span><small>${b.author}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
+        return html`<li>${read ? html`<a href="${read}">${face}</a>` : html`<div>${face}</div>`}<p>${read ? html`<a class="chip" href="${read}" aria-label="${c.t('ಓದಿ', 'Read')}: ${b.title}">${c.t('ಓದಿ', 'Read')}</a>` : ''}${b.stores.map((s) => html`<a class="chip" data-store rel="sponsored noopener" href="${s.href}" aria-label="${s.name}: ${b.title}">${s.name}</a>`)}</p></li>`;
+      };
+      return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q), body: html`<h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}
+        <form class="searchform">${view === 'buy' ? html`<input type="hidden" name="buy" value="1">` : ''}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form>
+        ${shown.some((b) => b.stores.some((s) => s.paid)) ? html`<p class="hint quiet">${c.en ? '' : 'ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳು ಜಾಹೀರಾತು ಕೊಂಡಿಗಳು. ಅಲ್ಲಿ ಕೊಂಡರೆ ಈ ತಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಹಣ ಬರುತ್ತದೆ, ನಿಮಗೆ ಬೆಲೆ ಹೆಚ್ಚಾಗುವುದಿಲ್ಲ. '}<span lang="en">${c.en ? 'Amazon links are paid links. ' : ''}As an Amazon Associate I earn from qualifying purchases.</span></p>` : ''}
+        ${found.length ? html`<ul class="books">${shown.map(card)}</ul>${pager(c, page, found.length, 30)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
+    }
     booksCache ??= new Map();
     let data = booksCache.get(q);
     if (!data || data.at < Date.now() - 6 * 36e5) {
@@ -456,8 +474,8 @@ export default async function publicRoutes(app, site) {
     }
     if (!data) reply.private = true;
     const first = (v) => (Array.isArray(v) ? v[0] : v);
-    return reply.page(layout(c, { title: c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), body: html`<h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1><p class="lead">${c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್‌ನ ಸರ್ವಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ ಸಂಗ್ರಹದಿಂದ.', 'From the Servants of Knowledge collection at the Internet Archive.')}</p>
-      <form class="searchform">${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form>
+    return reply.page(layout(c, { title: c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), body: html`<h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}<p class="lead">${c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್‌ನ ಸರ್ವಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ ಸಂಗ್ರಹದಿಂದ.', 'From the Servants of Knowledge collection at the Internet Archive.')}</p>
+      <form class="searchform">${own.length ? html`<input type="hidden" name="from" value="archive">` : ''}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form>
       ${!data ? empty(c.t('ಪುಸ್ತಕಗಳ ಪಟ್ಟಿ ಈಗ ಸಿಗುತ್ತಿಲ್ಲ', 'The list of books is not available now'), c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್ ಉತ್ತರಿಸಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ.', 'The Internet Archive did not answer. Please try again shortly.'), html`<p><a class="button" href="https://archive.org/details/ServantsOfKnowledge">archive.org</a></p>`)
         : data.books.length ? html`<ul class="books">${data.books.slice((page - 1) * 30, page * 30).map((b) => html`<li><a href="https://archive.org/details/${encodeURIComponent(b.identifier)}"><img src="https://archive.org/services/img/${encodeURIComponent(b.identifier)}" alt="" loading="lazy" width="120" height="160"><span>${first(b.title)}</span><small>${first(b.creator)}${b.year ? ` (${b.year})` : ''}</small></a></li>`)}</ul>${pager(c, page, data.books.length, 30)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
   });

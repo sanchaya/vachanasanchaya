@@ -177,7 +177,7 @@ Copy `/srv/backups` to another machine as well, and try a backup now and then wi
 ## Switching from the Rails site
 
 1. Give the new site a test address, such as `new.vachana.sanchaya.net`, or a name directly under `sanchaya.net` if Cloudflare's certificate does not cover the longer one. Use the same nginx settings with that name, `SITE_URL` with that address, and `NOINDEX=1`, so that search engines do not list it. It holds real accounts, so ask for a password in nginx: `htpasswd -c /etc/nginx/test.htpasswd editor`, then `auth_basic "Test"; auth_basic_user_file /etc/nginx/test.htpasswd;` in the `server` block. Let the editors try it for a week or two.
-2. Set `ANALYTICS_ID`, `SMTP_URL` and `RAZORPAY_WEBHOOK_SECRET`. Send yourself a password link.
+2. Set `ANALYTICS_ID`, `AMAZON_TAG`, `SMTP_URL` and `RAZORPAY_WEBHOOK_SECRET`. Send yourself a password link.
 3. Find out how Google Search Console proves ownership today, and keep that method working. See [Search engines](search-engines.md).
 4. On the day, ask editors to stop, and stop the Rails site or make it read-only.
 5. Stop the new site, move the test database away, and repeat "Bring the data". Start the site again and compare the counts.

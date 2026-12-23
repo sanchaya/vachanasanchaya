@@ -23,6 +23,15 @@ Vachanas, vachanakaras, glossary and reference books each have a list with searc
 - **Deleting** leaves a full copy in the activity log. A vachanakara who still has vachanas cannot be deleted.
 - **Readers see an edit at once.** Searches and word counts follow a few seconds later.
 
+### Books to read and buy
+
+Books on the admin panel holds the list on the public books page, the oldest first. A book can have an address to read it for free, addresses of stores, or both. Books with a store also appear under "To buy". Until the list has its first book, the page shows the search at the Internet Archive, which stays as a tab afterwards.
+
+- **Import CSV** loads a list. The first line names the columns: `title, author, publisher, year, language, isbn, read_url, cover_url, buy_urls`. Several stores are separated by spaces. A book that is already there is left alone unless you tick the box to replace it.
+- **Amazon.** Paste the plain address of the product. The site adds its own Associates tag (`AMAZON_TAG` in the settings) and shows the notice that Amazon requires. Add the address of this site to the list of websites in the Associates account.
+- **What Amazon does not allow:** keeping copies of its cover pictures, and prices that are typed in by hand. Use a cover from the publisher or the Internet Archive, and leave prices out.
+- **The installed app** links to Amazon without the tag, because Amazon has separate rules for apps.
+
 ### When two people edit the same text
 
 The second person to save sees both versions side by side and chooses. Nothing is overwritten without a warning. This holds for vachanas, vachanakaras, glossary, books, pages and reviews. For people, the second save is refused with a message, and the form shows the current values.

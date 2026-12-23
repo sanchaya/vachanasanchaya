@@ -31,6 +31,10 @@ CREATE TABLE IF NOT EXISTS daily_vachanas (
 CREATE TABLE IF NOT EXISTS reference_books (
   id INTEGER PRIMARY KEY, book_name TEXT, book_volume TEXT, publisher TEXT, author TEXT, published_year TEXT,
   isbn TEXT, language TEXT, reference_type TEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+-- Books about the literature, to read or to buy. Not in the Rails schema. buy_urls: store addresses, separated by spaces or lines.
+CREATE TABLE IF NOT EXISTS books (
+  id INTEGER PRIMARY KEY, title TEXT, author TEXT, publisher TEXT, published_year TEXT, language TEXT, isbn TEXT,
+  read_url TEXT, cover_url TEXT, buy_urls TEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
 CREATE TABLE IF NOT EXISTS static_pages (
   id INTEGER PRIMARY KEY, slug VARCHAR(100), title TEXT, body TEXT, locale VARCHAR(10),
   created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE (slug, locale));

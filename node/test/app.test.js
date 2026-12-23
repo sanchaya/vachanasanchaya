@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { after, before, test } from 'node:test';
+import { cover, stores } from '../src/books.js';
 import { vachanaPath, vachanakaaraPath } from '../src/text.js';
 import { PEOPLE, eventually, seen, start } from './helper.js';
 
@@ -88,6 +89,24 @@ test('long lists of vachanas come ten at a time, and none is lost between pages'
     assert.match(first.body, /rel="next" href="[^"]*page=2"/);
     assert.equal(new Set([...links(first), ...links(second)]).size, 15);
     assert.doesNotMatch(second.body, /rel="next"/);
+  } finally { await fresh.stop(); }
+});
+test('books: stores, the affiliate tag, and import from a file', async () => {
+  assert.deepEqual(stores('javascript:alert(1) https://www.flipkart.com/a https://www.amazon.in/dp/1?tag=other-21 https://notamazon.in/x https://www.amazon.com/dp/2', 'ours-21').map((s) => [s.name, s.href, s.paid]), [
+    ['Amazon', 'https://www.amazon.in/dp/1?tag=ours-21', true], ['Amazon', 'https://www.amazon.com/dp/2', false], ['Flipkart', 'https://www.flipkart.com/a', false], ['notamazon.in', 'https://notamazon.in/x', false]]);
+  assert.equal(cover({ read_url: 'https://archive.org/details/abc', cover_url: 'https://m.media-amazon.com/images/I/1.jpg' }), 'https://archive.org/services/img/abc');
+  const fresh = await start({ amazonTag: 'ours-21' });
+  try {
+    const csv = 'title,author,year,read_url,buy_urls\nಹೊಸದು,ಅ,2001,,https://www.amazon.in/dp/1 https://shop.example.org/b\nಹಳೆಯದು,ಆ,1905,https://archive.org/details/abc,\n,ಇ,,,\n';
+    await fresh.ask('/admin/books/import', { as: 'reviewer', form: { csv } });
+    assert.equal(await fresh.db.value('SELECT COUNT(*) FROM books'), 0, 'only an administrator can import');
+    for (let i = 0; i < 2; i++) await fresh.ask('/admin/books/import', { as: 'admin', form: { csv } });
+    assert.equal(await fresh.db.value('SELECT COUNT(*) FROM books'), 2);
+    const all = (await fresh.ask('/books')).body;
+    assert.ok(all.indexOf('ಹಳೆಯದು') < all.indexOf('ಹೊಸದು'), 'the oldest first');
+    assert.match(all, /rel="sponsored noopener" href="https:\/\/www\.amazon\.in\/dp\/1\?tag=ours-21"/);
+    assert.match(all, /As an Amazon Associate I earn from qualifying purchases\./);
+    assert.doesNotMatch((await fresh.ask('/books?buy=1')).body, /ಹಳೆಯದು/);
   } finally { await fresh.stop(); }
 });
 test('the glossary answers searches and cannot be listed', async () => {
@@ -187,7 +206,7 @@ test('search engines get one address, titles in both scripts, and all sitemaps',
 });
 
 test('who may open what', async () => {
-  const admin = ['/admin_panel', '/admin/vachanas', '/admin/vachanas/1/edit', '/admin/vachanakaaras', '/admin/glossaries', '/admin/reference_books', '/admin/feedbacks', '/admin/annotations', '/admin/quality', '/admin/searches', '/admin/pages', '/admin/activities', '/admin/donation_reminders', '/admin/exports', '/admin/donation_reminders?format=csv'];
+  const admin = ['/admin_panel', '/admin/vachanas', '/admin/vachanas/1/edit', '/admin/vachanakaaras', '/admin/glossaries', '/admin/reference_books', '/admin/books', '/admin/books/import', '/admin/feedbacks', '/admin/annotations', '/admin/quality', '/admin/searches', '/admin/pages', '/admin/activities', '/admin/donation_reminders', '/admin/exports', '/admin/donation_reminders?format=csv'];
   for (const p of admin) {
     assert.equal((await ask(p)).statusCode, 303, `visitor ${p}`);
     for (const as of ['reviewer', 'publisher', 'scholar']) assert.equal((await ask(p, { as })).statusCode, 403, `${as} ${p}`);

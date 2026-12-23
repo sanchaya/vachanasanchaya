@@ -1,6 +1,8 @@
 // Putting the site on the home screen. Loaded by app.js.
 let ready; // the browser's own question, kept until someone asks for it
 const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+// Amazon pays for links on a website; an app has to be approved first. So the installed site links to the store without the tag.
+if (app) for (const a of document.querySelectorAll('a[data-store]')) { const u = new URL(a.href); u.searchParams.delete('tag'); a.href = u.href; }
 const agent = navigator.userAgent;
 const apple = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
 const inside = /FBAN|FBAV|Instagram|Line\//.test(agent); // browsers inside other apps cannot do it
