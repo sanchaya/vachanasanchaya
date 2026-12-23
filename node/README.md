@@ -56,6 +56,7 @@ All settings are environment variables.
 | `ANALYTICS_ID` | | Google Analytics id. The old site used `G-VME3PFV3ZW`. Off when empty. |
 | `NOINDEX` | | `1` asks search engines not to list any page. Use it on a test address, never on the real one. |
 | `PREVIEW` | | `1` for a copy that anyone may look at: as `NOINDEX`, and without accounts, messages or donations. |
+| `FEEDBACK_FILE` | | Turns on the page `/feedback` and names the CSV file that its answers are added to. Keep it outside the folder of the app and back it up. |
 | `LOG_LEVEL` | `warn` | `info` logs every request. |
 
 ## Read more

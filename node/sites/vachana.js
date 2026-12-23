@@ -50,11 +50,16 @@ export default {
   hint: 'ಕಾಯಕ, kayaka',
   /** Shown at the foot of every page. It speaks of the texts alone: introductions, meanings and book covers may belong to others. */
   licence: (c) => html`${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು:', 'The text of the vachanas is in the public domain:')} <a href="${c.t('https://creativecommons.org/publicdomain/zero/1.0/deed.kn', 'https://creativecommons.org/publicdomain/zero/1.0/')}" rel="license">CC0 1.0</a>. `,
-  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries: who is to be credited, and where a printed page can be seen. */
+  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries: who is to be credited, and where a printed page can be seen. `hidden` labels meanings that are not the ordinary ones; they come last. */
   dictionaries: {
     'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧': {
       credit: (c) => html`${c.t('ಡಾ. ಎನ್. ಜಿ. ಮಹಾದೇವಪ್ಪ', 'Dr. N. G. Mahadevappa')}, <a href="https://archive.org/details/vachana_paribhashakosha001">${c.t('ವಚನ ಪರಿಭಾಷಾಕೋಶ', 'Vachana Paribhashakosha')}</a> (${c.t('ಕನ್ನಡ ಪುಸ್ತಕ ಪ್ರಾಧಿಕಾರ, ೨೦೦೧', 'Kannada Pustaka Pradhikara, 2001')}), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>`,
       page: (n) => `https://archive.org/details/vachana_paribhashakosha001/page/n${n + 31}`,
+    },
+    'ವಿದ್ಯಾಶಂಕರ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೧೯೯೩': {
+      hidden: ['ಬೆಡಗಿನ ಅರ್ಥ', 'Hidden meaning in bedagu vachanas'],
+      credit: (c) => html`${c.t('ಡಾ. ಎಸ್. ವಿದ್ಯಾಶಂಕರ (ಸಂ.)', 'Dr. S. Vidyashankar (ed.)')}, <a href="https://archive.org/details/shn.vachanaparibhash0000drsv">${c.t('ವಚನ ಪರಿಭಾಷಾಕೋಶ', 'Vachana Paribhashakosha')}</a> (${c.t('ಕನ್ನಡ ಮತ್ತು ಸಂಸ್ಕೃತಿ ಇಲಾಖೆ, ೧೯೯೩', 'Department of Kannada and Culture, 1993')}), ${c.t('ಅನುಮತಿಯೊಂದಿಗೆ ಬಳಸಲಾಗಿದೆ', 'used with permission')}`,
+      page: (n) => `https://archive.org/details/shn.vachanaparibhash0000drsv/page/n${n + 23}`,
     },
   },
   /** Books at the Internet Archive. Leave out to hide the page. */

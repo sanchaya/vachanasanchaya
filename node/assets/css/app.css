@@ -154,6 +154,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .field input, .field select, .field textarea { width: 100%; min-height: var(--tap); padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--quiet) 70%, transparent); border-radius: 10px; background: var(--surface); }
 .field textarea { line-height: 1.7; resize: vertical; }
 .field input[type="file"] { padding: 9px; }
+fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; } .plain legend { padding: 0 6px; font-weight: 600; }
 .check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: start; }
@@ -350,7 +351,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .glossary > div, .meanings > div, .versions > div { padding: 14px 0; border-top: 1px solid var(--line); }
 .glossary > div:first-child, .meanings > div:first-child, .versions > div:first-child { border-top: 0; }
 .glossary dt, .meanings dt, .versions dt { font-weight: 600; } .glossary dt a { color: inherit; text-decoration: none; }
-.glossary dd, .meanings dd { white-space: pre-line; }
+.glossary dd, .meanings dd { white-space: pre-line; } .hidden-sense { padding: 1px 8px; border-radius: 6px; background: var(--fill, var(--surface)); border: 1px solid var(--line); color: var(--quiet); font-size: .875rem; }
 .cloud { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; }
 .cloud a { color: inherit; text-decoration: none; }
 .prose { max-width: 68ch; }

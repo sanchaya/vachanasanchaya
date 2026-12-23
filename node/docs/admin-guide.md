@@ -27,6 +27,16 @@ Vachanas, vachanakaras, glossary and reference books each have a list with searc
 
 `npm run import-glossary -- FILE DATABASE` loads the entries of a printed glossary into the search of ಪದಕೋಶ and into the meanings shown while reading. Run it again with a newer file and it replaces the entries of the same source. Load only text that may be published, and give the credit under `dictionaries` in the site's settings. References such as (೮:೮೮೯) become links where volume and number belong to one vachana only. Keep the files out of the repository.
 
+Meanings that are not the ordinary ones, such as those of bedagu vachanas, get a label with `hidden` in the same settings and come last.
+
+### Titles of the reference books
+
+`npm run repair-titles` puts right eight titles of the reference books (numbers 8 to 15), whose volume numbers did not match the printed books. `npm run repair-titles -- --undo` puts the earlier titles back. Set `DATABASE` as for the app.
+
+### Feedback from readers
+
+With `FEEDBACK_FILE` set, every page links to a short form in Kannada and English. Each answer becomes a row in that file, which Numbers, Excel or LibreOffice can open. The file is outside the database, so replacing the database or updating the app does not touch it. No page shows its contents. It may hold names and contact details, so share it with care.
+
 ### Books to read and buy
 
 Books on the admin panel holds the list on the public books page, the oldest first. A book can have an address to read it for free, addresses of stores, or both. Books with a store also appear under "To buy". Until the list has its first book, the page shows the search at the Internet Archive, which stays as a tab afterwards.
