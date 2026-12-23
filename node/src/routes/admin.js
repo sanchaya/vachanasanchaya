@@ -55,7 +55,7 @@ const ENTITIES = {
   },
   books: {
     type: 'Book', name: ['ಪುಸ್ತಕಗಳು', 'Books to read and buy'], one: ['ಪುಸ್ತಕ', 'Book'],
-    fields: [{ name: 'title', label: ['ಶೀರ್ಷಿಕೆ', 'Title'], required: true }, { name: 'category', label: ['ವರ್ಗ', 'Category'], kind: 'choice', choices: (c) => bookKinds(c) }, { name: 'hidden', label: ['ಪುಸ್ತಕಗಳ ಪುಟದಲ್ಲಿ', 'On the books page'], kind: 'choice', choices: (c) => [['', c.t('ಕಾಣಿಸು', 'Shown')], [1, c.t('ಮರೆಮಾಡು', 'Hidden')]] },
+    fields: [{ name: 'title', label: ['ಶೀರ್ಷಿಕೆ', 'Title'], required: true }, { name: 'category', label: ['ವರ್ಗ', 'Category'], kind: 'pick', choices: (c) => bookKinds(c) }, { name: 'hidden', label: ['ಪುಸ್ತಕಗಳ ಪುಟದಲ್ಲಿ', 'On the books page'], kind: 'pick', choices: (c) => [['', c.t('ಕಾಣಿಸು', 'Shown')], [1, c.t('ಮರೆಮಾಡು', 'Hidden')]] },
       { name: 'author', label: ['ಲೇಖಕ', 'Author'] }, { name: 'publisher', label: ['ಪ್ರಕಾಶಕರು', 'Publisher'] }, { name: 'published_year', label: ['ವರ್ಷ', 'Year'] }, { name: 'language', label: ['ಭಾಷೆ', 'Language'] }, { name: 'isbn', label: ['ಐಎಸ್‌ಬಿಎನ್', 'ISBN'] },
       { name: 'read_url', label: ['ಉಚಿತವಾಗಿ ಓದುವ ವಿಳಾಸ', 'Address to read it for free'], kind: 'url' }, { name: 'cover_url', label: ['ಮುಖಪುಟದ ಚಿತ್ರದ ವಿಳಾಸ (ಅಮೆಜಾನ್ ಚಿತ್ರ ಬೇಡ; ಆರ್ಕೈವ್ ಪುಸ್ತಕಕ್ಕೆ ಖಾಲಿ ಬಿಡಿ)', 'Address of the cover picture (not one from Amazon; leave empty for a book at the Internet Archive)'], kind: 'url' },
       { name: 'buy_urls', label: ['ಅಂಗಡಿಗಳ ವಿಳಾಸಗಳು, ಸಾಲಿಗೊಂದು (ಅಮೆಜಾನ್ ಟ್ಯಾಗ್ ತಾನಾಗಿ ಸೇರುತ್ತದೆ)', 'Addresses of stores, one per line (the Amazon tag is added by itself)'], kind: 'urls' }],
@@ -140,7 +140,7 @@ export default async function adminRoutes(app, site) {
   const input = async (c, f, value) => {
     const label = html`<span>${c.t(...f.label)}${f.required ? html` <span class="quiet">${c.t('(ಅಗತ್ಯ)', '(required)')}</span>` : ''}</span>`;
     const must = f.required ? html` required` : '';
-    if (f.kind === 'choice') return html`<label class="field">${label}<select name="${f.name}">${[...f.choices(c), ...(value && !f.choices(c).some(([v]) => String(v) === String(value)) ? [[value, value]] : [])].map(([v, t]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${t}</option>`)}</select></label>`;
+    if (f.kind === 'pick') return html`<label class="field">${label}<select name="${f.name}">${[...f.choices(c), ...(value && !f.choices(c).some(([v]) => String(v) === String(value)) ? [[value, value]] : [])].map(([v, t]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${t}</option>`)}</select></label>`;
     if (f.kind === 'poet' || f.kind === 'book') return html`<label class="field">${label}<select name="${f.name}"${must}>${(await options(c, f.kind)).map(([v, t]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${t}</option>`)}</select></label>`;
     if (f.kind === 'verse' || f.kind === 'area') return html`<label class="field">${label}<textarea name="${f.name}" lang="kn" rows="${f.kind === 'verse' ? 14 : 5}" class="${f.kind === 'verse' ? 'verse' : ''}" maxlength="20000" data-ime${must}>
 ${value}</textarea></label>`;
