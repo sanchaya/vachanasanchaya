@@ -131,13 +131,13 @@ export function termText(c, text, numbers) {
   const cut = text.lastIndexOf('. ', 500) > 200 ? text.lastIndexOf('. ', 500) + 1 : text.lastIndexOf(' ', 500);
   return html`${linked(text.slice(0, cut))}<details class="rest"><summary>${c.t('ಮುಂದೆ ಓದಿ', 'Read on')}</summary>${linked(text.slice(cut).trim())}</details>`;
 }
-/** Where an entry comes from, with the printed page as a link. */
 /** A label for meanings that are not the ordinary ones. */
 export function hiddenLabel(c, { source }) {
   const label = c.site.literature.dictionaries?.[source]?.hidden;
   return label ? html`<span class="hidden-sense" lang="${c.locale}">${c.t(...label)}</span> ` : '';
 }
+/** Where an entry comes from: the book, the printed page and the licence, each as a link. */
 export function sourceLine(c, { source, page }) {
   const book = c.site.literature.dictionaries?.[source];
-  return html`${source}${page ? html`, ${book ? html`<a href="${book.page(page)}">${c.t('ಪುಟ', 'page')} ${c.n(page)}</a>` : `${c.t('ಪುಟ', 'page')} ${c.n(page)}`}` : ''}`;
+  return html`${book ? html`<a href="${c.href(`/books/read/${book.read}`)}">${source}</a>` : source}${page ? html`, ${book ? html`<a href="${book.page(page)}">${c.t('ಪುಟ', 'page')} ${c.n(page)}</a>` : `${c.t('ಪುಟ', 'page')} ${c.n(page)}`}` : ''}${book?.licence ? html`, <a href="${book.licence[1]}" rel="license">${book.licence[0]}</a>` : ''}`;
 }

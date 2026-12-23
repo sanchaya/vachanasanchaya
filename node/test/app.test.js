@@ -115,6 +115,25 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
     assert.match(shops, /As an Amazon Associate I earn from qualifying purchases\./);
     assert.doesNotMatch(shops, /ಹಳೆಯದು/);
     assert.match(all, /href="\/books\/read\/abc"/);
+    const some = (await fresh.ask('/en/books?author=a&years=2000')).body;
+    assert.match(some, /<b>1<\/b> book<\/span>/, 'the filters work together');
+    assert.match(some, /<meta name="robots" content="noindex/);
+    const id = (title) => fresh.db.value('SELECT id FROM books WHERE title = ?', title);
+    await fresh.ask('/admin/books/chosen', { as: 'reviewer', form: { id: await id('ಹಳೆಯದು'), to: 'hide' } });
+    assert.match((await fresh.ask('/books')).body, /ಹಳೆಯದು/, 'only an administrator can hide a book');
+    await fresh.ask('/admin/books/chosen', { as: 'admin', form: { id: await id('ಹಳೆಯದು'), to: 'hide' } });
+    await fresh.ask('/admin/books/chosen', { as: 'admin', form: { id: await id('ಹೊಸದು'), to: '=modern' } });
+    await fresh.ask(`/admin/books/${await id('ಅಂಗಡಿ')}/delete`, { as: 'admin', form: { sure: '1' } });
+    // A newer list: other categories, a free copy found for the deleted book, and one new book.
+    const newer = 'title,author,year,read_url,category\nಹೊಸದು,ಅ,2001,https://archive.org/details/new,studies\nಹಳೆಯದು,ಆ,1905,https://archive.org/details/abc,vachanas\nಅಂಗಡಿ,ಈ,1990,https://archive.org/details/shop,other\nಮತ್ತೊಂದು,Dr. A. B. Cee; ಉ,1950,,poetry\n';
+    await fresh.ask('/admin/books/import', { as: 'admin', form: { csv: newer, replace: '1' } });
+    const after = await fresh.db.all('SELECT title, category, hidden, read_url FROM books ORDER BY id');
+    assert.deepEqual(after.map((b) => [b.title, b.category, b.hidden]), [['ಹೊಸದು', 'modern', null], ['ಹಳೆಯದು', 'vachanas', 1], ['ಮತ್ತೊಂದು', 'poetry', null]]);
+    assert.equal(after[0].read_url, 'https://archive.org/details/new');
+    assert.match((await fresh.ask('/en/books?author=u')).body, /ಮತ್ತೊಂದು/, 'each author of a book finds it');
+    const kinds = (await fresh.ask('/en/books?category=modern')).body;
+    assert.match(kinds, /ಹೊಸದು/); assert.doesNotMatch(kinds, /ಮತ್ತೊಂದು|ಹಳೆಯದು/);
+    await fresh.ask('/admin/books/chosen', { as: 'admin', form: { id: await id('ಹಳೆಯದು'), to: 'show' } });
     const book = await fresh.ask('/books/read/abc');
     assert.match(book.body, /<h1>ಹಳೆಯದು<\/h1>/);
     assert.match(book.headers['content-security-policy'], /frame-src [^;]*https:\/\/archive\.org/);
