@@ -112,3 +112,27 @@ export const csv = (rows) => `\ufeff${rows.map((r) => r.map((v) => {
 }).join(',')).join('\r\n')}\r\n`;
 export const download = (reply, name, type, body) => reply.header('content-disposition', `attachment; filename="${name}"`).type(`${type}; charset=utf-8`).send(body);
 export { vachanaPath, vachanakaaraPath, icon };
+
+// ---- Entries of a printed glossary
+
+/** The text of an entry with its references as links: (೮:೮೮೯) to the vachana, "ನೋಡಿ:" to the other entries. A long entry opens further on request. */
+export function termText(c, text, numbers) {
+  const linked = (s) => {
+    const out = []; let at = 0;
+    for (const m of s.matchAll(/([೦-೯]+:[೦-೯]+)|(?<=\(ನೋಡಿ:)([^)]+)/g)) {
+      out.push(s.slice(at, m.index));
+      if (m[1]) { const id = numbers.get(m[1]); out.push(id ? html`<a href="${c.href(`/vachanas/${id}`)}">${m[1]}</a>` : m[1]); }
+      else out.push(m[2].split(',').map((w, i) => html`${i ? ',' : ''}${/[೦-೯]/.test(w) ? w : html` <a href="${c.href(`/glossaries?q=${encodeURIComponent(w.trim())}`)}">${w.trim()}</a>`}`));
+      at = m.index + m[0].length;
+    }
+    return [...out, s.slice(at)];
+  };
+  if (text.length <= 700) return linked(text);
+  const cut = text.lastIndexOf('. ', 500) > 200 ? text.lastIndexOf('. ', 500) + 1 : text.lastIndexOf(' ', 500);
+  return html`${linked(text.slice(0, cut))}<details class="rest"><summary>${c.t('ಮುಂದೆ ಓದಿ', 'Read on')}</summary>${linked(text.slice(cut).trim())}</details>`;
+}
+/** Where an entry comes from, with the printed page as a link. */
+export function sourceLine(c, { source, page }) {
+  const book = c.site.literature.dictionaries?.[source];
+  return html`${source}${page ? html`, ${book ? html`<a href="${book.page(page)}">${c.t('ಪುಟ', 'page')} ${c.n(page)}</a>` : `${c.t('ಪುಟ', 'page')} ${c.n(page)}`}` : ''}`;
+}

@@ -7,7 +7,7 @@ const SCHEMA = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8').re
 /** Columns that a database copied from an older version may lack. */
 const ADDED = [
   ['users', 'status', "VARCHAR(20) NOT NULL DEFAULT 'active'"], ['users', 'about', 'TEXT'],
-  ['vachanas', 'book_id', 'INTEGER'], ['vachanas', 'section', 'VARCHAR(255)'], ['vachanas', 'position', 'INTEGER'],
+  ['vachanas', 'book_id', 'INTEGER'], ['vachanas', 'section', 'VARCHAR(255)'], ['vachanas', 'position', 'INTEGER'], ['dictionary', 'page', 'INTEGER'],
 ];
 
 /**

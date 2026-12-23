@@ -26,6 +26,7 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 | `importMap` | For a database with other tables: the query that fills each table. `null` means the source has no such data. |
 | `seo` | Title, description, keywords, other names and opening text for search engines. |
 | `about` | The About page. |
+| `dictionaries` | Printed glossaries loaded with `npm run import-glossary`: credit and page links for each source. Leave out when there are none. |
 | `bookSearch` | Search for books at the Internet Archive. Leave out to hide the page. |
 | `licence` | The licence of the texts, shown at the foot of every page. |
 | `social` | Links to social pages: address, Kannada name, English name. |

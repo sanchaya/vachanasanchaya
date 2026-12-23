@@ -1,9 +1,9 @@
 import { fold, isKannada, latin, romanize, squish, tokens, wordKey } from '../text.js';
 import { html, icon } from '../html.js';
-import { headword } from '../lexicon.js';
+import { headword, phrases } from '../lexicon.js';
 import { MEANINGS_AN_HOUR, crawlLimit } from '../security.js';
 import { layout } from '../views/layout.js';
-import { bars, empty, letters, pageNumber, pager, poetOptions, researchTabs, roman, searchField, segmented, select, shareButton, shareRows, shareUses, shorten, verse, vachanaPath, wordPath, VACHANAS } from '../views/ui.js';
+import { bars, empty, letters, pageNumber, pager, poetOptions, researchTabs, roman, searchField, segmented, select, shareButton, shareRows, shareUses, shorten, sourceLine, termText, verse, vachanaPath, wordPath, VACHANAS } from '../views/ui.js';
 import { ask, PROVIDERS } from '../ai.js';
 
 /** One line of the concordance. */
@@ -35,14 +35,21 @@ export function lineItem(c, v, { index, length, poet }, query) {
 }
 
 /** Meanings from the glossary, then from the dictionary. An inflected word is looked up by its headword. */
-export async function meanings(site, word) {
+export async function meanings(site, word, near = '') {
   const { glossary, dictionary } = await site.lexicon();
+  const around = [...tokens(near)].map((x) => wordKey(x.text));
+  // A term of several words comes first when the word is pressed inside it.
+  const term = phrases(around, (k) => dictionary.has(k)).find((p) => around.slice(p.from, p.from + p.length).includes(word))?.head;
   const ownHead = headword(word, (k) => glossary.has(k)) ?? '';
   const head = headword(word, (k) => dictionary.has(k)) ?? '';
   // The small glossary often holds only a shorter, unrelated beginning of the word: ಮಾಡ, a house, for ಮಾಡಿದಡೆ.
   const own = (ownHead.length >= head.length && glossary.get(ownHead) || []).map((g) => ({ word: g.word, meaning: g.meanings, source: null }));
-  const heads = dictionary.get(head) ?? [];
-  return [...own, ...(heads.length ? await site.db.all(`SELECT word, meaning, source FROM dictionary WHERE word IN (${heads.map(() => '?')}) ORDER BY id`, ...heads) : [])];
+  const heads = [...dictionary.get(term) ?? [], ...dictionary.get(head) ?? []];
+  const credited = site.literature.dictionaries ?? {};
+  const rank = (m) => (term && m.word.includes(' ') ? 0 : m.source in credited ? 1 : 2); // the glossaries of this literature before the general dictionary
+  const found = heads.length ? await site.db.all(`SELECT word, meaning, source, page FROM dictionary WHERE word IN (${heads.map(() => '?')}) ORDER BY id`, ...heads) : [];
+  const all = [...own, ...found.sort((a, b) => rank(a) - rank(b))];
+  return term ? all.sort((a, b) => b.word.includes(' ') - a.word.includes(' ')) : all;
 }
 
 const WORDS_SHOWN = 500;
@@ -85,13 +92,14 @@ export default async function researchRoutes(app, site) {
     const lines = corpus.concordance(found, { sort: 'right', limit: 12 });
     const text = new Map((await db.byIds('SELECT id, vachana FROM vachanas WHERE id', [...new Set(lines.map((l) => l.id))])).map((v) => [v.id, v]));
     const mean = await meanings(site, p.word);
+    const numbers = mean.some((m) => m.page) ? await site.numbers() : null;
     const family = corpus.family(p.word);
     const all = `/vachanas?vachana=${encodeURIComponent(p.word)}`;
     const w = c.u(p.word);
     return reply.page(layout(c, { title: c.t(`${w} (${c.u(latin(p.word))}): ಅರ್ಥ ಮತ್ತು ವಚನಗಳಲ್ಲಿ ಬಳಕೆ`, `${c.u(latin(p.word))} (${w}): meaning and use in the vachanas`), description: `${mean[0] ? `${p.word}: ${shorten(squish(mean[0].meaning), 80)} ` : ''}${c.t(`"${w}" ಪದ ${p.poets} ವಚನಕಾರರ ${p.docs} ವಚನಗಳಲ್ಲಿ ${p.count} ಬಾರಿ ಬಂದಿದೆ.`, `${w} occurs ${p.count} times in ${p.docs} vachanas by ${p.poets} vachanakaras.`)}`, active: '/researches', canonical: wordPath(p.word),
       share: { t: p.word, s: [latin(p.word), shorten(squish(mean.find((m) => !m.source)?.meaning), 90)].filter(Boolean).join(': '), f: shareUses(c, p.count, p.docs, p.poets), r: shareRows(c, poets, 3) }, body: html`
       <header class="reader-head"><h1 lang="kn">${p.word}</h1><p>${roman(p.word)}</p></header>
-      ${mean.length ? html`<dl class="meanings">${mean.map((m) => html`<div><dt lang="kn">${m.word}</dt><dd${m.source ? '' : html` lang="kn"`}>${m.meaning}${m.source ? html` <span class="quiet">${m.source}</span>` : ''}</dd></div>`)}</dl>` : ''}
+      ${mean.length ? html`<dl class="meanings">${mean.map((m) => html`<div><dt lang="kn">${m.word}</dt><dd${/[ಅ-ಹ]/.test(m.meaning) ? html` lang="kn"` : ''}>${m.page ? termText(c, m.meaning, numbers) : m.meaning}${m.source ? html` <span class="quiet">${sourceLine(c, m)}</span>` : ''}</dd></div>`)}</dl>` : ''}
       <dl class="figures"><div><dt>${c.t('ಬಳಕೆ', 'Uses')}</dt><dd>${c.n(p.count)}</dd></div><div><dt>${c.t('ವಚನಗಳು', 'Vachanas')}</dt><dd>${c.n(p.docs)}</dd></div><div><dt>${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</dt><dd>${c.n(p.poets)}</dd></div><div><dt>${c.t('೧೦,೦೦೦ ಪದಗಳಿಗೆ', 'Per 10,000 words')}</dt><dd>${c.d(p.rate)}</dd></div><div><dt>${c.t('ಬಳಕೆಯಲ್ಲಿ ಸ್ಥಾನ', 'Rank by use')}</dt><dd>${c.n(p.rank)}</dd></div><div><dt><abbr title="${c.t('ಗ್ರೀಸ್‌ ಡಿಪಿ: ೦ ಎಂದರೆ ಎಲ್ಲರೂ ಸಮನಾಗಿ ಬಳಸಿದ್ದಾರೆ, ೧ ಎಂದರೆ ಒಬ್ಬರೇ ಬಳಸಿದ್ದಾರೆ', "Gries' DP: 0 means used evenly by everyone, 1 means used by one vachanakara alone")}">${c.t('ಹರಡಿಕೆ (DP)', 'Evenness (DP)')}</abbr></dt><dd>${c.locale === 'en' ? p.dp.toFixed(2) : new Intl.NumberFormat('kn-IN-u-nu-knda', { maximumFractionDigits: 2 }).format(p.dp)}</dd></div></dl>
       <section><h2>${c.t('ಸಂದರ್ಭ', 'In context')}</h2><ol class="lines" lang="kn">${lines.map((l) => lineItem(c, text.get(l.id), l, new URLSearchParams({ q: p.word, m: 'exact_search' })))}</ol>
       <p class="actions"><a class="button" href="${c.href(`${all}&view=kwic`)}">${c.t(`ಎಲ್ಲ ${c.n(p.count)} ಬಳಕೆಗಳು`, `All ${c.n(p.count)} uses`)}</a><a class="button button-plain" href="${c.href(all)}">${c.t('ವಚನಗಳು', 'Vachanas')}</a><a class="button button-plain" href="${c.href(`/ngram?words=${encodeURIComponent(p.word)}`)}">${c.t('ಬೇರೆ ಪದದೊಂದಿಗೆ ಹೋಲಿಸಿ', 'Compare with another word')}</a>${shareButton(c)}</p></section>
@@ -107,14 +115,20 @@ export default async function researchRoutes(app, site) {
     if (!v) return reply.callNotFound();
     const { glossary, dictionary } = await site.lexicon();
     const has = (k) => glossary.has(k) || dictionary.has(k);
+    const lines = verse(v.vachana).split('\n').map((l) => [...tokens(l)].map((x) => wordKey(x.text)));
+    const terms = new Set(lines.flatMap((l) => phrases(l, (k) => dictionary.has(k))).map((p) => dictionary.get(p.head)[0]));
     const words = new Map([...tokens(verse(v.vachana))].filter((x) => isKannada(x.text)).map((x) => [wordKey(x.text), x.text]));
-    return reply.send([...words].map(([key, word]) => ({ word, known: headword(key, has) !== null })));
+    return reply.send([...[...terms].map((word) => ({ word, known: true })), ...[...words].map(([key, word]) => ({ word, known: headword(key, has) !== null }))]);
   });
 
   app.get('/words/:word', { preHandler: app.limit('meanings', MEANINGS_AN_HOUR, 3600) }, async (req, reply) => {
     const p = site.corpus.profile(req.params.word);
     const word = p?.word ?? wordKey(req.params.word);
-    return reply.send({ word, roman: romanize(word), count: p?.count ?? 0, docs: p?.docs ?? 0, meanings: (await meanings(site, word)).map((m) => ({ ...m, meaning: shorten(m.meaning, 400) })), url: req.c.href(wordPath(word)) });
+    const { c } = req;
+    const phrase = !p && word.includes(' ') ? site.corpus.search(word) : null;
+    return reply.send({ word, roman: romanize(word), count: p?.count ?? phrase?.hits.length ?? 0, docs: p?.docs ?? (phrase ? site.corpus.byVachana(phrase).length : 0),
+      meanings: (await meanings(site, word, String(req.query.near ?? '').slice(0, 300))).map(({ page, ...m }) => ({ ...m, meaning: shorten(m.meaning, 400), ...(page && { page: c.t(`ಪುಟ ${c.n(page)}`, `page ${page}`), url: c.href(`/glossaries?q=${encodeURIComponent(m.word)}`) }) })),
+      url: c.href(phrase ? `/vachanas?vachana=${encodeURIComponent(word)}` : wordPath(word)) });
   });
 
   // ---- Comparing words

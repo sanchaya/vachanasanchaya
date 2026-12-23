@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { html, icon, raw } from '../html.js';
 import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
+import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
@@ -409,7 +409,9 @@ export default async function publicRoutes(app, site) {
   app.get('/glossaries', { preHandler: app.limit('meanings', MEANINGS_AN_HOUR, 3600) }, async (req, reply) => {
     const { c } = req;
     const q = squish(req.query.q ?? req.query.word).slice(0, 80);
-    const all = await site.glossary();
+    const all = await site.terms();
+    const numbers = all.some((g) => g.page) ? await site.numbers() : null;
+    const credits = Object.entries(site.literature.dictionaries ?? {}).filter(([s]) => all.some((g) => g.source === s));
     const key = wordKey(q);
     const soft = fold(q);
     const kannada = isKannada(q);
@@ -424,11 +426,12 @@ export default async function publicRoutes(app, site) {
     const start = () => html`<p class="lead">${c.t(`${c.n(all.length)} ಪದಗಳ ಅರ್ಥ ಇಲ್ಲಿದೆ. ಪದವನ್ನು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `The meanings of ${c.n(all.length)} words. Type a word in Kannada or Latin letters.`)}</p>
       <p>${c.t('ಆರಂಭಿಸಲು:', 'Start with:')} ${common().map((w) => html`<a class="chip" lang="kn" href="${c.href(`/glossaries?q=${encodeURIComponent(w)}`)}">${w}</a> `)}</p>`;
     const list = () => html`<p class="count" role="status">${found.length > rows.length ? c.t(`${c.n(found.length)} ಪದಗಳಲ್ಲಿ ಮೊದಲ ${c.n(rows.length)}. ಇನ್ನಷ್ಟು ಅಕ್ಷರಗಳನ್ನು ಬರೆದರೆ ಪಟ್ಟಿ ಚಿಕ್ಕದಾಗುತ್ತದೆ.`, `The first ${rows.length} of ${c.n(found.length)} words. Type more letters to narrow them.`) : c.t(`${c.n(found.length)} ಪದಗಳು`, `${c.n(found.length)} ${found.length === 1 ? 'word' : 'words'}`)}</p>
-      <dl class="glossary" lang="kn">${rows.map((g) => html`<div><dt><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(g.word)}`)}">${g.word}</a> ${roman(g.word)}</dt><dd>${g.meanings}</dd></div>`)}</dl>`;
+      <dl class="glossary" lang="kn">${rows.map((g) => html`<div><dt><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(g.word)}`)}">${g.word}</a> ${roman(g.word)}</dt><dd>${g.page ? termText(c, g.meanings, numbers) : g.meanings}${g.source ? html`<p class="quiet">${sourceLine(c, g)}</p>` : ''}</dd></div>`)}</dl>`;
     const none = () => empty(c.t('ಈ ಪದ ಪದಕೋಶದಲ್ಲಿಲ್ಲ', 'This word is not in the glossary'), c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ, ಸಂದರ್ಭದಿಂದ ಅರ್ಥ ತಿಳಿಯಬಹುದು.', 'Search the vachanas: the context may show its meaning.'), html`<p><a class="button" href="${c.href(`/vachanas?vachana=${encodeURIComponent(q)}`)}">${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕು', 'Search the vachanas')}</a></p>`);
     return reply.page(layout(c, { title: c.t('ಪದಕೋಶ', 'Glossary'), description: c.t('ವಚನ ಸಾಹಿತ್ಯದ ಪದಗಳ ಅರ್ಥ.', 'Meanings of words in the vachana literature.'), noindex: Boolean(q), canonical: '/glossaries', active: '/glossaries', ...(rows[0]?.key === key && rows[0] ? { share: { t: rows[0].word, s: shorten(squish(rows[0].meanings), 200) }, description: `${rows[0].word}: ${shorten(squish(rows[0].meanings), 150)}` } : {}), body: html`<h1>${c.t('ಪದಕೋಶ', 'Glossary')}</h1>
       <form class="searchform" action="${c.href('/glossaries')}">${searchField(c, { name: 'q', value: q, label: c.t('ಪದ ಅಥವಾ ಅರ್ಥ', 'Word or meaning'), suggest: false })}</form>
-      ${!q ? start() : rows.length ? list() : none()}` }));
+      ${!q ? start() : rows.length ? list() : none()}
+      ${credits.length ? html`<p class="hint quiet">${c.t('ಪದಗಳ ಅರ್ಥ ಈ ಪುಸ್ತಕದಿಂದಲೂ ಬಂದಿದೆ:', 'Meanings also come from:')} ${credits.map(([, d], i) => html`${i ? '; ' : ''}${d.credit(c)}`)}.</p>` : ''}` }));
   });
   app.post('/glossaries/search', async (req, reply) => reply.go(`/glossaries?q=${encodeURIComponent(squish(req.body?.search ?? req.body?.q ?? req.body?.word))}`));
   // The old site numbered its words. Counting through the numbers would list them all.

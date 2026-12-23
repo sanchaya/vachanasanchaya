@@ -10,7 +10,7 @@ import { shareRoutes } from './share.js';
 import { compress, pageCache, pickEncoding } from './cache.js';
 import { BLOCKED_BOTS, ROLES, crawlLimit, parseCookies, rateLimiter, sealer } from './security.js';
 import { addresses, loadSite, wording } from './sites.js';
-import { fold, istDate, vachanaPath, vachanakaaraPath, wordKey } from './text.js';
+import { fold, istDate, kannadaDigits, vachanaPath, vachanakaaraPath, wordKey } from './text.js';
 import { errorPage } from './views/layout.js';
 import accountRoutes from './routes/account.js';
 import adminRoutes from './routes/admin.js';
@@ -56,8 +56,10 @@ export async function buildApp({ db, config, mailer, literature }) {
   let seen = await versions();
   let glossary;
   let lexicon;
+  let terms;
+  let numbers;
   let timer;
-  const forget = () => { cache.clear(); glossary = null; lexicon = null; };
+  const forget = () => { cache.clear(); glossary = null; lexicon = null; terms = null; numbers = null; };
   const closing = new AbortController();
   let again = false;
   const recount = () => {
@@ -94,6 +96,18 @@ export async function buildApp({ db, config, mailer, literature }) {
     }).catch((e) => { lexicon = null; throw e; })),
     glossary: () => (glossary ??= db.all("SELECT id, word, meanings FROM glossaries WHERE word > '' ORDER BY word")
       .then((rows) => rows.map((g) => ({ id: g.id, word: g.word.trim(), meanings: (g.meanings ?? '').trim(), key: wordKey(g.word), fold: fold(g.word) })).sort((x, y) => (x.key < y.key ? -1 : 1)))),
+    /** The glossary together with the printed glossaries that the site's settings credit. */
+    terms: () => (terms ??= Promise.all([site.glossary(), ...Object.keys(literature.dictionaries ?? {}).map((s) => db.all('SELECT word, meaning AS meanings, source, page FROM dictionary WHERE source = ? ORDER BY id', s))])
+      .then(([own, ...books]) => [...own, ...books.flat().map((g) => ({ ...g, key: wordKey(g.word), fold: fold(g.word) }))]).catch((e) => { terms = null; throw e; })),
+    /** Vachanas by "volume:number", as printed books refer to them. Null where a number is not unique. */
+    numbers: () => (numbers ??= db.all('SELECT v.id, v.vachanaid AS n, b.book_volume AS volume FROM vachanas v JOIN vachanakaaras p ON p.id = v.vachanakaara_id JOIN reference_books b ON b.id = p.reference_book_id WHERE v.vachanaid IS NOT NULL').then((rows) => {
+      const m = new Map();
+      for (const r of rows) {
+        const volume = r.volume?.match(/[೦-೯]+\s*$/)?.[0].trim();
+        if (volume) { const k = `${volume}:${kannadaDigits(r.n)}`; m.set(k, m.has(k) ? null : r.id); }
+      }
+      return m;
+    }).catch((e) => { numbers = null; throw e; })),
     log: (user, key, type, id, details) => db.insert('activities', { trackable_id: id, trackable_type: type, owner_id: user?.id ?? null, owner_type: 'User', key: `${type.toLowerCase()}.${key}`, parameters: details ? JSON.stringify(details) : null }),
   };
   // Another copy of the app may have written to the same database.

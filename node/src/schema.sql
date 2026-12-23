@@ -101,6 +101,6 @@ CREATE TABLE IF NOT EXISTS meta (name VARCHAR(50) PRIMARY KEY, value INTEGER NOT
 
 -- Optional word meanings, filled by scripts/import-dictionary.js.
 CREATE TABLE IF NOT EXISTS dictionary (
-  id INTEGER PRIMARY KEY, word VARCHAR(255) NOT NULL, meaning TEXT NOT NULL, source VARCHAR(50) NOT NULL);
+  id INTEGER PRIMARY KEY, word VARCHAR(255) NOT NULL, meaning TEXT NOT NULL, source VARCHAR(50) NOT NULL, page INTEGER);
 CREATE INDEX IF NOT EXISTS ix_dictionary_word ON dictionary(word);
 CREATE INDEX IF NOT EXISTS ix_vachanas_book ON vachanas(book_id, position);

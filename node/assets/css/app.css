@@ -421,6 +421,7 @@ del { background: color-mix(in srgb, var(--bad) 20%, transparent); border-radius
 .word-meaning > * + * { margin-top: 8px; }
 .word-meaning h2 { font-family: var(--verse); }
 .word-meaning .meaning { white-space: pre-line; }
+.rest summary { min-height: var(--tap); display: flex; align-items: center; color: var(--accent); cursor: pointer; } .glossary dd p { margin-top: 6px; font-size: .9375rem; }
 .card h2 { font-family: var(--verse); }
 .card .meaning { white-space: pre-line; max-height: 9em; overflow: auto; }
 .pick { position: absolute; z-index: 15; box-shadow: 0 8px 28px rgb(0 0 0 / .3); }

@@ -32,3 +32,15 @@ export function headword(word, has) {
   }
   return null;
 }
+
+/** Terms of two to four words that stand in a text, inflected or not: { from, length, head }. The longest at each place. */
+export function phrases(words, has) {
+  const out = [];
+  for (let from = 0; from < words.length; from++) {
+    for (let length = Math.min(4, words.length - from); length > 1; length--) {
+      const head = headword(words.slice(from, from + length).join(' '), (k) => k.split(' ').length === length && has(k));
+      if (head) { out.push({ from, length, head }); break; }
+    }
+  }
+  return out;
+}

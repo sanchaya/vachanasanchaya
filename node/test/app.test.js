@@ -114,6 +114,24 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
     assert.equal((await fresh.ask('/books/read/a%22b')).statusCode, 404);
   } finally { await fresh.stop(); }
 });
+test('a printed glossary: search, terms of several words, links to vachanas and pages', async () => {
+  const fresh = await start();
+  try {
+    const source = 'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧';
+    await fresh.db.insert('reference_books', { id: 8, book_name: 'ಸಂಪುಟ', book_volume: 'ಸಮಗ್ರ ವಚನ ಸಂಪುಟ ೮' });
+    await fresh.db.run('UPDATE vachanakaaras SET reference_book_id = 8 WHERE id = 1');
+    await fresh.db.insert('vachanas', { id: 50, vachana: 'ಎನ್ನ ಅಂಗದ ಲಯವು', vachanaid: 889, vachanakaara_id: 1, vachana_first_letter: 'ಎ' });
+    for (const [word, meaning] of [['ಅಂಗದ ಲಯ', 'ಪರಶಿವನಲ್ಲಿ ಒಂದಾಗುವುದು (೮:೮೮೯). (ನೋಡಿ: ಲಯ, ಐಕ್ಯ)'], ['ಉದ್ದ', `${'ವಾಕ್ಯ ಇದು. '.repeat(90)}`]]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source, page) VALUES (?, ?, ?, ?)', word, meaning, source, 3);
+    const found = (await fresh.ask('/glossaries?q=ಅಂಗದ ಲಯ')).body;
+    assert.match(found, /<a href="\/vachanas\/50">೮:೮೮೯<\/a>/);
+    assert.match(found, /q=%E0%B2%90%E0%B2%95%E0%B3%8D%E0%B2%AF">ಐಕ್ಯ<\/a>\)/);
+    assert.match(found, /page\/n34">/);
+    assert.match(found, /CC BY-SA 4\.0/);
+    assert.match((await fresh.ask('/glossaries?q=ಉದ್ದ')).body, /<details class="rest">/);
+    assert.equal((await fresh.ask('/words/ಲಯವು?near=ಎನ್ನ ಅಂಗದ ಲಯವು')).json().meanings[0].word, 'ಅಂಗದ ಲಯ');
+    assert.deepEqual((await fresh.ask('/vachanas/50/words')).json()[0], { word: 'ಅಂಗದ ಲಯ', known: true });
+  } finally { await fresh.stop(); }
+});
 test('the glossary answers searches and cannot be listed', async () => {
   const fresh = await start();
   try {

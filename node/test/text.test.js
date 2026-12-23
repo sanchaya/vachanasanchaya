@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headword } from '../src/lexicon.js';
+import { headword, phrases } from '../src/lexicon.js';
 import { load, transliterate } from '../assets/js/ime.js';
 import { century, fold, inScript, latin, romanize } from '../src/kannada.js';
 import { diff, seenHash } from '../src/edit.js';
@@ -11,6 +11,10 @@ import { locate } from '../src/routes/notes.js';
 import { addresses, wording } from '../src/sites.js';
 import { csv } from '../src/views/ui.js';
 
+test('terms of several words are found in a line, inflected too', () => {
+  const has = (k) => ['ಅಂಗದ ಲಯ', 'ತ್ರಿವಿಧ ಲಿಂಗ', 'ಅಂಗ'].includes(k);
+  assert.deepEqual(phrases(['ಎನ್ನ', 'ಅಂಗದ', 'ಲಯವು', 'ತ್ರಿವಿಧ', 'ಲಿಂಗ', 'ಅಂಗ'], has).map((p) => [p.from, p.length, p.head]), [[1, 2, 'ಅಂಗದ ಲಯ'], [3, 2, 'ತ್ರಿವಿಧ ಲಿಂಗ']]);
+});
 test('Kannada in the other scripts of South India and in Devanagari', () => {
   const line = 'ಭಕ್ತಿ ಎಂಬ ಕರ್ಮ ದುಃಖ ಬೞಿಕ ನೆನೆದು ಶರಣರ್ ೧೨';
   assert.equal(inScript(line, 'kn'), line);
