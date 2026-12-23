@@ -339,14 +339,46 @@ async function partOf(link) {
   location.href = link.href;
   return null;
 }
+// Arrows on what scrolls sideways, on each side that has more to see. Swiping and the arrow keys work as before.
+const SIDEWAYS = '.segmented, .letters, .scroll, .side, .split > :has(> table)';
+function slideArrows(root = document) {
+  for (const box of $$(SIDEWAYS, root)) {
+    if (box.closest('.concord-index') && box.matches('.scroll')) continue; // scrolls downwards
+    let frame;
+    const update = () => {
+      const more = box.scrollWidth - box.clientWidth;
+      if (!frame && more < 8) return;
+      if (!frame) {
+        const arrow = (side, step) => el('span', { class: `slide-${side}`, 'aria-hidden': 'true' }, el('button', { type: 'button', tabindex: '-1', onclick: () => box.scrollBy({ left: step * box.clientWidth * 0.75, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, chevron.content.cloneNode(true)));
+        frame = el('div', { class: 'slide' });
+        const at = [box.scrollLeft, box.scrollTop]; // moving a box in the page puts it back to its start
+        box.replaceWith(frame);
+        frame.append(box, arrow('back', -1), arrow('on', 1));
+        [box.scrollLeft, box.scrollTop] = at;
+        const here = $('[aria-current]', box);
+        if (here && !at[0]) box.scrollLeft = here.offsetLeft - box.clientWidth / 2 + here.offsetWidth / 2;
+        box.addEventListener('scroll', update, { passive: true });
+      }
+      frame.classList.toggle('more-back', box.scrollLeft > 4);
+      frame.classList.toggle('more-on', box.scrollLeft < more - 4);
+      frame.classList.toggle('tall', box.clientHeight > 240);
+    };
+    new ResizeObserver(update).observe(box);
+  }
+}
+const chevron = el('template');
+chevron.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>';
+
 async function openOver(link, label, kind) {
   const part = await partOf(link);
   if (part === null) return null;
   const sheet = el('dialog', { class: `sheet reading ${kind}`, 'aria-label': label, onclose() { sheet.remove(); globalThis.speechSynthesis?.cancel(); }, onclick(x) { if (x.target === sheet) sheet.close(); } });
   sheet.innerHTML = part;
   sheet.prepend(el('button', { type: 'button', class: 'round close', 'aria-label': t('ಮುಚ್ಚು', 'Close'), onclick: () => sheet.close() }, '✕'));
+  sheet.tabIndex = -1; // the text is what was opened, so the focus starts there and not on the close button
   document.body.append(sheet);
   sheet.showModal();
+  sheet.focus();
   return sheet;
 }
 // ---- Words and their meanings
@@ -648,6 +680,7 @@ if (reader) {
 // ---- Small helpers
 
 // The searched word starts in the middle, however narrow the screen is.
+slideArrows();
 for (const box of $$('.scroll')) {
   if (box.scrollWidth > box.clientWidth) box.tabIndex = 0; // so that the arrow keys can scroll it
   const word = $('.kwic mark', box);

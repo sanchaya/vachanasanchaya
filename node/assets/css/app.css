@@ -126,6 +126,15 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .inline { display: inline; }
 .segmented { display: flex; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; gap: 2px; border-radius: 11px; background: var(--fill); }
 .segmented::-webkit-scrollbar { display: none; }
+.slide { position: relative; min-width: 0; max-width: 100%; } .slide > * { margin-block: 0; }
+.slide > span { position: absolute; inset-block: 0; z-index: 2; display: none; align-items: center; pointer-events: none; }
+.slide-back { left: 0; } .slide-on { right: 0; } .slide-back .icon { rotate: 180deg; }
+.slide.more-back > .slide-back, .slide.more-on > .slide-on { display: grid; }
+.slide.tall > span { align-items: start; }
+.slide button { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--raised); color: var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / .18); pointer-events: auto; cursor: pointer; }
+.slide.tall button { position: sticky; top: 45vh; margin-block: 60px; } .slide button::after { content: ""; position: absolute; inset: -7px; } .slide button .icon { width: 18px; height: 18px; }
+.slide > :first-child { --back: 0px; --on: 0px; mask-image: linear-gradient(to right, transparent, #000 var(--back), #000 calc(100% - var(--on)), transparent); }
+.slide.more-back > :first-child { --back: 56px; } .slide.more-on > :first-child { --on: 56px; }
 .segmented a, .segmented label span { display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 14px; border-radius: 9px; color: var(--ink); text-decoration: none; white-space: nowrap; font-size: .9375rem; cursor: pointer; }
 .segmented a[aria-current], .segmented input:checked + span { background: var(--chosen); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
 .segmented label { position: relative; }
@@ -397,7 +406,9 @@ dialog.sheet { width: min(520px, calc(100vw - 24px)); padding: 22px; border: 0; 
 dialog.reading { width: min(680px, calc(100vw - 20px)); max-height: calc(100dvh - 32px); padding: 20px; }
 .reading > * + * { margin-top: 16px; }
 .reading .verse-main { font-size: 1.3125rem; line-height: 1.95; padding: 20px; }
-.reading .close { position: sticky; top: 0; float: right; margin: -8px -8px 0 0; background: var(--raised); z-index: 1; }
+.reading .close { position: sticky; top: 0; float: right; margin: -8px -8px 0 0; background: none; z-index: 1; }
+.reading .close::before { content: ""; position: absolute; z-index: -1; width: 32px; height: 32px; border-radius: 50%; background: var(--fill); } .reading .close { isolation: isolate; font-size: .8125rem; }
+dialog.reading:focus { outline: 0; }
 @media (max-width: 860px) { dialog.cites { width: 100%; max-width: 100%; margin-bottom: 0; border-radius: 22px 22px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); } }
 @media (max-width: 860px) and (prefers-reduced-motion: no-preference) { dialog.cites { animation: rise .25s ease-out; } }
 @keyframes rise { from { transform: translateY(100%); } }
@@ -425,6 +436,22 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
   .search .button { padding: 8px 14px; }
   .letters a { flex: none; }
   .search-big { padding: 5px 5px 5px 14px; border-radius: 16px; font-size: 1.0625rem; }
+}
+/* A vachana on a phone: more words to a line, and where a line still wraps the rest is set in, so that the lines of the vachana stay clear. */
+@media (max-width: 600px) {
+  .verse, .verse-text { text-indent: 1.1em hanging each-line; }
+  .verse-main { font-size: calc(1.1875em * var(--reading, 1)); line-height: 1.7; padding: 18px 16px; border-radius: 16px; }
+  .verse-text, .today blockquote { font-size: 1.0625em; line-height: 1.65; }
+  .verse-item { padding: 14px 8px 4px 14px; }
+  dialog.reading { width: 100%; max-width: 100%; max-height: calc(100dvh - 40px); margin-bottom: 0; padding: 18px 18px calc(20px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; }
+  .reading .verse-main { font-size: 1.1875em; line-height: 1.7; padding: 0; border: 0; border-radius: 0; background: none; }
+  .reading .reader-head h2 { font-size: 1.1875rem; line-height: 1.4; } .reading .reader-head p { font-size: .9375rem; }
+  .reader h1 { font-size: 1.5rem; }
+  .reader, dialog.reading, .verses, .today { font-size: 1rem; }
+  /* On iPhones this size is 16px too, and grows with the reader's own text size in Settings. */
+  @supports (font: -apple-system-callout) and (-webkit-touch-callout: none) {
+    .reader, dialog.reading, .verses, .today { font: -apple-system-callout; font-family: var(--ui); line-height: 1.55; }
+  }
 }
 @media (hover: hover) { .button:hover, .chip:hover { filter: brightness(.96); } .round:hover { background: var(--fill); } }
 @media (prefers-reduced-motion: no-preference) {
