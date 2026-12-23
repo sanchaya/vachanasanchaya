@@ -33,6 +33,14 @@ export const ENGAGE_ENTITIES = {
       { name: 'url', label: ['ಜಾಲತಾಣ', 'Website'], kind: 'url' }, { name: 'logo_url', label: ['ಲಾಂಛನ ಅಥವಾ ಭಾವಚಿತ್ರದ ವಿಳಾಸ', 'Address of a logo or portrait'], kind: 'url' }, { name: 'position', label: ['ಕ್ರಮ', 'Order'], kind: 'number' }],
     list: `SELECT x.id, x.name AS title, ${STATE} AS note, NULL AS number FROM voices x`, find: ['x.name', 'x.name_en'], page: (w) => (w.status === 'accepted' ? '/reviews' : '/admin/voices'),
   },
+  theses: {
+    type: 'Thesis', name: ['ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses'], one: ['ಪ್ರಬಂಧ', 'Thesis'],
+    fields: [{ name: 'title', label: ['ಶೀರ್ಷಿಕೆ', 'Title'], kind: 'area', required: true }, { name: 'title_en', label: ['ಶೀರ್ಷಿಕೆ, ಲ್ಯಾಟಿನ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ', 'Title in Latin letters or English'], kind: 'area' }, { name: 'author', label: ['ಸಂಶೋಧಕರು', 'Researcher'] },
+      { name: 'degree', label: ['ಪದವಿ', 'Degree'], kind: 'choice', options: [['PhD', 'ಪಿಎಚ್.ಡಿ', 'PhD'], ['MPhil', 'ಎಂ.ಫಿಲ್', 'MPhil']], required: true }, { name: 'university', label: ['ವಿಶ್ವವಿದ್ಯಾಲಯ', 'University'] }, { name: 'published_year', label: ['ವರ್ಷ', 'Year'], max: 10 },
+      { name: 'topics', label: ['ವಿಷಯಗಳು, ಅಲ್ಪವಿರಾಮದಿಂದ ಬೇರ್ಪಡಿಸಿ. ವಚನಕಾರರ ಹೆಸರನ್ನು ತಾಣದಲ್ಲಿರುವಂತೆಯೇ ಬರೆಯಿರಿ', 'Subjects, separated by commas. Write a vachanakara as on this site'], kind: 'area' },
+      { name: 'about', label: ['ವಚನ ಸಾಹಿತ್ಯವೇ ಮುಖ್ಯ ವಿಷಯವೇ?', 'Is vachana literature the main subject?'], kind: 'choice', options: [['1', 'ಹೌದು', 'Yes'], ['0', 'ಇಲ್ಲ, ಸಂಬಂಧಿಸಿದ ವಿಷಯ', 'No, a related subject']], required: true }, { name: 'read_url', label: ['ಓದುವ ವಿಳಾಸ', 'Address to read it'], kind: 'url' }],
+    list: 'SELECT x.id, x.title, x.author AS note, NULL AS number FROM theses x', find: ['x.title', 'x.title_en', 'x.author'], page: () => '/theses',
+  },
   citing_works: {
     type: 'CitingWork', name: ['ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites us'], one: ['ಕೃತಿ', 'Work'],
     fields: [status, { name: 'title', label: ['ಶೀರ್ಷಿಕೆ', 'Title'], kind: 'area', required: true }, { name: 'authors', label: ['ಲೇಖಕರು', 'Authors'] }, { name: 'venue', label: ['ಪತ್ರಿಕೆ, ಪುಸ್ತಕ ಅಥವಾ ವಿಶ್ವವಿದ್ಯಾಲಯ', 'Journal, book or university'] }, { name: 'published_year', label: ['ವರ್ಷ', 'Year'] },
@@ -42,7 +50,7 @@ export const ENGAGE_ENTITIES = {
 };
 export const ENGAGE_NAV = [
   ['/admin/suggestions', 'ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Suggested corrections', 'edit'], ['/admin/reading_lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'], ['/admin/weekly_words', 'ವಾರದ ಪದ', 'Word of the week', 'spark'],
-  ['/admin/voices', 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners', 'heart'], ['/admin/citing_works', 'ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites us', 'quote'],
+  ['/admin/voices', 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners', 'heart'], ['/admin/citing_works', 'ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites us', 'quote'], ['/admin/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses', 'book'],
 ];
 
 /** Corrections that readers suggest. Administrators and publishers decide, because accepting one publishes it. */

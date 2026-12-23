@@ -49,12 +49,12 @@ export const senderFields = (c, b, use) => html`<div class="filters"><label clas
 
 export const listIds = (s) => [...new Set(String(s ?? '').split(/[^\d]+/).filter(Boolean).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 60);
 
-/** Each work that comes with the site is entered once. After that it belongs to the administrators. meta counts the ones entered. */
-export async function seedResearch(db, works = []) {
-  const done = await db.value("SELECT value FROM meta WHERE name = 'cited_by'");
-  if (works.length <= (done ?? 0)) return;
-  // Only one copy of the app gets to change the count, and that one enters the works.
-  if (done === undefined) { try { await db.run("INSERT INTO meta (name, value) VALUES ('cited_by', ?)", works.length); } catch { return; } }
-  else if (!(await db.run("UPDATE meta SET value = ? WHERE name = 'cited_by' AND value = ?", works.length, done)).changes) return;
-  for (const w of works.slice(done ?? 0)) await db.insert('citing_works', { ...w, status: 'accepted' });
+/** Rows that come with the site are entered once each. After that they belong to the administrators. meta counts the ones entered. */
+export async function seed(db, table, rows = [], key = table) {
+  const done = await db.value('SELECT value FROM meta WHERE name = ?', key);
+  if (rows.length <= (done ?? 0)) return;
+  // Only one copy of the app gets to change the count, and that one enters the rows.
+  if (done === undefined) { try { await db.run('INSERT INTO meta (name, value) VALUES (?, ?)', key, rows.length); } catch { return; } }
+  else if (!(await db.run('UPDATE meta SET value = ? WHERE name = ? AND value = ?', rows.length, key, done)).changes) return;
+  for (const r of rows.slice(done ?? 0)) await db.insert(table, r);
 }

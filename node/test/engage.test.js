@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { openDb } from '../src/db.js';
-import { addDays, listIds, monday, seedResearch, weeklyWord } from '../src/engage.js';
-import { istDate, vachanaPath } from '../src/text.js';
+import { addDays, listIds, monday, seed, weeklyWord } from '../src/engage.js';
+import { istDate, vachanaPath, vachanakaaraPath } from '../src/text.js';
 import { eventually, seen, start } from './helper.js';
 
 let s; let ask; let db;
@@ -17,7 +17,7 @@ const opened = (r) => r.body.match(/name="opened" value="([^"]+)"/)[1];
 const NEW = 'ಕಾಯಕ ಸತ್ಯ ಶುದ್ಧವು\nಭಕ್ತನ ತೋರಾ ಗುಹೇಶ್ವರಾ.';
 
 test('the pages for taking part answer in both languages', async () => {
-  for (const p of ['/take-part', '/contributors', '/word-of-the-week', '/reading-lists', '/reading-lists/view?v=1,2', '/cited-by', '/vachanas/1/suggest']) for (const lang of ['', '/en']) {
+  for (const p of ['/take-part', '/contributors', '/word-of-the-week', '/reading-lists', '/reading-lists/view?v=1,2', '/cited-by', '/theses', '/vachanas/1/suggest']) for (const lang of ['', '/en']) {
     const r = await ask(lang + p);
     assert.equal(r.statusCode, 200, lang + p);
     assert.doesNotMatch(r.body, /undefined|\[object|null</, lang + p);
@@ -130,10 +130,27 @@ test('research that came with the site can be changed, and does not come back', 
   const count = () => db.value('SELECT COUNT(*) FROM citing_works');
   const works = s.app.site.literature.citedBy;
   await db.run('DELETE FROM citing_works WHERE id = 1');
-  await seedResearch(db, works);
+  await seed(db, 'citing_works', works, 'cited_by');
   assert.equal(await count(), works.length - 1, 'one that was deleted stays away');
-  await seedResearch(db, [...works, { title: 'ಹೊಸದು' }]);
+  await seed(db, 'citing_works', [...works, { title: 'ಹೊಸದು' }], 'cited_by');
   assert.equal(await count(), works.length, 'one added to the settings later comes in alone');
+});
+test('theses are listed by subject, in either script, and open in the reader', async () => {
+  const { theses } = s.app.site.literature;
+  assert.equal(new Set(theses.map((t) => t.read_url)).size, theses.length, 'each thesis is listed once');
+  const one = theses.find((t) => t.topics === 'ಅಮುಗೆ ರಾಯಮ್ಮ, ವಚನಕಾರ್ತಿಯರು');
+  const scan = one.read_url.split('/').pop();
+  const listed = async (query) => (await ask(`/theses?${new URLSearchParams(query)}`)).body.match(/<li><h3>/g)?.length ?? 0;
+  assert.equal(await listed({}), theses.length);
+  assert.equal(await listed({ topic: 'ಅಮುಗೆ ರಾಯಮ್ಮ' }), 1);
+  assert.equal(await listed({ degree: 'PhD' }), theses.filter((t) => t.degree === 'PhD').length);
+  assert.ok((await ask('/en/theses?q=amuge')).body.includes(`/books/read/${scan}`), 'Latin letters find a Kannada title');
+  assert.equal(await listed({ q: 'ಇಲ್ಲದಪದ' }), 0);
+  const reader = (await ask(`/books/read/${scan}`)).body;
+  assert.ok(reader.includes(one.title) && reader.includes('href="/theses"') && reader.includes('data-listed'));
+  assert.match((await ask(vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }))).body, /\/theses\?topic=/);
+  assert.match((await ask('/books')).body, /href="\/theses"/);
+  assert.equal((await ask('/admin/theses', { as: 'admin' })).statusCode, 200);
 });
 test('a preview keeps suggestions in a file of its own, and a script brings them over once', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'inbox-'));

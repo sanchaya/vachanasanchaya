@@ -369,6 +369,7 @@ export default async function publicRoutes(app, site) {
     const total = letter ? await db.value(`SELECT COUNT(*) FROM vachanas WHERE ${mine}`, ...args) : all;
     const rows = await db.all(`${VACHANAS} > 0 AND ${mine} ORDER BY v.vachanaid, v.id LIMIT 20 OFFSET ?`, ...args, (page - 1) * 20);
     const voc = corpus.vocabulary(p.id);
+    const theses = page > 1 || letter ? 0 : (await db.all('SELECT topics FROM theses')).filter((t) => String(t.topics ?? '').split(',').some((x) => x.trim() === p.name.trim())).length;
     const facts = [['ಅಂಕಿತನಾಮ', 'Signature name', p.ankitha_naama], ['ಕಾಲ', 'Period', p.time_period], ['ಊರು', 'Birth place', p.birth_place], ['ತಂದೆ ತಾಯಿ', 'Parents', p.parents], ['ಸಂಗಾತಿ', 'Spouse', p.spouse], ['ಆಧಾರ ಗ್ರಂಥ', 'Source', p.book_name]].filter(([, , v]) => v?.trim());
     return reply.page(layout(c, { title: c.t(`${c.u(p.name)} (${c.u(latin(p.name))}) ವಚನಗಳು`, `${c.u(latin(p.name))} (${c.u(p.name)}) vachanas in Kannada`) + (page > 1 ? `, ${c.n(page)}` : ''),
       description: shorten(c.t(`${c.u(p.name)} (${c.u(latin(p.name))}) ಅವರ ${c.n(all)} ವಚನಗಳು${p.ankitha_naama?.trim() ? `. ಅಂಕಿತನಾಮ: ${c.u(p.ankitha_naama.trim())}` : ''}. ${c.u(squish(p.information))}`, `Read and search ${c.n(all)} vachanas by the vachanakara ${c.u(latin(p.name))} (${c.u(p.name)})${p.ankitha_naama?.trim() ? `, who signed as ${c.u(latin(p.ankitha_naama.trim()))}` : ''}.${p.time_period?.trim() ? ` Period: ${c.u(p.time_period.trim())}.` : ''}`), 160), active: '/vachanakaaras', wide: true, noindex: Boolean(letter), canonical: vachanakaaraPath(p) + (page > 1 ? `?page=${page}` : ''),
@@ -380,6 +381,7 @@ export default async function publicRoutes(app, site) {
       ${voc.tokens > 200 ? html`<details class="disclosure"><summary>${c.t('ಭಾಷೆ ಮತ್ತು ವಿಶಿಷ್ಟ ಪದಗಳು', 'Language and characteristic words')}</summary><p>${c.t(`${c.n(voc.docs)} ವಚನಗಳಲ್ಲಿ ${c.n(voc.tokens)} ಪದಗಳು. ಅವುಗಳಲ್ಲಿ ${c.n(voc.types)} ಬೇರೆ ಬೇರೆ ಪದರೂಪಗಳು. ವಚನವೊಂದರಲ್ಲಿ ಸರಾಸರಿ ${c.n(Math.round(voc.average))} ಪದಗಳು.`, `${c.n(voc.tokens)} words in ${c.n(voc.docs)} vachanas, with ${c.n(voc.types)} different word forms. A vachana has ${c.n(Math.round(voc.average))} words on average.`)}</p>
         <h2>${c.t('ಇತರರಿಗಿಂತ ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು', 'Words used more than by others')}</h2><p class="chips" lang="kn">${corpus.keyness(p.id, null, 16).more.map((w) => html`<a class="chip" href="${c.href(`/vachanas?vachana=${encodeURIComponent(w.word)}&vachanakaara=${p.id}`)}">${w.word} <span class="quiet">${c.n(w.a)}</span></a> `)}</p>
         <p><a href="${c.href(`/researches?vachanakaara=${p.id}`)}">${c.t('ಎಲ್ಲ ಪದಗಳು', 'All words')}</a>, <a href="${c.href(`/phrases?vachanakaara=${p.id}`)}">${c.t('ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'repeated phrases')}</a>, <a href="${c.href(`/compare?a=${p.id}`)}">${c.t('ಇನ್ನೊಬ್ಬರೊಂದಿಗೆ ಹೋಲಿಸಿ', 'compare with another')}</a></p></details>` : ''}` : ''}
+      ${theses ? html`<p><a href="${c.href(`/theses?topic=${encodeURIComponent(p.name.trim())}`)}">${c.t(`ಇವರ ಬಗ್ಗೆ ${c.n(theses)} ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು`, `${c.n(theses)} ${theses === 1 ? 'thesis' : 'theses'} on this vachanakara`)}</a></p>` : ''}
       <section id="vachanas"><div class="poet-search"><h2>${c.t(`${c.n(all)} ವಚನಗಳು`, `${c.n(all)} vachanas`)}</h2>
       <form action="${c.href('/vachanas')}"><input type="hidden" name="vachanakaara" value="${p.id}"><input type="hidden" name="search_type" value="like_search">${searchField(c, { label: c.t('ಇವರ ವಚನಗಳಲ್ಲಿ ಪದ', 'A word in these vachanas') })}</form></div>
       ${byIndex(c, letter, byLetter, letter ? all : null, html`<ul class="verses">${rows.map((v) => vachanaItem(c, v))}</ul>${pager(c, page, total, 20)}`, (l) => `${c.with({ letter: l, page: null })}#vachanas`)}</section>${feedbackForm(c, 'Vachanakaara', p.id)}` }));
@@ -451,7 +453,7 @@ export default async function publicRoutes(app, site) {
       return { ...b, stores: found.length && found[0].name !== 'Amazon' && site.config.amazonTag ? [amazonSearch(b, site.config.amazonTag), ...found] : found };
     }).sort((a, b) => (Number(a.published_year) || 9999) - (Number(b.published_year) || 9999) || a.id - b.id);
     const view = !own.length || req.query.from === 'archive' ? 'archive' : req.query.buy ? 'buy' : req.query.read ? 'read' : 'list';
-    const tabs = own.length ? segmented(c.t('ಪುಸ್ತಕಗಳು', 'Books'), [[c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books'), c.href('/books'), view === 'list'], own.some((b) => b.read_url) && [c.t('ಉಚಿತವಾಗಿ ಓದಲು', 'Free to read'), `${c.href('/books')}?read=1`, view === 'read'], own.some((b) => b.stores.length) && [c.t('ಕೊಳ್ಳಲು', 'To buy'), `${c.href('/books')}?buy=1`, view === 'buy'], [c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್', 'Internet Archive'), `${c.href('/books')}?from=archive`, view === 'archive']]) : '';
+    const tabs = own.length ? segmented(c.t('ಪುಸ್ತಕಗಳು', 'Books'), [[c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books'), c.href('/books'), view === 'list'], own.some((b) => b.read_url) && [c.t('ಉಚಿತವಾಗಿ ಓದಲು', 'Free to read'), `${c.href('/books')}?read=1`, view === 'read'], own.some((b) => b.stores.length) && [c.t('ಕೊಳ್ಳಲು', 'To buy'), `${c.href('/books')}?buy=1`, view === 'buy'], [c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್', 'Internet Archive'), `${c.href('/books')}?from=archive`, view === 'archive'], site.literature.theses && [c.t('ಪ್ರಬಂಧಗಳು', 'Theses'), c.href('/theses')]]) : '';
     const head = (kept) => html`<div class="shelf-head"><h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}<form class="searchform">${kept}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form></div>`;
     if (view !== 'archive') {
       const chosen = Object.fromEntries(filterNames.map((f) => [f, String(req.query[f] ?? '').slice(0, 120)]).filter(([, v]) => v));
@@ -519,12 +521,15 @@ export default async function publicRoutes(app, site) {
   if (site.literature.bookSearch) app.get('/books/read/:name', async (req, reply) => {
     const { c, params: { name } } = req;
     if (!/^[\w.-]{1,120}$/.test(name)) return reply.callNotFound();
-    const listed = (await db.all('SELECT title, author, read_url FROM books WHERE COALESCE(hidden, 0) = 0')).find((b) => archiveName(b) === name);
+    const named = (rows) => rows.find((b) => archiveName(b) === name);
+    const book = named(await db.all('SELECT title, author, read_url FROM books WHERE COALESCE(hidden, 0) = 0'));
+    const listed = book ?? named(await db.all('SELECT title, author, read_url FROM theses'));
+    const back = listed && !book ? ['/theses', c.t('ಎಲ್ಲ ಪ್ರಬಂಧಗಳು', 'All theses')] : ['/books', c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books')];
     const there = `https://archive.org/details/${name}`;
     const message = (part, title, help, action) => html`<div class="empty" data-part="${part}" role="${part === 'wait' ? 'status' : 'alert'}" hidden><h2>${title}</h2>${help ? html`<p>${help}</p>` : ''}${action}</div>`;
     const link = html`<a class="button button-plain" href="${there}">${c.t('archive.org ನಲ್ಲಿ ತೆರೆಯಿರಿ', 'Open on archive.org')}</a>`;
     return reply.page(layout(c, { title: listed?.title ?? c.t('ಪುಸ್ತಕ ಓದಿ', 'Read a book'), active: '/books', noindex: true, wide: true, body: html`<div class="book" data-book="${name}"${listed ? html` data-listed` : ''}>
-      <div class="book-bar"><a class="round" href="${c.href('/books')}" aria-label="${c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books')}">${icon('back')}</a><h1>${listed?.title ?? c.t('ಪುಸ್ತಕ', 'Book')}</h1><button type="button" class="round" data-full aria-label="${c.t('ಪೂರ್ಣ ಪರದೆ', 'Full screen')}" title="${c.t('ಪೂರ್ಣ ಪರದೆ', 'Full screen')}" hidden>${icon('full')}</button><a class="book-out" href="${there}">archive.org</a></div>
+      <div class="book-bar"><a class="round" href="${c.href(back[0])}" aria-label="${back[1]}">${icon('back')}</a><h1>${listed?.title ?? c.t('ಪುಸ್ತಕ', 'Book')}</h1><button type="button" class="round" data-full aria-label="${c.t('ಪೂರ್ಣ ಪರದೆ', 'Full screen')}" title="${c.t('ಪೂರ್ಣ ಪರದೆ', 'Full screen')}" hidden>${icon('full')}</button><a class="book-out" href="${there}">archive.org</a></div>
       <div class="book-frame"><div data-frame></div>
         ${message('wait', c.t('ಪುಸ್ತಕ ತೆರೆಯುತ್ತಿದೆ…', 'Opening the book…'))}
         ${message('down', c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್ ಈಗ ಸಿಗುತ್ತಿಲ್ಲ', 'The Internet Archive is not accessible now'), c.t('ಪುಸ್ತಕ ಇರುವುದು ಅಲ್ಲಿ. ಸ್ವಲ್ಪ ಸಮಯ ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 'The book is kept there. Please try again after a while.'), html`<p class="actions"><button type="button" class="button" data-again>${c.t('ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', 'Try again')}</button>${link}</p>`)}
@@ -630,7 +635,7 @@ Sitemap: ${site.config.siteUrl}/sitemap-index.xml
   app.get('/sitemaps/:part', async (req, reply) => {
     const [, kind, n] = req.params.part.match(/^([a-z]+)(?:-(\d{1,4}))?\.xml$/) ?? [];
     let urls;
-    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
+    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.theses ? ['/theses'] : []), ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
     else if (kind === 'vachanakaaras') urls = (await db.all('SELECT id, name, updated_at FROM vachanakaaras ORDER BY id')).map((p) => [vachanakaaraPath(p), p.updated_at]);
     else if (kind === 'vachanas' && n > 0) urls = (await db.all("SELECT id, vachana, updated_at FROM vachanas WHERE vachana > '' ORDER BY id LIMIT ? OFFSET ?", SITEMAP, (n - 1) * SITEMAP)).map((v) => [vachanaPath(v), v.updated_at]);
     if (!urls?.length) return reply.callNotFound();

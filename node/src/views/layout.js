@@ -30,6 +30,7 @@ export function layout(c, { title, description, active, body, data, noindex, wid
   // Address, wording and whether it belongs in the bar as well as in the menu.
   const more = [
     literature.bookSearch && ['/books', 'ಪುಸ್ತಕಗಳು', 'Books', true],
+    literature.theses && ['/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses'],
     site.config.feedbackFile && ['/feedback', 'ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ', 'Give feedback', true],
     ['/ngram', 'ಪದ ಬಳಕೆ (N-gram)', 'Word usage (N-gram)'], ['/vachanas/ai_search', 'ಎಐ ಸಂಶೋಧನೆ', 'AI research'],
     ['/reference_books', 'ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources'], ['/word_lists', 'ಹುಡುಕಿದ ಪದಗಳು', 'Searched words'],

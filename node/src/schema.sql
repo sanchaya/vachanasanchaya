@@ -129,6 +129,11 @@ CREATE TABLE IF NOT EXISTS voices (
   id INTEGER PRIMARY KEY, kind VARCHAR(20), name TEXT, name_en TEXT, role TEXT, role_en TEXT, text TEXT, text_en TEXT,
   url TEXT, logo_url TEXT, permission TEXT, position INTEGER, status VARCHAR(20) NOT NULL DEFAULT 'pending',
   created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+-- Theses about the literature or related to it. topics: names of vachanakaaras and subjects, separated by commas.
+-- about: 1 when it is the subject, 0 when the subject is a related one. uses: how often the scanned text has the word for a vachana.
+CREATE TABLE IF NOT EXISTS theses (
+  id INTEGER PRIMARY KEY, title TEXT, title_en TEXT, author TEXT, degree VARCHAR(20), university TEXT, published_year VARCHAR(10),
+  topics TEXT, about INTEGER NOT NULL DEFAULT 1, uses INTEGER, read_url TEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
 -- Research that used the site.
 CREATE TABLE IF NOT EXISTS citing_works (
   id INTEGER PRIMARY KEY, title TEXT, authors TEXT, venue TEXT, published_year TEXT, url TEXT, note TEXT, note_en TEXT,

@@ -55,6 +55,7 @@ On a preview, set `INBOX` to the path of a small file of its own. `npm run sugge
 - **Reading lists.** A teacher saves vachanas and presses "Share with a class" on the Saved page. That link works at once and holds only the numbers of the vachanas. A list with a title and a note waits under Reading lists until an administrator sets it to "Shown to everyone".
 - **Word of the week** changes every Monday, from `weeklyWords` in the site's settings. To choose another word or add a note, add an entry with any day of that week. The word must occur in the vachanas.
 - **Research that cites us.** Add only works in which you have seen the site named.
+- **Theses.** The first list comes with the site and is entered once; after that it is yours to change. Take the title from the title page, because the Internet Archive sometimes has another thesis's title. Write a vachanakara's name in the subjects exactly as on this site, and that page then links to the thesis.
 - **Reviews and partners.** The page does not exist until the first entry is set to "Shown to everyone". Each entry needs a line on who gave permission, when and how. Only administrators see that line.
 
 ### Books to read and buy
