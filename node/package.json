@@ -1,0 +1,30 @@
+{
+  "name": "vachana-sanchaya",
+  "version": "2.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "import": "node --disable-warning=ExperimentalWarning scripts/import.js",
+    "import-dictionary": "node --disable-warning=ExperimentalWarning scripts/import-dictionary.js",
+    "create-admin": "node --disable-warning=ExperimentalWarning scripts/create-admin.js",
+    "pretest": "npm run build",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "bcryptjs": "^3.0.3",
+    "fastify": "^5.12.10",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.1.0",
+    "yazl": "^3.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

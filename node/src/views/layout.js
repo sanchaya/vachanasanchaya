@@ -1,0 +1,109 @@
+import { html, icon, json } from '../html.js';
+
+/** The tabs at the bottom of a phone show the first three. */
+const NAV = [
+  ['/vachanas', 'ವಚನಗಳು', 'Vachanas', 'book'],
+  ['/vachanakaaras', 'ವಚನಕಾರರು', 'Vachanakaras', 'people'],
+  ['/researches', 'ಸಂಶೋಧನೆ', 'Research', 'chart'],
+  ['/glossaries', 'ಪದಕೋಶ', 'Glossary', 'text'],
+];
+
+/** The page around every public view. */
+export function layout(c, { title, description, active, body, data, noindex, wide, canonical }) {
+  const { t, href, asset, site } = c;
+  const { name } = c;
+  const { literature } = site;
+  const plain = canonical ?? c.path;
+  const { seo, logo, wordmark } = literature;
+  // Address, wording and whether it belongs in the bar as well as in the menu.
+  const more = [
+    literature.bookSearch && ['/books', 'ಪುಸ್ತಕಗಳು', 'Books', true],
+    literature.spellChecker && [literature.spellChecker, 'ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ', 'Spell checker', true],
+    ['/ngram', 'ಪದ ಬಳಕೆ (N-gram)', 'Word usage (N-gram)'], ['/vachanas/ai_search', 'ಎಐ ಸಂಶೋಧನೆ', 'AI research'],
+    ['/reference_books', 'ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources'], ['/word_lists', 'ಹುಡುಕಿದ ಪದಗಳು', 'Searched words'],
+    ['/help', 'ಸಹಾಯ', 'Help'], ['/about_us', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About'],
+    literature.razorpayButton && ['/support', 'ಬೆಂಬಲಿಸಿ', 'Support us'],
+    ['https://sanchaya.org', 'ಸಂಚಯ ಯೋಜನೆಗಳು', 'Sanchaya projects'], ...(literature.social ?? []),
+  ].filter(Boolean);
+  const item = ([p, kn, en]) => html`<a href="${href(p)}"${active === p || c.path === p ? html` aria-current="page"` : ''}>${t(kn, en)}</a>`;
+  const full = title ? `${title} | ${name}` : seo ? t(...seo.title) : name;
+  const about = description ?? (seo ? t(...seo.description) : t('ಕನ್ನಡ ಸಾಹಿತ್ಯದ ಹುಡುಕಾಟ, ಓದು ಮತ್ತು ಭಾಷಾ ಸಂಶೋಧನೆಗೆ ಮುಕ್ತ ವೇದಿಕೆ.', 'A free, open platform to search, read and study Kannada literature.'));
+  const link = (l) => site.config.siteUrl + (l === 'en' ? `/en${plain === '/' ? '' : site.outward(plain)}` : site.outward(plain));
+  const other = c.url.startsWith('/') ? (c.en ? site.outward(c.url) : `/en${c.url === '/' ? '' : site.outward(c.url)}`) : '/';
+  return html`<!doctype html>
+<html lang="${c.locale}"${literature.accent ? html` style="--accent:light-dark(${literature.accent.join(',')})"` : ''}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${full}</title>
+<meta name="description" content="${about}">
+${!title && seo && html`<meta name="keywords" content="${seo.keywords.join(', ')}">`}
+${site.config.googleVerification && html`<meta name="google-site-verification" content="${site.config.googleVerification}">`}
+<meta name="robots" content="${noindex ? 'noindex' : 'max-snippet:-1, max-image-preview:large'}">
+<link rel="canonical" href="${link(c.locale)}">
+<link rel="alternate" hreflang="kn" href="${link('kn')}">
+<link rel="alternate" hreflang="en" href="${link('en')}">
+<link rel="alternate" hreflang="x-default" href="${link('kn')}">
+<meta property="og:title" content="${full}"><meta property="og:site_name" content="${name}"><meta property="og:description" content="${about}"><meta property="og:type" content="${data && title ? 'article' : 'website'}"><meta property="og:locale" content="${t('kn_IN', 'en_IN')}"><meta property="og:locale:alternate" content="${t('en_IN', 'kn_IN')}">
+<meta property="og:url" content="${link(c.locale)}"><meta property="og:image" content="${site.config.siteUrl}${c.iconFile(logo ? 'share.png' : '512.png')}">
+<meta name="twitter:card" content="${logo ? 'summary_large_image' : 'summary'}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+${logo ? html`<link rel="icon" href="${c.iconFile('logo.png')}" type="image/png">` : html`<link rel="icon" href="/icon.svg" type="image/svg+xml">`}<link rel="apple-touch-icon" href="${c.iconFile('180.png')}"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="${asset('sans.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${asset('app.css')}">
+<script src="${asset('theme.js')}"></script>
+<script src="${asset('app.js')}" type="module"></script>
+${data && html`<script type="application/ld+json">${json(data)}</script>`}
+</head>
+<body data-locale="${c.locale}"${c.site.config.analyticsId ? html` data-analytics="${c.site.config.analyticsId}"` : ''}>
+<a class="skip" href="#main">${t('ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ', 'Skip to content')}</a>
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="${href('/')}">${logo ? html`<img class="logo" src="${c.iconFile('logo.png')}" alt="" width="${logo[0]}" height="${logo[1]}">` : html`<span class="mark" aria-hidden="true">${literature.mark}</span>`}${wordmark ? html`<img class="wordmark" src="${c.iconFile('wordmark.png')}" alt="${name}" width="${wordmark[0]}" height="${wordmark[1]}">` : html`<span>${name}</span>`}</a>
+    <nav class="bar-nav" aria-label="${t('ಮುಖ್ಯ', 'Main')}">${NAV.map(item)}<span class="bar-more">${more.filter((m) => m[3]).map(item)}</span></nav>
+    <div class="bar-end">
+      <a class="round" href="${href('/vachanas?focus=1')}" aria-label="${t('ಹುಡುಕು', 'Search')}" data-search>${icon('search')}</a>
+      <a class="round wide-only" href="${href('/vachanas/saved')}" aria-label="${t('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas')}">${icon('bookmark')}</a>
+      <a class="round wide-only" href="${c.user ? href(home(c.user)) : href('/login')}" aria-label="${c.user ? t('ನನ್ನ ಖಾತೆ', 'My account') : t('ಪ್ರವೇಶ', 'Sign in')}">${icon('person')}</a>
+      <a class="lang" href="${other}" lang="${c.en ? 'kn' : 'en'}" hreflang="${c.en ? 'kn' : 'en'}">${c.en ? 'ಕನ್ನಡ' : 'English'}</a>
+      <button type="button" class="round" popovertarget="menu" aria-label="${t('ಮೆನು', 'Menu')}">${icon('text')}</button>
+    </div>
+  </div>
+  <nav id="menu" class="menu" popover aria-label="${t('ಎಲ್ಲ ಪುಟಗಳು', 'All pages')}"><div class="menu-main">${NAV.map(item)}${more.filter((m) => m[3]).map(item)}</div>${more.filter((m) => !m[3]).map(item)}${item(c.user ? [home(c.user), 'ನನ್ನ ಖಾತೆ', 'My account'] : ['/login', 'ಪ್ರವೇಶ', 'Sign in'])}</nav>
+</header>
+<main id="main" class="page${wide ? ' page-wide' : ''}" tabindex="-1">
+${c.flash && html`<p class="notice ${c.flash.kind === 'error' ? 'notice-bad' : ''}" role="status">${c.flash.text}</p>`}
+${body}
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <nav aria-label="${t('ಇತರ ಪುಟಗಳು', 'More pages')}">
+      ${more.map(item)}
+    </nav>
+    <fieldset class="segmented" data-theme-choice hidden><legend class="sr">${t('ಬಣ್ಣ', 'Appearance')}</legend>
+      ${[['auto', 'ಸಾಧನದಂತೆ', 'Auto'], ['light', 'ಬೆಳಕು', 'Light'], ['dark', 'ಕತ್ತಲು', 'Dark']].map(([v, kn, en]) => html`<label><input type="radio" name="theme" value="${v}"><span>${t(kn, en)}</span></label>`)}
+    </fieldset>
+  </div>
+</footer>
+<nav class="tabs" aria-label="${t('ವಿಭಾಗಗಳು', 'Sections')}">
+  <a href="${href('/')}"${active === '/' ? html` aria-current="page"` : ''}>${icon('home')}<span>${t('ಮುಖಪುಟ', 'Home')}</span></a>
+  ${NAV.slice(0, 3).map(([p, kn, en, i]) => html`<a href="${href(p)}"${active === p ? html` aria-current="page"` : ''}>${icon(i)}<span>${t(kn, en)}</span></a>`)}
+  <a href="${href('/vachanas/saved')}"${active === 'saved' ? html` aria-current="page"` : ''}>${icon('bookmark')}<span>${t('ಉಳಿಸಿದವು', 'Saved')}</span></a>
+</nav>
+</body></html>`;
+}
+
+/** Where a signed-in person starts. */
+export const home = (user) => ({ 1: '/admin_panel', 2: `/users/${user.id}/review_vachanas`, 3: `/users/${user.id}/publishers` })[user.role_id] ?? '/account';
+
+const ERRORS = {
+  403: ['ಈ ಪುಟಕ್ಕೆ ಅನುಮತಿ ಇಲ್ಲ', 'You do not have access to this page', 'ಬೇರೆ ಖಾತೆಯಿಂದ ಪ್ರವೇಶಿಸಿ, ಅಥವಾ ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.', 'Sign in with another account, or ask an administrator.'],
+  404: ['ಈ ಪುಟ ಸಿಗಲಿಲ್ಲ', 'This page was not found', 'ವಿಳಾಸ ಬದಲಾಗಿರಬಹುದು. ಹುಡುಕಿ ನೋಡಿ, ಅಥವಾ ಮುಖಪುಟದಿಂದ ಆರಂಭಿಸಿ.', 'The address may have changed. Try a search, or start from the home page.'],
+  500: ['ಏನೋ ತಪ್ಪಾಗಿದೆ', 'Something went wrong on our side', 'ಸ್ವಲ್ಪ ಸಮಯ ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 'Please try again in a little while.'],
+};
+export function errorPage(c, code) {
+  const [kn, en, helpKn, helpEn] = ERRORS[code] ?? (code < 500 ? ['ಈ ವಿನಂತಿ ಅರ್ಥವಾಗಲಿಲ್ಲ', 'This request could not be understood', ERRORS[404][2], ERRORS[404][3]] : ERRORS[500]);
+  return layout(c, { title: c.t(kn, en), noindex: true, body: html`<div class="empty"><h1>${c.t(kn, en)}</h1><p>${c.t(helpKn, helpEn)}</p>
+    <p><a class="button" href="${c.href('/')}">${c.t('ಮುಖಪುಟ', 'Home page')}</a></p></div>` });
+}

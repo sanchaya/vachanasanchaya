@@ -1,0 +1,101 @@
+import { html, icon } from '../html.js';
+import { LETTERS, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
+
+/** Vachana text as it is shown and as notes count its characters. */
+export const verse = (s) => String(s ?? '').replace(/\r\n?/g, '\n').trim();
+export const firstLine = (s) => verse(s).split('\n').find((l) => l.trim()) ?? '';
+export const shorten = (s, n) => ([...s].length > n ? `${[...s].slice(0, n).join('').replace(/\s+\S*$/, '')}…` : s);
+
+export const segmented = (label, items) => html`<nav class="segmented" aria-label="${label}">${items.filter(Boolean).map(([text, href, on]) => html`<a href="${href}"${on ? html` aria-current="page"` : ''}>${text}</a>`)}</nav>`;
+
+export const RESEARCH = [['/researches', 'ಪದಗಳು', 'Words'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare']];
+export const researchTabs = (c, on) => segmented(c.t('ಸಂಶೋಧನಾ ಸಾಧನಗಳು', 'Research tools'), RESEARCH.map(([p, kn, en]) => [c.t(kn, en), c.href(p), p === on]));
+
+export const MODES = [
+  ['exact_search', 'ಪೂರ್ಣ ಪದ', 'Whole word', 'exact'], ['starts', 'ಪದದ ಆರಂಭ', 'Word begins with', 'starts'],
+  ['ends', 'ಪದದ ಕೊನೆ', 'Word ends with', 'ends'], ['like_search', 'ಪದದ ಯಾವುದೇ ಭಾಗ', 'Any part of a word', 'contains'],
+  ['all', 'ಎಲ್ಲ ಪದಗಳು, ಯಾವ ಕ್ರಮದಲ್ಲಾದರೂ', 'All the words, in any order', 'all']];
+export const engineMode = (type) => MODES.find(([v]) => v === type)?.[3] ?? 'exact';
+
+/** The one search field, with a Kannada keyboard and suggestions. */
+export const searchField = (c, { name = 'vachana', value = '', label, placeholder, big, focus, suggest = true }) => html`<div class="search${big ? ' search-big' : ''}" role="search">
+  ${icon('search')}<input type="search" name="${name}" value="${value}" aria-label="${label}" placeholder="${placeholder ?? label}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-ime${suggest ? html` data-suggest="${c.href('/vachanas/autocomplete')}"` : ''}${focus ? html` autofocus` : ''}>
+  <button type="submit" class="button">${c.t('ಹುಡುಕು', 'Search')}</button></div>`;
+
+export const select = (name, label, options, value) => html`<label class="field"><span>${label}</span><select name="${name}">${options.map(([v, text]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${text}</option>`)}</select></label>`;
+
+export const poetOptions = (c, blank) => [['', blank], ...[...c.site.corpus.poets.values()].sort((a, b) => (a.name < b.name ? -1 : 1)).map((p) => [p.id, p.name])];
+
+/** counts: a Map from letter to number, or a Set of the letters that have something. */
+export const letters = (c, on, link, counts) => html`<nav class="letters" aria-label="${c.t('ಮೊದಲ ಅಕ್ಷರ', 'First letter')}">${LETTERS.filter((l) => !counts || counts.has(l)).map((l) => html`<a href="${link(l)}"${l === on ? html` aria-current="true"` : ''}>${l}${counts?.get ? html`<small>${c.n(counts.get(l))}</small>` : ''}</a>`)}</nav>`;
+
+/** Previous, next and the page numbers near this one. */
+export function pager(c, page, total, per) {
+  const last = Math.ceil(total / per);
+  if (last <= 1) return '';
+  const to = (p) => c.with({ page: p === 1 ? null : p });
+  const near = [...new Set([1, page - 1, page, page + 1, last])].filter((p) => p >= 1 && p <= last).sort((a, b) => a - b);
+  return html`<nav class="pager" aria-label="${c.t('ಪುಟಗಳು', 'Pages')}">
+    ${page > 1 ? html`<a class="round" rel="prev" href="${to(page - 1)}" aria-label="${c.t('ಹಿಂದಿನ ಪುಟ', 'Previous page')}">${icon('back')}</a>` : ''}
+    ${near.map((p, i) => html`${i && p - near[i - 1] > 1 ? html`<span aria-hidden="true">…</span>` : ''}<a href="${to(p)}"${p === page ? html` aria-current="page"` : ''}>${c.n(p)}</a>`)}
+    ${page < last ? html`<a class="round" rel="next" href="${to(page + 1)}" aria-label="${c.t('ಮುಂದಿನ ಪುಟ', 'Next page')}">${icon('chevron')}</a>` : ''}
+  </nav>`;
+}
+export const pageNumber = (q) => Math.min(100000, Math.max(1, Math.floor(Number(q.page)) || 1));
+
+export const empty = (title, help, action) => html`<div class="empty"><h2>${title}</h2><p>${help}</p>${action ?? ''}</div>`;
+
+/** Text with some of its words marked. at: word numbers; length: how many words each mark covers. */
+export function mark(text, at, length = 1) {
+  const words = [...tokens(text)];
+  const out = [];
+  let from = 0;
+  for (const i of at) {
+    const a = words[i];
+    const b = words[i + length - 1];
+    if (!a || !b || a.start < from) continue;
+    out.push(text.slice(from, a.start), html`<mark>${text.slice(a.start, b.end)}</mark>`);
+    from = b.end;
+  }
+  return [...out, text.slice(from)];
+}
+
+/** The lines around the marked words, or the opening lines. */
+export function excerpt(text, at = [], length = 1, lines = 4) {
+  const all = text.split('\n');
+  if (all.length <= lines + 1) return mark(text, at, length);
+  const first = [...tokens(text)][at[0] ?? 0]?.start ?? 0;
+  const line = text.slice(0, first).split('\n').length - 1;
+  const top = Math.max(0, Math.min(line - 1, all.length - lines));
+  const skipped = all.slice(0, top).join('\n');
+  const before = [...tokens(skipped)].length;
+  return [top ? '… ' : '', ...mark(all.slice(top, top + lines).join('\n'), at.map((i) => i - before).filter((i) => i >= 0), length), top + lines < all.length ? ' …' : ''];
+}
+
+export const saveButton = (c, id) => html`<button type="button" class="round" data-save="${id}" aria-pressed="false" aria-label="${c.t('ವಚನವನ್ನು ಉಳಿಸು', 'Save this vachana')}">${icon('bookmark')}</button>`;
+
+/** One vachana in a list. */
+export const vachanaItem = (c, v, { at, length, count, query, lines } = {}) => html`<li class="verse-item"><a class="verse-link" href="${c.href(vachanaPath(v))}${query ? `?${query}` : ''}"><p class="verse-text" lang="kn">${excerpt(verse(v.vachana), at, length, lines)}</p></a>
+  <div class="verse-foot"><span><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a>${v.vachanaid ? html`<span class="quiet"> ${c.t('ವಚನ', 'Vachana')} ${c.n(v.vachanaid)}</span>` : ''}${count > 1 ? html`<span class="quiet"> ${c.t(`${c.n(count)} ಬಾರಿ`, `${count} times`)}</span>` : ''}</span>${saveButton(c, v.id)}</div></li>`;
+
+export const VACHANAS = 'SELECT v.id, v.vachanaid, v.vachana, v.name, v.meaning, v.vachanakaara_id, v.updated_at, p.name AS poet, p.ankitha_naama FROM vachanas v LEFT JOIN vachanakaaras p ON p.id = v.vachanakaara_id WHERE v.id';
+
+/**
+ * Horizontal bars with their numbers: chart and table in one.
+ * rows: [{ label, href, value, text, note }].
+ */
+export function bars(caption, heads, rows, lang) {
+  const max = Math.max(...rows.map((r) => r.value), 1e-9);
+  return html`<table class="bars"><caption>${caption}</caption><thead class="sr"><tr>${heads.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>
+  ${rows.map((r) => html`<tr${r.note ? html` title="${r.note}"` : ''}><th scope="row"${lang ? html` lang="${lang}"` : ''}>${r.href ? html`<a href="${r.href}">${r.label}</a>` : r.label}</th><td><span class="track"><i style="width:${((r.value / max) * 100).toFixed(1)}%"></i></span></td><td class="num">${r.text}</td></tr>`)}</tbody></table>`;
+}
+
+export const roman = (word) => html`<span class="roman" lang="kn-Latn">${romanize(word)}</span>`;
+export const wordPath = (word) => `/researches/${encodeURIComponent(word)}`;
+export const csv = (rows) => `\ufeff${rows.map((r) => r.map((v) => {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`; // spreadsheets would run it as a formula
+  return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+}).join(',')).join('\r\n')}\r\n`;
+export const download = (reply, name, type, body) => reply.header('content-disposition', `attachment; filename="${name}"`).type(`${type}; charset=utf-8`).send(body);
+export { vachanaPath, vachanakaaraPath, icon };

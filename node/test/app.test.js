@@ -1,0 +1,254 @@
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { after, before, test } from 'node:test';
+import { vachanaPath, vachanakaaraPath } from '../src/text.js';
+import { PEOPLE, eventually, seen, start } from './helper.js';
+
+let s; let ask; let db;
+before(async () => { s = await start({ razorpayWebhookSecret: 'hook' }); ({ ask, db } = s); });
+after(() => s.stop());
+const text = async (id) => (await db.get('SELECT * FROM vachanas WHERE id = ?', id));
+const path = async (id) => vachanaPath(await text(id));
+
+test('reading pages answer in both languages', async () => {
+  for (const p of ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', '/phrases?n=2', '/compare?a=1&b=2', '/glossaries', '/reference_books', '/about_us', '/help', '/word_lists', '/support', '/vachanas/ai_search', '/vachanas/saved', await path(1), `${await path(1)}/cite`, vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }), '/researches/ಕಾಯಕ']) {
+    for (const lang of ['', '/en']) {
+      const r = await ask(lang + (p === '/' && lang ? '' : p));
+      assert.equal(r.statusCode, 200, lang + p);
+      assert.match(r.body, lang ? /<html lang="en"/ : /<html lang="kn"/);
+      assert.doesNotMatch(r.body, /undefined|\[object/, lang + p);
+    }
+  }
+});
+test('search: whole word, part of a word, Latin letters, and views', async () => {
+  const count = async (q) => Number((await ask(`/en/vachanas?${q}`)).body.match(/([\d,]+)<\/b> times in/)?.[1] ?? 0);
+  assert.equal(await count('vachana=ಕಾಯಕ'), 2);
+  assert.equal(await count('vachana=ಕಾಯಕ&search_type=like_search'), 3);
+  assert.equal(await count('vachana=kayaka'), 2);
+  assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ'), 3);
+  assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ&vachanakaara=1'), 1);
+  assert.equal(await count('vachana=zzz'), 0);
+  for (const view of ['kwic', 'spread', 'near']) assert.equal((await ask(`/vachanas?vachana=ಭಕ್ತನ&view=${view}`)).statusCode, 200, view);
+});
+test('results show the word, count it by letter and poet, and open in place', async () => {
+  const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&search_type=like_search');
+  const items = body.match(/<ul class="verses">[^]*?<\/ul>/)[0];
+  const shown = items.match(/<li/g).length;
+  assert.ok(items.match(/<mark/g).length >= shown, 'every result marks the word');
+  const index = body.match(/<aside class="concord-index">[^]*?<\/aside>/)[0];
+  const total = [...index.matchAll(/<small>(\d+)<\/small>/g)].reduce((n, m) => n + Number(m[1]), 0);
+  assert.equal(total, shown, 'the letters add up to the results');
+  const link = items.match(/class="verse-link" href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+  const part = await ask(`${link}&part=1`);
+  assert.equal(part.statusCode, 200);
+  assert.match(part.body, /<mark/);
+  assert.doesNotMatch(part.body, /<html/);
+  assert.equal((await ask('/vachanas?vachana=ಕಾಯಕ&format=bib')).body.match(/^@/gm).length, 2);
+});
+test('visitors cannot inject markup', async () => {
+  const r = await ask(`/vachanas?vachana=${encodeURIComponent('"><script>alert(1)</script>')}`);
+  assert.doesNotMatch(r.body, /<script>alert/);
+  assert.match(r.headers['content-security-policy'], /script-src 'self'/);
+});
+test('the shared search format names its literature', async () => {
+  const r = (await ask('/api/search?q=ಕಾಯಕ')).json();
+  assert.equal(r.total, 2);
+  assert.equal(r.results[0].id, 'vachana:1');
+  assert.match(r.results[0].url, /^https:\/\/example\.org\/vachanas\/1-/);
+});
+
+test('every old address leads in one step to the one that is kept', async () => {
+  const kept = await path(1);
+  const poet = vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' });
+  const to = async (url, headers) => { const r = await ask(url, { headers }); return [r.statusCode, r.headers.location]; };
+  assert.deepEqual(await to('/vachanas/1'), [301, kept]);
+  assert.deepEqual(await to(`/vachanas/1-${kept.split('/')[2]}?id=1`), [301, kept]);
+  assert.deepEqual(await to(`${kept}?id=1&locale=en`), [301, `/en${kept}`]);
+  assert.deepEqual(await to('/vachanakaaras/1?id=1&start_letter=ಬ', { host: 'www.example.org' }), [301, `https://example.org${poet}`]);
+  assert.deepEqual(await to(poet, { 'x-forwarded-proto': 'http' }), [301, `https://example.org${poet}`]);
+  assert.deepEqual(await to('/?locale=en'), [301, '/en']);
+  assert.deepEqual(await to('/contact_us'), [301, '/about_us']);
+  assert.equal((await ask(`${kept}?q=ಕಾಯಕ`)).statusCode, 200, 'other values stay');
+  assert.equal((await ask('/vachanas/999')).statusCode, 404);
+});
+test('search engines get one address, titles in both scripts, and all sitemaps', async () => {
+  const r = await ask(await path(1));
+  assert.match(r.body, new RegExp(`rel="canonical" href="https://example.org${await path(1)}"`));
+  assert.match(r.body, /<title>ಕಾಯಕವೇ ಕೈಲಾಸ: ಬಸವಣ್ಣ ವಚನ/);
+  const data = JSON.parse(r.body.match(/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.deepEqual(data['@graph'].map((x) => x['@type']), ['CreativeWork', 'BreadcrumbList']);
+  assert.match((await ask(`/en${await path(1)}`)).body, /<title>Kayakave Kailasa: vachana by Basavanna/);
+  const index = (await ask('/sitemap-index.xml')).body;
+  const urls = (await Promise.all([...index.matchAll(/<loc>https:\/\/example\.org(.*?)<\/loc>/g)].map(async ([, p]) => (await ask(p)).body))).join('');
+  for (const id of [1, 2, 3, 4]) assert.ok(urls.includes(`${await path(id)}</loc>`));
+  assert.ok(!urls.includes('/vachanas/5-'), 'empty texts are left out');
+  assert.match((await ask('/robots.txt')).body, /Sitemap: https:\/\/example\.org\/sitemap-index\.xml/);
+});
+
+test('who may open what', async () => {
+  const admin = ['/admin_panel', '/admin/vachanas', '/admin/vachanas/1/edit', '/admin/vachanakaaras', '/admin/glossaries', '/admin/reference_books', '/admin/feedbacks', '/admin/annotations', '/admin/quality', '/admin/searches', '/admin/pages', '/admin/activities', '/admin/donation_reminders', '/admin/exports', '/admin/donation_reminders?format=csv'];
+  for (const p of admin) {
+    assert.equal((await ask(p)).statusCode, 303, `visitor ${p}`);
+    for (const as of ['reviewer', 'publisher', 'scholar']) assert.equal((await ask(p, { as })).statusCode, 403, `${as} ${p}`);
+    assert.equal((await ask(p, { as: 'admin' })).statusCode, 200, `admin ${p}`);
+  }
+  for (const p of ['/feedbacks/1/destroy', '/feedbacks/1/update', '/admin/vachanas/1/delete', '/admin/pages/about.kn', '/admin/glossaries/import']) {
+    assert.equal((await ask(p, { form: { a: 1 } })).statusCode, 303, p);
+    assert.equal((await ask(p, { as: 'reviewer', form: { a: 1 } })).statusCode, 403, p);
+  }
+  assert.equal((await ask('/admin/users', { as: 'publisher' })).statusCode, 200);
+  assert.equal((await ask('/admin/users', { as: 'reviewer' })).statusCode, 403);
+});
+test('forms from other sites are refused', async () => {
+  for (const headers of [{ 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': '', origin: 'https://evil.example' }, { 'sec-fetch-site': '' }]) {
+    assert.equal((await ask('/admin/vachanas/1/delete', { as: 'admin', form: { a: 1 }, headers })).statusCode, 403);
+  }
+  assert.ok(await text(1));
+});
+test('every icon has an address that changes with its content', async () => {
+  const { body } = await ask('/');
+  const found = [...body.matchAll(/"(?:https:\/\/example\.org)?(\/icons\/[^"]+)"/g)].map((m) => m[1]);
+  found.push(...(await ask('/manifest.webmanifest')).json().icons.map((i) => i.src));
+  assert.ok(found.length >= 7);
+  for (const p of found) { assert.match(p, /\?v=[0-9a-f]{8}$/); assert.equal((await ask(p)).statusCode, 200, p); }
+});
+test('only administrators get CSV and ZIP files', async () => {
+  const files = [...(await ask('/admin/exports', { as: 'admin' })).body.matchAll(/href="([^"]+\.(?:csv|zip))"/g)].map((m) => m[1]);
+  assert.equal(files.length, 7);
+  for (const p of files) {
+    assert.equal((await ask(p)).statusCode, 303, p);
+    assert.equal((await ask(p, { as: 'scholar' })).statusCode, 403, p);
+    assert.match((await ask(p, { as: 'admin' })).headers['content-disposition'], /attachment/, p);
+  }
+  for (const p of ['/vachanas/download_vachana_csv', '/vachanakaaras/download_all_vachana_csv', '/word_lists/download_keyword_csv']) assert.equal((await ask(p)).statusCode, 301, p);
+  for (const p of ['/vachanas?vachana=ಕಾಯಕ', '/researches', '/phrases', '/vachanakaaras', '/word_lists']) {
+    const r = await ask(`${p}${p.includes('?') ? '&' : '?'}format=csv`);
+    assert.match(r.headers['content-type'], /html/, p);
+    assert.doesNotMatch(r.body, />[^<]*(CSV|ZIP)/, p);
+  }
+});
+test('publishers cannot make or touch administrators', async () => {
+  const make = (role) => ask('/admin/users', { as: 'publisher', form: { name: 'x', email: `r${role}@example.org`, role_id: role, password: 'a long password' } });
+  assert.equal((await make(1)).statusCode, 422);
+  assert.equal((await make(3)).statusCode, 422);
+  assert.equal((await make(2)).statusCode, 303);
+  await ask(`/admin/users/${PEOPLE.admin}/status?to=suspended`, { as: 'publisher', form: { a: 1 } });
+  await ask(`/admin/users/${PEOPLE.admin}/link`, { as: 'publisher', form: { a: 1 } });
+  const page = await ask(`/admin/users/${PEOPLE.publisher}`, { as: 'publisher' });
+  await ask(`/admin/users/${PEOPLE.publisher}`, { as: 'publisher', form: { name: 'publisher', email: 'publisher@example.org', role_id: 1, seen: seen(page) } });
+  assert.deepEqual((await db.all('SELECT role_id, status FROM users WHERE id IN (1, 3) ORDER BY id')).map((u) => [u.role_id, u.status]), [[1, 'active'], [3, 'active']]);
+  assert.equal(await db.value('SELECT COUNT(*) FROM users WHERE reset_password_token IS NOT NULL'), 0);
+});
+test('the last administrator stays', async () => {
+  const page = await ask('/admin/users/1', { as: 'admin' });
+  await ask('/admin/users/1', { as: 'admin', form: { name: 'admin', email: 'admin@example.org', role_id: 4, seen: seen(page) } });
+  assert.equal(await db.value('SELECT role_id FROM users WHERE id = 1'), 1);
+});
+
+test('two editors: the second is warned and nothing is lost', async () => {
+  const form = { vachanakaara_id: 1, vachanaid: 2, name: '', meaning: '', book_id: '', section: '', position: '' };
+  const old = await text(2);
+  const both = seen(await ask('/admin/vachanas/2/edit', { as: 'admin' }));
+  assert.equal((await ask('/admin/vachanas/2', { as: 'admin', form: { ...form, vachana: 'ಮೊದಲ ತಿದ್ದುಪಡಿ', seen: both } })).statusCode, 303);
+  const late = await ask('/admin/vachanas/2', { as: 'admin', form: { ...form, vachana: 'ಎರಡನೆಯ ತಿದ್ದುಪಡಿ', seen: both } });
+  assert.equal(late.statusCode, 409);
+  assert.match(late.body, /ಮೊದಲ/); assert.match(late.body, /ಎರಡನೆಯ/);
+  assert.equal((await text(2)).vachana, 'ಮೊದಲ ತಿದ್ದುಪಡಿ');
+  assert.equal((await ask('/admin/vachanas/2', { as: 'admin', form: { ...form, vachana: 'ಎರಡನೆಯ ತಿದ್ದುಪಡಿ', seen: seen(late) } })).statusCode, 303, 'their own choice is then saved');
+  const history = (await db.all('SELECT old_vachana FROM old_vachanas WHERE vachana_id = 2 ORDER BY id')).map((o) => o.old_vachana);
+  assert.deepEqual(history, [old.vachana, 'ಮೊದಲ ತಿದ್ದುಪಡಿ']);
+  const first = await db.value('SELECT MIN(id) FROM old_vachanas WHERE vachana_id = 2');
+  await ask(`/admin/vachanas/2/restore?version=${first}`, { as: 'admin', form: { a: 1 } });
+  assert.equal((await text(2)).vachana, old.vachana);
+});
+test('of twenty saves in the same moment exactly one wins', async () => {
+  const old = await text(4);
+  const won = await Promise.all(Array.from({ length: 20 }, (_, i) => db.saveVachana(4, { vachana: `${old.vachana} ${i}` }, { userId: 1, old })));
+  assert.equal(won.filter(Boolean).length, 1);
+  assert.equal(await db.value('SELECT COUNT(*) FROM old_vachanas WHERE vachana_id = 4'), 1);
+  await db.saveVachana(4, { vachana: old.vachana }, { userId: 1 });
+});
+test('an edit reaches readers at once and the search soon after', async () => {
+  const before = await ask(await path(3));
+  assert.match(before.body, /ಪೃಥ್ವಿಯ/);
+  const page = await ask('/admin/vachanas/3/edit', { as: 'admin' });
+  await ask('/admin/vachanas/3', { as: 'admin', form: { vachana: 'ಹೊಸಪದ ಬಂದಿದೆ', vachanakaara_id: 2, vachanaid: 3, seen: seen(page) } });
+  assert.match((await ask(await path(3))).body, /ಹೊಸಪದ ಬಂದಿದೆ/);
+  assert.ok(await eventually(() => s.app.site.corpus.search('ಹೊಸಪದ').hits.length === 1));
+});
+
+test('review, send back, correct, publish', async () => {
+  const uid = PEOPLE.reviewer; const pub = `/users/${PEOPLE.publisher}/publishers`;
+  assert.equal((await ask(`/users/${uid}/review_vachanas/new?vachana_id=4`, { as: 'reviewer' })).statusCode, 303, 'only assigned poets');
+  await ask(`/users/${uid}/review_vachanas`, { as: 'reviewer', form: { vachana_id: 1, review_vachana: 'ಕಾಯಕವೇ ಕೈಲಾಸ\nತಿದ್ದಿದ್ದು', review_vachanaid: 1, comment: 'ನೋಡಿ' } });
+  const id = await db.value('SELECT id FROM review_vachanas WHERE vachana_id = 1');
+  const decide = async (commit) => ask(pub, { as: 'publisher', form: { reviewed_vachana: id, commit, comment: '', seen: seen(await ask(`${pub}/${id}`, { as: 'publisher' })) } });
+  await decide('reject-review');
+  assert.equal(await db.value('SELECT published FROM review_vachanas WHERE id = ?', id), 0);
+  const again = await ask(`/users/${uid}/review_vachanas/${id}/edit`, { as: 'reviewer' });
+  await ask(`/users/${uid}/review_vachanas/${id}`, { as: 'reviewer', form: { review_vachana: 'ಕಾಯಕವೇ ಕೈಲಾಸ\nಮತ್ತೆ ತಿದ್ದಿದ್ದು', review_vachanaid: 1, seen: seen(again) } });
+  await decide('publish');
+  assert.equal((await text(1)).vachana, 'ಕಾಯಕವೇ ಕೈಲಾಸ\nಮತ್ತೆ ತಿದ್ದಿದ್ದು');
+  assert.equal(await db.value('SELECT publisher_id FROM review_vachanas WHERE id = ?', id), PEOPLE.publisher);
+});
+
+test('notes: private stays private, public waits for approval', async () => {
+  const write = (visibility) => ask('/notes', { as: 'scholar', json: { vachana_id: 2, start: 0, end: 8, body: `note ${visibility}`, visibility } });
+  assert.equal((await ask('/notes', { json: { vachana_id: 2, start: 0, end: 8 } })).statusCode, 401);
+  assert.equal((await ask('/notes', { as: 'scholar', json: { vachana_id: 2, start: 5, end: 5000 } })).statusCode, 400);
+  const secret = (await write('private')).json().id;
+  const shared = (await write('public')).json().id;
+  const list = async (as) => (await ask('/vachanas/2/notes', { as })).json().map((n) => n.body);
+  assert.deepEqual(await list('scholar'), ['note private', 'note public']);
+  assert.deepEqual(await list(), []);
+  await ask(`/admin/annotations/${shared}?status=approved`, { as: 'admin', form: { a: 1 } });
+  await ask(`/admin/annotations/${secret}?status=approved`, { as: 'admin', form: { a: 1 } });
+  assert.deepEqual(await list(), ['note public']);
+  assert.doesNotMatch((await ask('/admin/annotations?show=approved', { as: 'admin' })).body, /note private/);
+  assert.equal((await ask(`/notes/${secret}`, { as: 'reviewer', json: { body: 'x' } })).statusCode, 404);
+  const w3c = (await ask('/vachanas/2/annotations.jsonld')).json();
+  assert.equal(w3c.first.items[0].target.selector[0].type, 'TextQuoteSelector');
+});
+test('glossary from a file', async () => {
+  await ask('/admin/glossaries/import', { as: 'admin', form: { csv: 'word,meaning\nಭಕ್ತಿ,ನಿಷ್ಠೆ\nಕಾಯಕ,ಬೇರೆ' } });
+  assert.deepEqual((await db.all('SELECT word, meanings FROM glossaries ORDER BY id')).map((g) => g.meanings), ['ದುಡಿಮೆ', 'ನಿಷ್ಠೆ']);
+  await ask('/admin/glossaries/import', { as: 'admin', form: { csv: 'ಕಾಯಕ,ಬೇರೆ', replace: 1 } });
+  assert.match((await ask('/glossaries')).body, /ಬೇರೆ/);
+});
+test('a vachanakara with vachanas cannot be deleted; other deletions leave a copy', async () => {
+  await ask('/admin/vachanakaaras/1/delete', { as: 'admin', form: { a: 1 } });
+  assert.ok(await db.get('SELECT id FROM vachanakaaras WHERE id = 1'));
+  await ask('/admin/vachanas/5/delete', { as: 'admin', form: { a: 1 } });
+  assert.equal(await text(5), undefined);
+  assert.equal(JSON.parse(await db.value("SELECT parameters FROM activities WHERE `key` = 'vachana.delete'")).id, 5);
+});
+test('a forgotten password: one link, once, and old sessions end', async () => {
+  const { ask: ask2 } = s;
+  const old = await ask2('/account', { as: 'scholar' });
+  assert.equal(old.statusCode, 200);
+  await ask('/users/password', { form: { email: 'scholar@example.org' } });
+  assert.ok(await eventually(() => s.mail.length === 1));
+  const link = s.mail[0].text.match(/https:\/\/example\.org(\S+)/)[1];
+  const page = await ask(link);
+  assert.equal(page.statusCode, 200);
+  const action = page.body.match(/<form method="post" action="([^"]+)"/)[1];
+  const hidden = Object.fromEntries([...page.body.matchAll(/type="hidden" name="([^"]+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  const set = () => ask(action, { form: { ...hidden, password: 'another long password', password_confirmation: 'another long password' } });
+  assert.equal((await set()).headers.location, '/login');
+  assert.equal((await set()).headers.location, '/users/password/new', 'the link works once');
+  assert.equal((await ask('/account', { as: 'scholar' })).statusCode, 303, 'the old session is over');
+});
+test('signing in never sends anyone to another site', async () => {
+  for (const next of ['//evil.example', '/\\evil.example', '/\t/evil.example', 'https://evil.example']) {
+    const r = await ask('/users/sign_in', { form: { email: 'admin@example.org', password: 'a good password', next } });
+    assert.doesNotMatch(r.headers.location, /evil/, next);
+  }
+});
+test('only a signed message completes a donation', async () => {
+  const body = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_1', amount: 50000, currency: 'INR' } } } });
+  const hook = (signature) => s.app.inject({ url: '/donations/webhook', method: 'POST', payload: body, headers: { host: 'example.org', 'user-agent': 'Razorpay', 'content-type': 'application/json', 'x-razorpay-signature': signature } });
+  assert.equal((await ask('/donations', { json: { payment_id: 'pay_1', amount: 500, status: 'completed' } })).json().donation.status, 'pending');
+  assert.equal((await hook('00')).statusCode, 400);
+  assert.equal((await hook(createHmac('sha256', 'hook').update(body).digest('hex'))).statusCode, 200);
+  assert.deepEqual({ ...await db.get('SELECT status, amount FROM donations') , amount: 0 }, { status: 'completed', amount: 0 });
+});

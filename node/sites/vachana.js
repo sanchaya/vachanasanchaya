@@ -1,0 +1,67 @@
+import { html } from '../src/html.js';
+
+const PRESS = [
+  ['https://www.thehindu.com/news/national/karnataka/vachana-site-gets-more-than-5-lakh-hits/article5733383.ece', 'Vachana site gets more than 5 lakh hits', 'The Hindu, 2014'],
+  ['https://www.thehindu.com/todays-paper/tp-national/tp-karnataka/vachana-vijayotsava-in-bidar-from-february-12/article5669528.ece', 'Vachana Vijayotsava in Bidar from February 12', 'The Hindu, 9 February 2014'],
+  ['https://www.prajavani.net/article/%E0%B2%85%E0%B2%A8%E0%B2%BF%E0%B2%B0%E0%B3%8D%E0%B2%B5%E0%B2%9A%E0%B2%A8-%E0%B2%87-%E0%B2%A8%E0%B2%BF%E0%B2%B0%E0%B3%8D%E0%B2%B5%E0%B2%9A%E0%B2%A8', 'ಕಾಮನಬಿಲ್ಲು ಅನಿರ್ವಚನ, ಇ ನಿರ್ವಚನ', 'ಪ್ರಜಾವಾಣಿ, 30 January 2014'],
+  ['https://kannada.oneindia.in/news/karnataka/vachana-sanchaya-net-website-a-unique-collection-vachanas-081446.html', 'ವಚನಗಳ ಸಂಗ್ರಹ ಹೊತ್ತ ವಿಶಿಷ್ಟ ವೆಬ್ ತಾಣ', 'OneIndia, 4 February 2014'],
+  ['https://vbnewsonline.com/Writer/144169/', 'ಜಾಲತಾಣದಲ್ಲೀಗ ವಚನಗಳ ಅನುರಣನ', 'Vbnewsonline, 2 February 2014'],
+  ['https://blog.wikimedia.org/2014/03/12/11th-century-kannada-literature-to-enrich-wikisource/', 'Vachana Sanchaya: 11th century Kannada literature to enrich Wikisource', 'Wikimedia blog, 12 March 2014'],
+  ['https://opensource.com/life/14/3/wikipedia-project-hindu-poetry', 'Digitize any book in the public domain', 'opensource.com, 27 March 2014'],
+  ['https://cis-india.org/openness/blog/vachana-sanchaya-11th-century-kannada-literature-to-enrich-wikisource', 'Vachana Sanchaya: 11th century Kannada literature to enrich Wikisource', 'Centre for Internet and Society, 27 March 2014'],
+  ['https://www.dnaindia.com/blogs/post-11th-century-kannada-literature-now-on-wikisource-1973558', '11th Century Kannada Literature Now on Wikisource', 'DNA, 30 March 2014'],
+  ['https://openaccessweek.org/profiles/blogs/vachana-sanchaya-bringing-access-to-11th-century-kannada', 'Bringing access to 11th century Kannada literature', 'Open Access Week, 3 April 2014'],
+  ['https://globalvoicesonline.org/2014/03/18/11th-century-kannada-literature-available-on-wikisource/', '11th Century Kannada Literature Available On Wikisource', 'Global Voices, 18 March 2014'],
+  ['https://fossforce.com/2014/04/open-source-project-brings-11th-century-kannada-verses-online/', 'Open Source Project Brings 11th Century Kannada Verses Online', 'FOSS Force, 2 April 2014'],
+  ['https://openaccess.cmb.med.rug.nl/?author=406', 'Vachana Sanchaya: Bringing access to 11th century Kannada literature', 'openaccess, 3 April 2014'],
+  ['https://www.udayavani.com/news/495600L15-%E0%B2%B5%E0%B2%9A%E0%B2%A8-%E0%B2%AC%E0%B2%B9-%E0%B2%B5%E0%B2%9A%E0%B2%A8.html', 'ವಚನ ಬಹುವಚನ', 'ಉದಯವಾಣಿ, 29 June 2014'],
+  ['https://www.udayavani.com/news/497871L15-%E0%B2%85%E0%B2%95-%E0%B2%B7%E0%B2%AF-%E0%B2%B8-%E0%B2%9A%E0%B2%AF.html', 'ಅಕ್ಷಯ ಸಂಚಯ', 'ಉದಯವಾಣಿ, 6 July 2014'],
+  ['https://www.thehindu.com/todays-paper/tp-national/tp-karnataka/basavakalyan-development-board-to-support-online-vachana-research-tool/article6532005.ece', 'Basavakalyan Development Board to support online Vachana research tool', 'The Hindu, 25 October 2014'],
+  ['https://economictimes.indiatimes.com/magazines/panache/now-read-vachanas-online/articleshow/45611801.cms', "Now read 'Vachanas' online", 'The Economic Times, 23 December 2014'],
+];
+const HISTORY = [
+  ['2.0', 'ಹೊಸ ವಿನ್ಯಾಸ, ವೇಗದ ಹುಡುಕಾಟ, ಸಂದರ್ಭ ಸೂಚಿ, ಜೊತೆಯ ಪದಗಳು, ಪದಗುಚ್ಛಗಳು, ವಚನಕಾರರ ಹೋಲಿಕೆ, ಟಿಪ್ಪಣಿಗಳು, ಹೊಸ ನಿರ್ವಹಣಾ ವಿಭಾಗ', 'New design, faster search, concordance, nearby words, phrases, comparison of poets, notes and a new admin'],
+  ['0.2.2', 'ಪರಿಶೀಲನಾ ವಿಭಾಗ ಮತ್ತು ವಚನಕಾರರ ಸಂಚಾರದ ಸುಧಾರಣೆ', 'Review desk fixes and a new vachanakara navigation'],
+  ['0.2', 'ಪರಿಶೀಲಕರು, ಪ್ರಕಾಶಕರು ಮತ್ತು ನಿರ್ವಾಹಕರಿಗೆ ಪರಿಶೀಲನಾ ವಿಭಾಗ, ವಚನಕಾರರ ಸಮಗ್ರ ಸಂಪುಟ', 'Review desk for reviewers, publishers and admins, collected works for each vachanakara'],
+  ['0.1.4', 'ವಚನಕಾರರ ಪರಿಚಯ', 'Introductions to the vachanakaras'], ['0.1.3', 'ಪದಕೋಶ', 'Glossary'],
+  ['0.1.2', 'ಅಂಕಿತನಾಮ ಮತ್ತು ವಚನಕಾರರ ಹುಡುಕಾಟ', 'Search by signature name and vachanakara'],
+  ['0.1.1', 'ಪದಗಳ ಸಂದರ್ಭ ಸೂಚಿ ಮತ್ತು ನಕ್ಷೆಗಳು', 'Concordance of words and graphs'], ['0.1', 'ಮೊದಲ ಬೀಟಾ', 'First beta release'],
+];
+
+export default {
+  name: ['ವಚನ ಸಂಚಯ', 'Vachana Sanchaya'],
+  mark: 'ವ',
+  /** Width and height of public/icons/vachana-logo.png. Without it the icon is drawn from mark and accent. */
+  logo: [192, 192],
+  /** The same for vachana-wordmark.png, the name drawn as letters. Without it the name is plain text. */
+  wordmark: [755, 108],
+  /** What search engines are told about the site as a whole. */
+  seo: {
+    title: ['ವಚನ ಸಂಚಯ (Vachana Sanchaya): ವಚನ ಸಾಹಿತ್ಯದ ಹುಡುಕಾಟ ಮತ್ತು ಸಂಶೋಧನೆ', 'Vachana Sanchaya (ವಚನ ಸಂಚಯ): search and study Vachana Sahitya'],
+    description: ['ವಚನ ಸಾಹಿತ್ಯ (Vachana Sahitya) ಓದಿ, ಹುಡುಕಿ, ಅಧ್ಯಯನ ಮಾಡಿ: ಬಸವಣ್ಣ, ಅಲ್ಲಮಪ್ರಭು, ಅಕ್ಕಮಹಾದೇವಿ ಮತ್ತು ೨೪೦ಕ್ಕೂ ಹೆಚ್ಚು ವಚನಕಾರರ ೨೦,೦೦೦ಕ್ಕೂ ಹೆಚ್ಚು ವಚನಗಳು, ಪದಗಳ ಅರ್ಥ ಮತ್ತು ಸಂದರ್ಭ ಸೂಚಿಯೊಂದಿಗೆ.', 'Read, search and study Vachana Sahitya, the Kannada vachana literature: more than 20,000 vachanas by Basavanna, Allamaprabhu, Akka Mahadevi and over 240 other vachanakaras, with meanings and a concordance.'],
+    keywords: ['ವಚನ ಸಂಚಯ', 'ವಚನ ಸಾಹಿತ್ಯ', 'ವಚನಗಳು', 'ವಚನಕಾರರು', 'ಶರಣ ಸಾಹಿತ್ಯ', 'ಬಸವಣ್ಣನವರ ವಚನಗಳು', 'ಅಕ್ಕಮಹಾದೇವಿ ವಚನಗಳು', 'Vachana Sanchaya', 'Vachana Sahitya', 'Kannada vachanagalu', 'vachanakara', 'vachanakaara', 'Sharana Sahitya', 'Basavanna vachana'],
+    otherNames: ['Vachana Sanchaya', 'Vachana Sahitya Sanchaya', 'Vachanasanchaya', 'ವಚನ ಸಾಹಿತ್ಯ ಸಂಚಯ'],
+    /** Opening text on the home page, for readers who come from a search engine. */
+    intro: (c) => html`<h2>${c.t('ವಚನ ಸಾಹಿತ್ಯ ಎಂದರೇನು?', 'What is Vachana Sahitya?')}</h2>
+      <p>${c.t('ವಚನ ಸಾಹಿತ್ಯ (Vachana Sahitya) ಹನ್ನೊಂದನೇ ಶತಮಾನದಲ್ಲಿ ಆರಂಭವಾಗಿ ಹನ್ನೆರಡನೇ ಶತಮಾನದ ಶರಣ ಚಳವಳಿಯಲ್ಲಿ ಅರಳಿದ ಕನ್ನಡ ಸಾಹಿತ್ಯ ಪ್ರಕಾರ. ಬಸವಣ್ಣ, ಅಲ್ಲಮಪ್ರಭು, ಅಕ್ಕಮಹಾದೇವಿ, ಚೆನ್ನಬಸವಣ್ಣ ಮೊದಲಾದ ವಚನಕಾರರು ಆಡುಮಾತಿಗೆ ಹತ್ತಿರವಾದ ಗದ್ಯದಲ್ಲಿ ಭಕ್ತಿ, ಕಾಯಕ, ಸಮಾನತೆ ಮತ್ತು ಅನುಭಾವದ ಬಗ್ಗೆ ಬರೆದರು. ಪ್ರತಿ ವಚನದಲ್ಲಿ ಸಾಮಾನ್ಯವಾಗಿ ಅವರ ಅಂಕಿತನಾಮ ಇರುತ್ತದೆ.', 'Vachana Sahitya (ವಚನ ಸಾಹಿತ್ಯ) is a form of Kannada writing that began in the eleventh century and flourished with the Sharana movement of the twelfth. Vachanakaras such as Basavanna, Allamaprabhu, Akka Mahadevi and Channabasavanna wrote in rhythmic prose close to everyday speech, about devotion, work, equality and inner experience. A vachana usually carries the signature name, or ankita, of its author.')}</p>
+      <p>${c.t('ವಚನ ಸಂಚಯ (Vachana Sanchaya) ಈ ವಚನಗಳನ್ನು ಒಂದೆಡೆ ಉಚಿತವಾಗಿ ಓದಲು, ಹುಡುಕಲು ಮತ್ತು ಸಂಶೋಧಿಸಲು ಇರುವ ಮುಕ್ತ ತಾಣ.', 'Vachana Sanchaya (ವಚನ ಸಂಚಯ) is a free and open site to read, search and research these vachanas in one place.')} <a href="${c.href('/about_us')}">${c.t('ಯೋಜನೆಯ ಬಗ್ಗೆ', 'About the project')}</a></p>`,
+  },
+  examples: ['ಕಾಯಕ', 'ಭಕ್ತಿ', 'ಲಿಂಗ', 'ಅನುಭಾವ', 'ದಾಸೋಹ'],
+  hint: 'ಕಾಯಕ, ಕೂಡಲಸಂಗಮದೇವ, kayaka',
+  /** Books at the Internet Archive. Leave out to hide the page. */
+  bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
+  // spellChecker: 'https://...' puts a spell checker in the top menu.
+  social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter']],
+  /** Public id of the payment button. Leave out to hide the support page. */
+  razorpayButton: 'pl_FTB1pZqrFP6jrt',
+  about: (c) => html`<h1>${c.t('ವಚನ ಸಂಚಯದ ಬಗ್ಗೆ', 'About Vachana Sanchaya')}</h1><div class="prose">
+    <p>${c.t('ವಚನ ಸಂಚಯ ಕನ್ನಡ ಸಾಹಿತ್ಯಾಸಕ್ತರು, ಸಂಶೋಧಕರು ಮತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ರೂಪಿಸಿದ ಮುಕ್ತ ವೇದಿಕೆ. ಇದು ಕನ್ನಡ ಸಂಚಯ ಯೋಜನೆಯ ಭಾಗ. ಲಾಭದ ಉದ್ದೇಶವಿಲ್ಲದೆ, ಶಾಸ್ತ್ರೀಯ ಕನ್ನಡ ಸಾಹಿತ್ಯದ ಸಂಶೋಧನೆಗೆ ಬೇಕಾದ ತಾಂತ್ರಿಕ ಸಾಧನಗಳನ್ನು ಎಲ್ಲರಿಗೂ ಒದಗಿಸುವುದು ನಮ್ಮ ಗುರಿ.', 'Vachana Sanchaya is an open platform for readers, researchers and students of Kannada literature. It is part of Kannada Sanchaya, a community that builds language technology together. It is not run for profit.')}</p>
+    <h2>${c.t('ಹಿನ್ನೆಲೆ', 'How it began')}</h2>
+    <p>${c.t('೨೦೧೩ರಲ್ಲಿ ಪ್ರೊ. ಓ.ಎಲ್. ನಾಗಭೂಷಣ ಸ್ವಾಮಿ ಮತ್ತು ಲೇಖಕ, ಪ್ರಕಾಶಕ ವಸುಧೇಂದ್ರ ಅವರ ವಚನ ಸಂಶೋಧನೆಗೆ ನೆರವಾಗುವಾಗ ಈ ಕೆಲಸ ಆರಂಭವಾಯಿತು. ಆಗ ಲಭ್ಯವಿದ್ದ ವಚನಗಳು ಯೂನಿಕೋಡ್‌ನಲ್ಲಿ ಇರಲಿಲ್ಲ, ಹಾಗಾಗಿ ಹುಡುಕಲು ಆಗುತ್ತಿರಲಿಲ್ಲ.', 'The work began in 2013, while helping Professor O.L. Nagabhushana Swamy and the author and publisher Vasudhendra with research on the vachanas. The texts available then were not in Unicode, so they could not be searched.')}</p>
+    <p>${c.t('ಪವಿತ್ರ ಹಂಚಗಯ್ಯ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿದರು, ಓಂಶಿವಪ್ರಕಾಶ್ ವೇದಿಕೆಯ ವಿನ್ಯಾಸ ರೂಪಿಸಿದರು, ದೇವರಾಜ್ ಅದನ್ನು ನಿರ್ಮಿಸಿದರು. ವಾರಾಂತ್ಯ ಮತ್ತು ರಜಾದಿನಗಳಲ್ಲಿ, ಮುಕ್ತ ತಂತ್ರಾಂಶಗಳನ್ನು ಬಳಸಿ ಈ ಯೋಜನೆ ಬೆಳೆಯಿತು.', 'Pavithra Hanchagaiah converted the texts to Unicode, Omshivaprakash designed the platform and Devaraju built it. The project grew over weekends and holidays, using free and open source software.')}</p>
+    <h2>${c.t('ಮಾರ್ಗದರ್ಶನ', 'Guidance')}</h2><ul><li>${c.t('ವಸುಧೇಂದ್ರ', 'Vasudhendra')}</li><li>${c.t('ಓ.ಎಲ್. ನಾಗಭೂಷಣ ಸ್ವಾಮಿ', 'O.L. Nagabhushana Swamy')}</li></ul>
+    <h2>${c.t('ತಂತ್ರಜ್ಞರ ತಂಡ', 'Technical team')}</h2><ul><li>${c.t('ದೇವರಾಜ್ ಕೆ.', 'Devaraj K.')}</li><li>${c.t('ಪವಿತ್ರ ಹೆಚ್.', 'Pavithra H.')}</li><li>${c.t('ಓಂಶಿವಪ್ರಕಾಶ್ ಎಚ್.ಎಲ್.', 'Omshivaprakash H.L.')}</li></ul>
+    <h2>${c.t('ಇನ್ನಷ್ಟು', 'More')}</h2><ul><li><a href="https://sanchaya.org">${c.t('ಕನ್ನಡ ಸಂಚಯ', 'Kannada Sanchaya')}</a></li><li><a href="https://pada.sanchaya.net/about">${c.t('ಸಂಚಯ ತಂಡ', 'The Sanchaya team')}</a></li><li><a href="https://sanchi.org">${c.t('ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನ', 'Sanchi Foundation')}</a></li></ul>
+    <h2>${c.t('ಸುದ್ದಿಯಲ್ಲಿ', 'In the news')}</h2><ul>${PRESS.map(([url, title, where]) => html`<li><a href="${url}">${title}</a> <span class="quiet">${where}</span></li>`)}</ul>
+    <h2>${c.t('ಆವೃತ್ತಿಗಳು', 'Versions')}</h2><dl class="versions">${HISTORY.map(([v, kn, en]) => html`<div><dt>${v}</dt><dd>${c.t(kn, en)}</dd></div>`)}</dl></div>`,
+};
