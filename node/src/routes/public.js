@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { html, icon, raw } from '../html.js';
-import { fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
+import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
+import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { bibtex, citations } from '../cite.js';
 import { MEANINGS_AN_HOUR, sha256 } from '../security.js';
@@ -41,7 +41,7 @@ export default async function publicRoutes(app, site) {
     <blockquote class="verse" lang="kn" data-url="${site.url(vachanaPath(v))}" data-poet="${v.poet}">${verse(v.vachana)}</blockquote>
     <figcaption><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a>${v.ankitha_naama ? html`<span class="quiet"> ${c.t('ಅಂಕಿತ', 'Signature')}: ${v.ankitha_naama}</span>` : ''}</figcaption>
     <p class="actions"><a class="button" href="${c.href(vachanaPath(v))}">${c.t('ಓದಿ ಮತ್ತು ಅಧ್ಯಯನ ಮಾಡಿ', 'Read and study')}</a><a class="button button-plain" href="${c.href('/vachanas/random')}" data-another>${icon('shuffle')}${c.t('ಇನ್ನೊಂದು ವಚನ', 'Another vachana')}</a></p>
-    ${verseTools(c, v, { meanings: false })}
+    ${verseTools(c, v, { meanings: false, script: true })}
   </figure>`;
 
   app.get('/', async (req, reply) => {
@@ -284,7 +284,7 @@ export default async function publicRoutes(app, site) {
         { '@type': 'CreativeWork', name: title, alternateName: latin(title), text, inLanguage: 'kn', genre: site.t('Vachana'), url: site.url(vachanaPath(v)), isPartOf: { '@type': 'Collection', name: site.literature.name[0], alternateName: site.literature.name[1], url: site.config.siteUrl }, author: person({ id: v.vachanakaara_id, name: v.poet, ankitha_naama: v.ankitha_naama }) }),
       body: html`<article class="reader" data-vachana="${v.id}" data-signed="${c.user ? 1 : ''}">
         <header class="reader-head">${v.work ? html`<p><a class="backlink" href="${c.href(`/reference_books/${v.book_id}`)}">${v.work}${v.section ? `, ${v.section}` : ''}</a></p>` : ''}<h1>${title}</h1><p><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a>${v.vachanaid ? html`<span class="quiet"> ${c.t('ವಚನ', 'Vachana')} ${c.n(v.vachanaid)}</span>` : ''}</p></header>
-        <div class="reader-tools"><fieldset class="segmented" data-script hidden><legend class="sr">${c.t('ಲಿಪಿ', 'Script')}</legend><label><input type="radio" name="script" value="kn" checked><span>ಕನ್ನಡ</span></label><label><input type="radio" name="script" value="iso"><span>ISO 15919</span></label><label><input type="radio" name="script" value="both"><span>${c.t('ಎರಡೂ', 'Both')}</span></label></fieldset>
+        <div class="reader-tools">${scriptMenu(c, 'script', [SCRIPTS[0], ['both', c.t('ಕನ್ನಡ ಮತ್ತು ISO 15919', 'Kannada and ISO 15919'), c.locale], ...SCRIPTS.slice(1)])}
           <span class="tool-row"><button type="button" class="round" data-size="-1" hidden>ಅ−<span class="sr"> ${c.t('ಚಿಕ್ಕ ಅಕ್ಷರ', 'Smaller text')}</span></button><button type="button" class="round" data-size="1" hidden>ಅ+<span class="sr"> ${c.t('ದೊಡ್ಡ ಅಕ್ಷರ', 'Larger text')}</span></button></span></div>
         <div class="verse verse-main" id="verse" lang="kn">${marked}</div>
         <p class="hint quiet" data-hint hidden>${c.t('ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ನೋಡಲು ಪದವನ್ನು ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ಬರೆಯಲು ಸಾಲನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.', 'Press a word for its meaning and use. Select a passage to write a note.')}</p>

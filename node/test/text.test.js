@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { headword } from '../src/lexicon.js';
 import { load, transliterate } from '../assets/js/ime.js';
-import { century, fold, latin, romanize } from '../src/kannada.js';
+import { century, fold, inScript, latin, romanize } from '../src/kannada.js';
 import { diff, seenHash } from '../src/edit.js';
 import { esc, html, json } from '../src/html.js';
 import { repairer } from '../src/repair.js';
@@ -11,6 +11,15 @@ import { locate } from '../src/routes/notes.js';
 import { addresses, wording } from '../src/sites.js';
 import { csv } from '../src/views/ui.js';
 
+test('Kannada in the other scripts of South India and in Devanagari', () => {
+  const line = 'ಭಕ್ತಿ ಎಂಬ ಕರ್ಮ ದುಃಖ ಬೞಿಕ ನೆನೆದು ಶರಣರ್ ೧೨';
+  assert.equal(inScript(line, 'kn'), line);
+  assert.equal(inScript(line, 'deva'), 'भक्ति ऎंब कर्म दुःख बऴिक नॆनॆदु शरणर् १२');
+  assert.equal(inScript(line, 'telu'), 'భక్తి ఎంబ కర్మ దుఃఖ బఴిక నెనెదు శరణర్ ౧౨');
+  assert.equal(inScript(line, 'mlym'), 'ഭക്തി എംബ കർമ ദുഃഖ ബഴിക നെനെദു ശരണർ ൧൨');
+  assert.equal(inScript(line, 'taml'), 'ப⁴க்தி எம்ப³ கர்ம து³ஃக² ப³ழிக நெனெது³ ஶரணர் 12');
+  assert.equal(inScript('ಸಂಗ ಅಂತು ಪೃಥ್ವಿ', 'taml'), 'ஸங்க³ அந்து ப்ருத்²வி');
+});
 test('Latin letters: scholarly, everyday and loose', () => {
   assert.equal(romanize('ಬಸವಣ್ಣ ಶಿವಶರಣ'), 'basavaṇṇa śivaśaraṇa');
   assert.equal(latin('ಅಕ್ಕಮಹಾದೇವಿ ಚೆನ್ನ ಶಿವ ಸಂಗ'), 'Akkamahadevi Chenna Shiva Sanga');

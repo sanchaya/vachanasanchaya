@@ -42,6 +42,13 @@ Press a word of an open vachana, or the Meanings button, which lists all its wor
 
 The glossary answers searches and does not list its words: 20 results at most. The table of words shows the first 500 of any choice; members who sign in see all of it. This keeps programs from copying the word lists.
 
+## Reading in another script
+
+The script button shows the same Kannada words in ISO 15919, Devanagari, Telugu, Tamil or Malayalam letters, on the page of a vachana, in the pop-up and in today's vachana. It is not a translation. The choice is kept for the next vachana, and Copy takes the text as it is shown.
+
+- Devanagari has the letters ऎ and ऒ for the short e and o of Kannada, which Hindi does not use.
+- Tamil has one letter where Kannada has up to four. A small number after the syllable tells them apart: க, க², க³, க⁴ for ಕ, ಖ, ಗ, ಘ. The Grantha letters ஜ, ஶ, ஷ, ஸ and ஹ stand for ಜ, ಶ, ಷ, ಸ and ಹ.
+
 ## How things are counted
 
 - **A word** is a run of letters. Invisible joiners are ignored, so two spellings that look the same count as one. Sandhi and case endings are not split: ಕಾಯಕವ and ಕಾಯಕ are two forms. Counts of forms are therefore high, and a count of one form is lower than the use of the word.

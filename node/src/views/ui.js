@@ -1,5 +1,5 @@
 import { html, icon, raw } from '../html.js';
-import { LETTERS, latin, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
+import { LETTERS, SCRIPTS, latin, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
 
 /** Vachana text as it is shown and as notes count its characters. */
 export const verse = (s) => String(s ?? '').replace(/\r\n?/g, '\n').trim();
@@ -63,10 +63,13 @@ export function mark(text, at, length = 1) {
 
 export const saveButton = (c, id) => html`<button type="button" class="round" data-save="${id}" aria-pressed="false" aria-label="${c.t('ವಚನವನ್ನು ಉಳಿಸು', 'Save this vachana')}">${icon('bookmark')}</button>`;
 
+/** The same words in Kannada or in letters the reader knows. Shown by app.js. */
+export const scriptMenu = (c, look, scripts) => html`<label class="${look}" data-script hidden>${icon('latin')}<span>${c.t('ಲಿಪಿ', 'Script')}</span><select>${scripts.map(([value, name, lang]) => html`<option value="${value}" lang="${lang}">${name}</option>`)}</select></label>`;
+
 /** What a reader can do with a vachana: icons with their names in a tooltip, or below the icon where there is no pointer to rest on it. */
 export function verseTools(c, v, { meanings = true, script = false } = {}) {
   const tool = (attribute, name, kn, en, hidden = true) => html`<button type="button" class="tool" ${raw(attribute)}${hidden ? html` hidden` : ''}>${icon(name)}<span>${c.t(kn, en)}</span></button>`;
-  return html`<div class="tools" role="group" aria-label="${c.t('ಈ ವಚನಕ್ಕೆ', 'For this vachana')}">${meanings ? tool(`data-meanings="${Number(v.id)}" aria-expanded="false"`, 'book', 'ಅರ್ಥ', 'Meaning') : ''}${script ? html`<button type="button" class="tool" data-iso aria-pressed="false" hidden>${icon('latin')}<span>ISO<span class="long"> 15919</span></span></button>` : ''}${tool(`data-save="${Number(v.id)}" aria-pressed="false"`, 'bookmark', 'ಉಳಿಸು', 'Save', false)}${tool('data-speak aria-pressed="false"', 'speaker', 'ಕೇಳಿ', 'Listen')}${tool('data-copy-verse', 'copy', 'ನಕಲಿಸು', 'Copy')}${tool('data-share', 'share', 'ಹಂಚಿ', 'Share')}<a class="tool" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}">${icon('quote')}<span>${c.t('ಉಲ್ಲೇಖ', 'Cite')}</span></a></div>`;
+  return html`<div class="tools" role="group" aria-label="${c.t('ಈ ವಚನಕ್ಕೆ', 'For this vachana')}">${meanings ? tool(`data-meanings="${Number(v.id)}" aria-expanded="false"`, 'book', 'ಅರ್ಥ', 'Meaning') : ''}${script ? scriptMenu(c, 'tool', SCRIPTS) : ''}${tool(`data-save="${Number(v.id)}" aria-pressed="false"`, 'bookmark', 'ಉಳಿಸು', 'Save', false)}${tool('data-speak aria-pressed="false"', 'speaker', 'ಕೇಳಿ', 'Listen')}${tool('data-copy-verse', 'copy', 'ನಕಲಿಸು', 'Copy')}${tool('data-share', 'share', 'ಹಂಚಿ', 'Share')}<a class="tool" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}">${icon('quote')}<span>${c.t('ಉಲ್ಲೇಖ', 'Cite')}</span></a></div>`;
 }
 
 /** Shares the page with its settings. Shown by app.js. */

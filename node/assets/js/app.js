@@ -1,4 +1,4 @@
-import { fold, romanize, wordKey } from '../../src/kannada.js';
+import { SCRIPTS, fold, inScript, romanize, wordKey } from '../../src/kannada.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -465,7 +465,7 @@ function verseTools(root, verse, poet, url, text = verse.textContent) {
   readAloud($('[data-speak]', root), text);
   const copyVerse = $('[data-copy-verse]', root);
   copyVerse.hidden = false;
-  copyVerse.addEventListener('click', () => copy(`${verse.textContent.trim()}\n\n${/[ಅ-ಹ]/.test(verse.textContent) ? poet.trim() : romanize(poet.trim())}\n${url}`));
+  copyVerse.addEventListener('click', () => copy(`${verse.textContent.trim()}\n\n${inScript(poet.trim(), verse.dataset.script)}\n${url}`));
   const share = $('[data-share]', root);
   if (!share) return;
   share.hidden = false;
@@ -475,7 +475,26 @@ for (const b of $$('[data-share-page]')) {
   b.hidden = false;
   b.addEventListener('click', () => { const url = $('meta[property="og:url"]').content; if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {}); else copy(url); });
 }
-const today = () => { const v = $('[data-today] .verse'); if (v) { showSaved($('[data-today]')); verseTools($('[data-today]'), v, v.dataset.poet, v.dataset.url); } };
+/** Shows a vachana in the script the reader chose, here or on another page. */
+function chooseScript(root, verse) {
+  const menu = $('[data-script]', root);
+  const select = $('select', menu);
+  const words = verse.classList.contains('words');
+  const texts = [];
+  for (const walk = document.createTreeWalker(verse, NodeFilter.SHOW_TEXT); walk.nextNode();) texts.push([walk.currentNode, walk.currentNode.data]);
+  const show = () => {
+    const [value, , lang] = SCRIPTS.find(([v]) => v === store.get('script')) ?? SCRIPTS[0];
+    for (const [node, text] of texts) node.data = inScript(text, value); // piece by piece, so the marked word stays marked
+    verse.lang = lang;
+    verse.dataset.script = select.value = value;
+    verse.classList.toggle('words', words && value === 'kn');
+    menu.classList.toggle('on', value !== 'kn');
+  };
+  menu.hidden = false;
+  select.addEventListener('change', () => { store.set('script', select.value); show(); });
+  show();
+}
+const today = () => { const v = $('[data-today] .verse'); if (v) { showSaved($('[data-today]')); verseTools($('[data-today]'), v, v.dataset.poet, v.dataset.url); chooseScript($('[data-today]'), v); } };
 today();
 
 /** Makes the buttons of a vachana that was brought into the page work. */
@@ -483,20 +502,8 @@ function wireVachana(root) {
   const verse = $('[data-verse]', root);
   showSaved(root);
   verseTools(root, verse, verse.dataset.poet, verse.dataset.url);
-  // The same choice as on the reading page, kept for the next vachana.
-  const iso = $('[data-iso]', root);
-  const texts = [];
-  for (const walk = document.createTreeWalker(verse, NodeFilter.SHOW_TEXT); walk.nextNode();) texts.push([walk.currentNode, walk.currentNode.data]);
-  const show = (on) => {
-    for (const [node, text] of texts) node.data = on ? romanize(text) : text; // letter by letter, so the marked word stays marked
-    verse.lang = on ? 'kn-Latn' : 'kn';
-    verse.classList.toggle('words', !on);
-    iso.setAttribute('aria-pressed', String(on));
-  };
-  iso.hidden = false;
-  iso.addEventListener('click', () => { const on = verse.lang === 'kn'; store.set('script', on ? 'iso' : 'kn'); show(on); });
+  chooseScript(root, verse);
   wireWords(root, verse, () => verse.lang === 'kn');
-  if (store.get('script') === 'iso') show(true);
 }
 // On a wide screen the whole vachana stays beside the lines that have the word.
 const beside = $('.beside aside');
@@ -597,18 +604,19 @@ if (reader) {
   const drawScript = () => {
     if (script === 'kn') { verse.innerHTML = original; verse.lang = 'kn'; markNotes(); } else {
       verse.replaceChildren(...plain.split('\n').flatMap((line, i) => {
-        const latin = el('span', { class: script === 'both' ? 'latin' : '', lang: 'kn-Latn' }, romanize(line));
-        return [i ? '\n' : '', ...(script === 'both' && line.trim() ? [line, '\n'] : []), latin];
+        const both = script === 'both';
+        const shown = el('span', { class: both ? 'latin' : '', lang: SCRIPTS.find(([v]) => v === (both ? 'iso' : script))[2] }, inScript(line, both ? 'iso' : script));
+        return [i ? '\n' : '', ...(both && line.trim() ? [line, '\n'] : []), shown];
       }));
     }
+    verse.dataset.script = script;
     verse.classList.toggle('words', script === 'kn');
   };
   const scripts = $('[data-script]');
   scripts.hidden = false;
-  for (const input of $$('input', scripts)) {
-    input.addEventListener('change', () => { script = input.value; store.set('script', script); drawScript(); });
-    if (input.value === store.get('script')) { input.checked = true; script = input.value; }
-  }
+  const choice = $('select', scripts);
+  if ($$('option', choice).some((o) => o.value === store.get('script'))) script = choice.value = store.get('script');
+  choice.addEventListener('change', () => { script = choice.value; store.set('script', script); drawScript(); });
   const SIZES = [0.8, 1, 1.2, 1.45, 1.75];
   let size = SIZES.includes(store.get('size')) ? store.get('size') : 1;
   const resize = () => verse.style.setProperty('--reading', size);

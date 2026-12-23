@@ -17,7 +17,7 @@ const PARTS = (c) => [
     c.t('ಪದಗಳನ್ನು ಬರೆದ ರೂಪದಲ್ಲೇ ಎಣಿಸಲಾಗಿದೆ. ಸಂಧಿ ಮತ್ತು ವಿಭಕ್ತಿಗಳನ್ನು ಬಿಡಿಸಿಲ್ಲ, ಹಾಗಾಗಿ ಒಂದೇ ಪದದ ರೂಪಗಳು ಬೇರೆ ಬೇರೆ ಎಣಿಕೆಯಾಗುತ್ತವೆ.', 'Words are counted as written. Sandhi and case endings are not split, so forms of one word are counted apart.'),
   ]],
   [c.t('ವಚನದ ಪುಟ', 'The page of a vachana'), [
-    c.t('ಪದವನ್ನು ಒತ್ತಿದರೆ ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ಕಾಣುತ್ತದೆ. "ಅರ್ಥ" ಗುಂಡಿ ವಚನದ ಎಲ್ಲ ಪದಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಅಕ್ಷರದ ಗಾತ್ರ, ಲಿಪಿ (ಕನ್ನಡ ಅಥವಾ ISO 15919) ಬದಲಿಸಬಹುದು. ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇದ್ದರೆ ಓದಿ ಕೇಳಿಸುವ ಗುಂಡಿ ಕಾಣುತ್ತದೆ.', 'Press a word for its meaning and use. The Meaning button lists every word of the vachana. You can change the size of the letters and the script (Kannada or ISO 15919). If your device has a Kannada voice, a button reads the text aloud.'),
+    c.t('ಪದವನ್ನು ಒತ್ತಿದರೆ ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ಕಾಣುತ್ತದೆ. "ಅರ್ಥ" ಗುಂಡಿ ವಚನದ ಎಲ್ಲ ಪದಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಅಕ್ಷರದ ಗಾತ್ರ, ಲಿಪಿ (ಕನ್ನಡ, ISO 15919, ದೇವನಾಗರಿ, ತೆಲುಗು, ತಮಿಳು, ಮಲಯಾಳಂ) ಬದಲಿಸಬಹುದು. ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇದ್ದರೆ ಓದಿ ಕೇಳಿಸುವ ಗುಂಡಿ ಕಾಣುತ್ತದೆ.', 'Press a word for its meaning and use. The Meaning button lists every word of the vachana. You can change the size of the letters and the script (Kannada, ISO 15919, Devanagari, Telugu, Tamil or Malayalam). If your device has a Kannada voice, a button reads the text aloud.'),
     c.t('ಉಲ್ಲೇಖಿಸಿ: ಎಂಎಲ್‌ಎ, ಎಪಿಎ, ಚಿಕಾಗೊ ಮತ್ತು BibTeX ಮಾದರಿಗಳು.', 'Cite gives MLA, APA, Chicago and BibTeX.'),
   ]],
   [c.t('ಉಳಿಸುವುದು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು', 'Saving and notes'), [

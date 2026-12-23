@@ -110,6 +110,10 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .tool { position: relative; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); text-decoration: none; cursor: pointer; }
 .tool .icon { width: 21px; height: 21px; }
 .tool[aria-pressed="true"], .tool[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+.tool.on { background: var(--accent); color: var(--on-accent); }
+.tool select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; cursor: pointer; }
+.tool:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.script { display: flex; align-items: center; gap: 8px; color: var(--quiet); } .script[hidden] { display: none; } .script select { min-height: var(--tap); max-width: 58vw; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--quiet) 70%, transparent); border-radius: 10px; background: var(--surface); color: var(--ink); }
 .today .tools { margin-top: 14px; }
 @media (hover: hover) {
   .tool > span { position: absolute; z-index: 5; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; padding: 4px 10px; border-radius: 9px; background: var(--ink); color: var(--ground); font-size: .875rem; line-height: 1.5; white-space: nowrap; opacity: 0; pointer-events: none; }
@@ -118,7 +122,6 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 }
 @media (hover: none) {
   .actions > .tools { flex: 1 1 100%; } .tools { justify-content: space-between; gap: 4px; }
-  .tool .long { display: none; }
   .tool { flex: 1 1 0; min-width: 0; max-width: 64px; height: 56px; align-content: center; gap: 3px; } .tool > span { font-size: .75rem; line-height: 1.3; white-space: nowrap; }
 }
 @media (hover: none) and (max-width: 349px) { .tools { flex-wrap: wrap; } .tool { flex: 1 0 28%; max-width: none; } }
@@ -262,7 +265,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .reader-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .verse-main { font-size: calc(1.4375rem * var(--reading, 1)); line-height: 2; padding: 28px clamp(20px, 5vw, 44px); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .verse-main.words { cursor: pointer; }
-.verse-main[lang="kn-Latn"] { font-family: var(--ui); }
+.verse[data-script]:not([data-script="kn"], [data-script="both"]) { font-family: var(--ui); }
 .verse-main .latin { font-family: var(--ui); font-size: .8em; color: var(--quiet); }
 .verse-main .noted { text-decoration: underline 2px color-mix(in srgb, var(--accent) 65%, transparent); text-underline-offset: .32em; cursor: pointer; }
 ::highlight(word) { background: var(--turmeric); }
