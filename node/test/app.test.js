@@ -100,7 +100,7 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
   assert.equal(cover({ read_url: 'https://archive.org/details/abc', cover_url: 'https://m.media-amazon.com/images/I/1.jpg' }), 'https://archive.org/services/img/abc');
   const fresh = await start({ amazonTag: 'ours-21' });
   try {
-    const csv = 'title,author,year,read_url,buy_urls\nಹೊಸದು,ಅ,2001,,https://www.amazon.in/dp/1 https://shop.example.org/b\nಹಳೆಯದು,ಆ,1905,https://archive.org/details/abc,\nಅಂಗಡಿ,ಈ,1990,,https://shop.example.org/c\n,ಇ,,,\n';
+    const csv = 'title,author,year,read_url,buy_urls\nಹೊಸದು,ಅ,2001,,https://www.amazon.in/dp/1 https://shop.example.org/b\nಹಳೆಯದು,ಆ,1905,https://archive.org/details/abc,\nಅಂಗಡಿ,ಈ,1990,,https://shop.example.org/c https://www.totalkannada.com/c\n,ಇ,,,\n';
     await fresh.ask('/admin/books/import', { as: 'reviewer', form: { csv } });
     assert.equal(await fresh.db.value('SELECT COUNT(*) FROM books'), 0, 'only an administrator can import');
     for (let i = 0; i < 2; i++) await fresh.ask('/admin/books/import', { as: 'admin', form: { csv } });
@@ -109,7 +109,8 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
     assert.ok(all.indexOf('ಹಳೆಯದು') < all.indexOf('ಹೊಸದು'), 'the oldest first');
     assert.match(all, /href="\/books\?buy=1&q=[^"]+" aria-label="ಕೊಳ್ಳಿ: ಹೊಸದು"/);
     const shops = (await fresh.ask('/en/books?buy=1')).body;
-    assert.match(shops, /amazon\.in\/s\?k=[^"]+&amp;tag=ours-21" aria-label="Search Amazon: ಅಂಗಡಿ"/);
+    assert.match(shops, /amazon\.in\/s\?k=[^"]+&amp;tag=ours-21" title="Search Amazon" aria-label="Search Amazon: ಅಂಗಡಿ">Search Amazon</);
+    assert.match(shops, /title="totalkannada\.com" aria-label="totalkannada\.com: ಅಂಗಡಿ"><img src="\/icons\/store-totalkannada\.com\.png/, 'a store whose logo is kept is shown by it');
     assert.equal(shops.match(/amazon\.in\/s\?/g).length, 1, 'no search beside the address of the product');
     assert.match(shops, /rel="sponsored noopener" href="https:\/\/www\.amazon\.in\/dp\/1\?tag=ours-21"/);
     assert.match(shops, /As an Amazon Associate I earn from qualifying purchases\./);
