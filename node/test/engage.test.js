@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { openDb } from '../src/db.js';
-import { addDays, listIds, monday, weeklyWord } from '../src/engage.js';
+import { addDays, listIds, monday, seedResearch, weeklyWord } from '../src/engage.js';
 import { istDate, vachanaPath } from '../src/text.js';
 import { eventually, seen, start } from './helper.js';
 
@@ -126,6 +126,13 @@ test('reviews and partners do not exist until a real one is shown', async () => 
 test('research that came with the site can be changed, and does not come back', async () => {
   assert.match((await ask('/en/cited-by')).body, /10\.1016\/j\.dib\.2026\.112983/);
   assert.equal(await db.value('SELECT COUNT(*) FROM citing_works'), s.app.site.literature.citedBy.length);
+  const count = () => db.value('SELECT COUNT(*) FROM citing_works');
+  const works = s.app.site.literature.citedBy;
+  await db.run('DELETE FROM citing_works WHERE id = 1');
+  await seedResearch(db, works);
+  assert.equal(await count(), works.length - 1, 'one that was deleted stays away');
+  await seedResearch(db, [...works, { title: 'ಹೊಸದು' }]);
+  assert.equal(await count(), works.length, 'one added to the settings later comes in alone');
 });
 test('a preview keeps suggestions in a file of its own, and a script brings them over once', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'inbox-'));
