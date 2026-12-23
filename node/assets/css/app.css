@@ -96,6 +96,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .foot-in { max-width: 1140px; margin: auto; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; }
 .foot-about { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 32px; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--line); color: var(--quiet); }
 .foot-about p:first-child { display: flex; flex-wrap: wrap; gap: 0 20px; } .foot-about p:first-child a { font-weight: 600; } .foot-about p { line-height: 40px; }
+.social { display: inline-grid; place-items: center; width: 40px; height: 40px; } .social .icon { width: 20px; height: 20px; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .foot nav a { display: inline-flex; align-items: center; min-height: 40px; color: var(--quiet); text-decoration: none; }
 .tabs { display: none; }
@@ -197,6 +198,7 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .group a, .group li > div, .group li > form { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 12px 8px 16px; color: inherit; text-decoration: none; }
 .group a > span:first-child { flex: 1; min-width: 0; }
 .group .icon { width: 18px; height: 18px; color: var(--quiet); }
+.ticks li { display: flex; align-items: center; } .ticks li > label { display: grid; place-items: center; width: 48px; min-height: 50px; } .group.ticks li > a { flex: 1; min-width: 0; margin-left: 0; padding-left: 0; } .ticks input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); } #chosen { margin-block: 12px; }
 .group small, .data th small { display: block; color: var(--quiet); font-weight: 400; }
 .group a:hover { background: color-mix(in srgb, var(--fill) 45%, transparent); }
 .group-title { font-size: 1.0625rem; }
@@ -378,15 +380,26 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .comments li { padding: 16px; border-radius: var(--r); background: var(--surface); display: grid; gap: 8px; }
 .comments blockquote { font-family: var(--verse); border-left: 3px solid var(--turmeric); padding-left: 12px; white-space: pre-line; }
 .shelf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; } .shelf-head > * { margin: 0; } .shelf-head form { flex: 1 1 320px; width: auto; min-width: 0; max-width: 440px; margin-left: auto; } .page-wide .shelf-head .searchform { grid-template-columns: minmax(0, 1fr); }
+.shelf-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-block: 10px 6px; } .shelf-tools > * { margin: 0; }
+.shelf-tools .totals { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--quiet); font-size: .9375rem; } .shelf-tools .totals b { min-width: 0; padding: 0; background: none; color: var(--ink); }
+.shelf-open { display: none; }
+.shelf-filters { position: static; inset: auto; display: flex; flex: 1 0 100%; width: auto; gap: 8px; padding: 0; border: 0; background: none; color: inherit; overflow: visible; } .shelf-filters .field { flex: 0 1 auto; } .shelf-filters .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.shelf-filters .field { width: 12.5rem; } .shelf-filters .field > :is(select, input) { width: 100%; height: 40px; min-height: 40px; }
 /* Books stand in rows that slide sideways. The covers take the height that the window leaves, so the page itself need not scroll. */
-.shelf { --rows: 2; --text: 5.4rem; --around: 15rem; --cover: clamp(100px, calc((100dvh - var(--around)) / var(--rows) - var(--text)), 240px);
+.shelf { --rows: 2; --text: 5.4rem; --around: 19.5rem; --cover: clamp(100px, calc((100dvh - var(--around)) / var(--rows) - var(--text)), 240px);
   list-style: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: max(8.5rem, calc(var(--cover) * .72)); gap: 14px 18px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 4px; }
-.shelf > li { scroll-snap-align: start; min-width: 0; } .shelf:has(.chip) { --text: 8rem; grid-auto-columns: max(10rem, calc(var(--cover) * .72)); }
+.shelf > li { scroll-snap-align: start; min-width: 0; } .stores li > p { display: flex; flex-wrap: wrap; gap: 6px; }
+.shelf:has(.chip) { --text: 8rem; grid-auto-columns: max(10rem, calc(var(--cover) * .72)); } .shelf.stores.books { --rows: 1; --text: 20rem; grid-auto-columns: 11rem; }
 /* The sources wrap, so that nothing on their page slides sideways. */
 .sources { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 10px; }
 .sources > li { padding: 9px 13px; border-radius: 12px; line-height: 1.45; background: var(--surface); border: 1px solid var(--line); } .sources small { display: block; color: var(--quiet); line-height: 1.45; }
 .slide.tall:has(> .shelf) > span { align-items: center; } .slide.tall:has(> .shelf) button { position: relative; top: 0; margin: 0; width: 40px; height: 40px; }
-@media (max-width: 860px) { .shelf { --around: 21.5rem; } .shelf-head form { flex-basis: 100%; max-width: none; } }
+@media (max-width: 860px) { .shelf { --around: 26rem; }
+  .shelf-tools { flex-wrap: nowrap; } .shelf-open { display: inline-flex; flex: none; }
+  .shelf-filters:not(:popover-open) { display: none; } .shelf-filters:popover-open { position: fixed; inset: auto 0 0; flex-direction: column; align-items: stretch; gap: 12px; max-width: none; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--ground); box-shadow: 0 0 0 100vmax rgb(0 0 0 / .4); }
+  .filters.shelf-filters .field { flex: none; width: 100%; }
+  .shelf-head form { flex-basis: 100%; max-width: none; } }
+@media (max-width: 860px) and (max-height: 960px) { .shelf { --rows: 1; } }
 .books img { display: block; width: 100%; height: var(--cover); object-fit: contain; object-position: left bottom; margin-bottom: 8px; }
 .book-title { overflow: hidden; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.4; } .books small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .books a { color: inherit; text-decoration: none; }
@@ -458,7 +471,7 @@ ol.verses { list-style: none; padding: 0; }
 .ways .icon:first-child { width: 24px; height: 24px; color: var(--accent); } .ways a > span { flex: 1; min-width: 0; } .grow { flex: 1; min-width: 0; }
 .week { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 24px 36px; align-items: start; } .week > div > * + * { margin-top: 12px; }
 .share-card img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r); } .share-card figcaption { margin-top: 12px; }
-.works { list-style: none; display: grid; gap: 14px; } .works li { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .works li > * + * { margin-top: 6px; } .works h2 { font-size: 1.125rem; text-wrap: wrap; }
+.works { list-style: none; display: grid; gap: 14px; } .works li { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .works li > * + * { margin-top: 6px; } .works :is(h2, h3) { font-size: 1.125rem; text-wrap: wrap; }
 .voice { padding: 20px 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); } .voice blockquote { font: 400 1.1875rem/1.75 var(--verse); } .voice blockquote > * + * { margin-top: 10px; }
 .voice figcaption { display: flex; align-items: center; gap: 14px; margin-top: 14px; font-weight: 600; } .voice small, .partners small { display: block; color: var(--quiet); font-weight: 400; } .voice img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
 .partners { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 14px; } .partners li { display: grid; gap: 10px; align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .partners img { max-width: 100%; height: 72px; object-fit: contain; object-position: left; }

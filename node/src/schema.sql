@@ -32,9 +32,11 @@ CREATE TABLE IF NOT EXISTS reference_books (
   id INTEGER PRIMARY KEY, book_name TEXT, book_volume TEXT, publisher TEXT, author TEXT, published_year TEXT,
   isbn TEXT, language TEXT, reference_type TEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
 -- Books about the literature, to read or to buy. Not in the Rails schema. buy_urls: store addresses, separated by spaces or lines.
+-- list_key: how an imported list names the book. kept: the columns an administrator has set, which an import leaves alone.
 CREATE TABLE IF NOT EXISTS books (
   id INTEGER PRIMARY KEY, title TEXT, author TEXT, publisher TEXT, published_year TEXT, language TEXT, isbn TEXT,
-  read_url TEXT, cover_url TEXT, buy_urls TEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+  read_url TEXT, cover_url TEXT, buy_urls TEXT,
+  category VARCHAR(40), hidden INTEGER, list_key TEXT, kept TEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
 CREATE TABLE IF NOT EXISTS static_pages (
   id INTEGER PRIMARY KEY, slug VARCHAR(100), title TEXT, body TEXT, locale VARCHAR(10),
   created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE (slug, locale));
@@ -127,6 +129,11 @@ CREATE TABLE IF NOT EXISTS voices (
   id INTEGER PRIMARY KEY, kind VARCHAR(20), name TEXT, name_en TEXT, role TEXT, role_en TEXT, text TEXT, text_en TEXT,
   url TEXT, logo_url TEXT, permission TEXT, position INTEGER, status VARCHAR(20) NOT NULL DEFAULT 'pending',
   created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+-- Theses about the literature or related to it. topics: names of vachanakaaras and subjects, separated by commas.
+-- about: 1 when it is the subject, 0 when the subject is a related one. uses: how often the scanned text has the word for a vachana.
+CREATE TABLE IF NOT EXISTS theses (
+  id INTEGER PRIMARY KEY, title TEXT, title_en TEXT, author TEXT, degree VARCHAR(20), university TEXT, published_year VARCHAR(10),
+  topics TEXT, about INTEGER NOT NULL DEFAULT 1, uses INTEGER, read_url TEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
 -- Research that used the site.
 CREATE TABLE IF NOT EXISTS citing_works (
   id INTEGER PRIMARY KEY, title TEXT, authors TEXT, venue TEXT, published_year TEXT, url TEXT, note TEXT, note_en TEXT,

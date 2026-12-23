@@ -1,6 +1,6 @@
 # Another literature
 
-Each site is one settings file, one database and one running copy of the app. The code is shared, so an improvement for one reaches all. Vachana Sanchaya is the first; `sites/dasa.js` is a worked example for Dasa Sahitya. A site without `weeklyWords` has no word of the week, and `citedBy` may be left out.
+Each site is one settings file, one database and one running copy of the app. The code is shared, so an improvement for one reaches all. Vachana Sanchaya is the first; `sites/dasa.js` is a worked example for Dasa Sahitya. A site without `theses` has no page of theses. A site without `weeklyWords` has no word of the week, and `citedBy` may be left out.
 
 The example follows the table names in the `sanchaya/dasasanchaya` repository and has been tried with made-up texts only. Before it is used, the wording needs a Kannada reader and the import needs the real database.
 
@@ -26,10 +26,11 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 | `importMap` | For a database with other tables: the query that fills each table. `null` means the source has no such data. |
 | `seo` | Title, description, keywords, other names and opening text for search engines. |
 | `about` | The About page. |
-| `dictionaries` | Printed glossaries loaded with `npm run import-glossary`: credit and page links for each source. Leave out when there are none. |
+| `dictionaries` | Printed glossaries loaded with `npm run import-glossary`: the book at the Internet Archive, the licence and page links for each source. Leave out when there are none. |
 | `bookSearch` | Search for books at the Internet Archive. Leave out to hide the page. |
 | `licence` | The licence of the texts, shown at the foot of every page. |
-| `social` | Links to social pages: address, Kannada name, English name. |
+| `social` | Links to social pages: address, Kannada name, English name, name of the logo in `src/html.js`. |
+| `bookCategories` | The kinds of books on the books page: key, Kannada name, English name. |
 | `razorpayButton` | Payment button. Leave out to hide the Support page. |
 
 Leave out what a site does not have.

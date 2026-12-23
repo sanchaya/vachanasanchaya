@@ -1,4 +1,4 @@
-import { addressesIn } from '../books.js';
+import { BOOK_COLUMNS, importBooks, addressesIn } from '../books.js';
 import { Readable } from 'node:stream';
 import yazl from 'yazl';
 import { ROLES } from '../security.js';
@@ -56,13 +56,15 @@ const ENTITIES = {
   },
   books: {
     type: 'Book', name: ['ಪುಸ್ತಕಗಳು', 'Books to read and buy'], one: ['ಪುಸ್ತಕ', 'Book'],
-    fields: [{ name: 'title', label: ['ಶೀರ್ಷಿಕೆ', 'Title'], required: true }, { name: 'author', label: ['ಲೇಖಕ', 'Author'] }, { name: 'publisher', label: ['ಪ್ರಕಾಶಕರು', 'Publisher'] }, { name: 'published_year', label: ['ವರ್ಷ', 'Year'] }, { name: 'language', label: ['ಭಾಷೆ', 'Language'] }, { name: 'isbn', label: ['ಐಎಸ್‌ಬಿಎನ್', 'ISBN'] },
+    fields: [{ name: 'title', label: ['ಶೀರ್ಷಿಕೆ', 'Title'], required: true }, { name: 'category', label: ['ವರ್ಗ', 'Category'], kind: 'pick', choices: (c) => bookKinds(c) }, { name: 'hidden', label: ['ಪುಸ್ತಕಗಳ ಪುಟದಲ್ಲಿ', 'On the books page'], kind: 'pick', choices: (c) => [['', c.t('ಕಾಣಿಸು', 'Shown')], [1, c.t('ಮರೆಮಾಡು', 'Hidden')]] },
+      { name: 'author', label: ['ಲೇಖಕ', 'Author'] }, { name: 'publisher', label: ['ಪ್ರಕಾಶಕರು', 'Publisher'] }, { name: 'published_year', label: ['ವರ್ಷ', 'Year'] }, { name: 'language', label: ['ಭಾಷೆ', 'Language'] }, { name: 'isbn', label: ['ಐಎಸ್‌ಬಿಎನ್', 'ISBN'] },
       { name: 'read_url', label: ['ಉಚಿತವಾಗಿ ಓದುವ ವಿಳಾಸ', 'Address to read it for free'], kind: 'url' }, { name: 'cover_url', label: ['ಮುಖಪುಟದ ಚಿತ್ರದ ವಿಳಾಸ (ಅಮೆಜಾನ್ ಚಿತ್ರ ಬೇಡ; ಆರ್ಕೈವ್ ಪುಸ್ತಕಕ್ಕೆ ಖಾಲಿ ಬಿಡಿ)', 'Address of the cover picture (not one from Amazon; leave empty for a book at the Internet Archive)'], kind: 'url' },
       { name: 'buy_urls', label: ['ಅಂಗಡಿಗಳ ವಿಳಾಸಗಳು, ಸಾಲಿಗೊಂದು (ಅಮೆಜಾನ್ ಟ್ಯಾಗ್ ತಾನಾಗಿ ಸೇರುತ್ತದೆ)', 'Addresses of stores, one per line (the Amazon tag is added by itself)'], kind: 'urls' }],
-    list: 'SELECT x.id, x.title, x.author AS note, NULL AS number FROM books x', find: ['x.title', 'x.author'], page: () => '/books',
+    list: 'SELECT x.id, x.title, x.author AS note, NULL AS number, x.category, x.hidden FROM books x', find: ['x.title', 'x.author'], page: () => '/books',
   },
   ...ENGAGE_ENTITIES,
 };
+const bookKinds = (c) => [['', c.t('ವರ್ಗವಿಲ್ಲ', 'No category')], ...Object.entries(c.site.literature.bookCategories ?? {}).map(([v, names]) => [v, c.t(...names)])];
 const PAGES = [['about', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About', '/about_us'], ['help', 'ಸಹಾಯ', 'Help', '/help']];
 const PAGE_FIELDS = ['title', 'body'];
 const BROKEN = ['õ', 'ø', 'À', 'Õ', 'ý', '\ufffd'];
@@ -143,6 +145,7 @@ export default async function adminRoutes(app, site) {
   const input = async (c, f, value) => {
     const label = html`<span>${c.t(...f.label)}${f.required ? html` <span class="quiet">${c.t('(ಅಗತ್ಯ)', '(required)')}</span>` : ''}</span>`;
     const must = f.required ? html` required` : '';
+    if (f.kind === 'pick') return html`<label class="field">${label}<select name="${f.name}">${[...f.choices(c), ...(value && !f.choices(c).some(([v]) => String(v) === String(value)) ? [[value, value]] : [])].map(([v, t]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${t}</option>`)}</select></label>`;
     if (f.kind === 'poet' || f.kind === 'book') return html`<label class="field">${label}<select name="${f.name}"${must}>${(await options(c, f.kind)).map(([v, t]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${t}</option>`)}</select></label>`;
     if (f.kind === 'verse' || f.kind === 'area') return html`<label class="field">${label}<textarea name="${f.name}" lang="kn" rows="${f.kind === 'verse' ? 14 : 5}" class="${f.kind === 'verse' ? 'verse' : ''}" maxlength="20000" data-ime${must}>
 ${value}</textarea></label>`;
@@ -157,6 +160,8 @@ ${value}</textarea></label>`;
     const v = String(body[f.name] ?? '').replace(/\r\n?/g, '\n').trim();
     return [f.name, v === '' ? null : ['number', 'poet', 'book'].includes(f.kind) ? (Number.isSafeInteger(Number(v)) ? Number(v) : null) : f.kind === 'url' || f.kind === 'urls' ? addressesIn(v).map((u) => u.href).join('\n').slice(0, 20000) || null : f.kind === 'verse' || f.kind === 'area' ? v.slice(0, 20000) : f.kind === 'choice' ? (f.options.some(([o]) => o === v) ? v : null) : f.kind === 'date' ? (/^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null) : v.slice(0, f.max ?? 250)];
   }));
+  /** The columns of a book that an administrator has set. A later import leaves them alone. */
+  const keep = (book, names) => [...new Set([...(book.kept ?? '').split(','), ...names])].filter(Boolean).join();
   const lacking = (e, row) => e.fields.filter((f) => f.required && row[f.name] === null);
 
   for (const [key, e] of Object.entries(ENTITIES)) {
@@ -178,19 +183,21 @@ ${value}</textarea></label>`;
       const where = []; const args = [];
       if (/^\d+$/.test(q)) { where.push(key === 'vachanas' ? '(x.id = ? OR x.vachanaid = ?)' : 'x.id = ?'); args.push(Number(q), ...(key === 'vachanas' ? [Number(q)] : [])); }
       else if (q) { where.push(`(${e.find.map((f) => `${f} LIKE ? ESCAPE '!'`).join(' OR ')})`); args.push(...e.find.map(() => like(q))); }
+      if (key === 'books' && query.category) { where.push(query.category === 'none' ? 'x.category IS NULL' : 'x.category = ?'); if (query.category !== 'none') args.push(String(query.category)); }
+      if (key === 'books' && query.hidden) where.push('x.hidden = 1');
       if (e.filter && Number(query[e.filter])) { where.push(`x.${e.filter} = ?`); args.push(Number(query[e.filter])); }
       const sql = `${e.list}${where.length ? ` WHERE ${where.join(' AND ')}` : ''}`;
       const total = await db.value(`SELECT COUNT(*) FROM ${sql.split(' FROM ').slice(key === 'vachanakaaras' ? 2 : 1).join(' FROM ')}`, ...args);
       const rows = await db.all(`${sql} ORDER BY ${q ? 'x.id' : 'x.id DESC'} LIMIT ? OFFSET ?`, ...args, PER, (at - 1) * PER);
       return reply.page(page(c, base, c.t(...e.name), html`${head(c.t(...e.name), key === 'glossaries' || key === 'books' ? html`<a class="button button-plain" href="${c.href(`${base}/import`)}">${c.t('CSV ಸೇರಿಸು', 'Import CSV')}</a>` : '', html`<a class="button" href="${c.href(`${base}/new`)}">${icon('plus')}${c.t('ಹೊಸದು', 'New')}</a>`)}
-        <form class="searchform"><div class="search">${icon('search')}<input type="search" name="q" value="${q}" aria-label="${c.t('ಹುಡುಕು', 'Search')}" placeholder="${key === 'vachanas' ? c.t('ಪಠ್ಯ, ವಚನಕಾರ ಅಥವಾ ಸಂಖ್ಯೆ', 'Text, vachanakara or number') : c.t('ಹೆಸರು ಅಥವಾ ಪದ', 'Name or word')}" data-ime><button class="button">${c.t('ಹುಡುಕು', 'Search')}</button></div>${e.filter ? html`<div class="filters">${select(e.filter, c.t('ವಚನಕಾರ', 'Vachanakara'), poetOptions(c, c.t('ಎಲ್ಲರೂ', 'Everyone')), query[e.filter])}</div>` : ''}</form>
-        <p class="count">${c.n(total)}</p>${rows.length ? html`<ul class="group group-tall">${rows.map((r) => html`<li><a href="${c.href(`${base}/${r.id}/edit`)}"><span><span lang="kn">${shorten(firstLine(r.title) || c.t('(ಖಾಲಿ)', '(empty)'), 80)}</span>${r.note ? html`<small lang="kn">${shorten(squish(r.note), 120)}</small>` : ''}</span>${r.number !== null ? html`<span class="quiet">${c.n(r.number)}</span>` : ''}${icon('chevron')}</a></li>`)}</ul>${pager(c, at, total, PER)}` : empty(c.t('ಏನೂ ಸಿಗಲಿಲ್ಲ', 'Nothing found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ, ಅಥವಾ ಹೊಸದನ್ನು ಸೇರಿಸಿ.', 'Try another word, or add a new one.'))}`));
+        <form class="searchform"><div class="search">${icon('search')}<input type="search" name="q" value="${q}" aria-label="${c.t('ಹುಡುಕು', 'Search')}" placeholder="${key === 'vachanas' ? c.t('ಪಠ್ಯ, ವಚನಕಾರ ಅಥವಾ ಸಂಖ್ಯೆ', 'Text, vachanakara or number') : c.t('ಹೆಸರು ಅಥವಾ ಪದ', 'Name or word')}" data-ime><button class="button">${c.t('ಹುಡುಕು', 'Search')}</button></div>${e.filter ? html`<div class="filters">${select(e.filter, c.t('ವಚನಕಾರ', 'Vachanakara'), poetOptions(c, c.t('ಎಲ್ಲರೂ', 'Everyone')), query[e.filter])}</div>` : ''}${key === 'books' ? html`<div class="filters">${select('category', c.t('ವರ್ಗ', 'Category'), [['', c.t('ಎಲ್ಲ ವರ್ಗಗಳು', 'All categories')], ['none', c.t('ವರ್ಗವಿಲ್ಲ', 'No category')], ...bookKinds(c).slice(1)], query.category, true)}${select('hidden', c.t('ಪುಸ್ತಕಗಳ ಪುಟದಲ್ಲಿ', 'On the books page'), [['', c.t('ಎಲ್ಲ', 'All')], [1, c.t('ಮರೆಮಾಡಿದವು', 'Hidden')]], query.hidden, true)}</div>` : ''}</form>
+        <p class="count">${c.n(total)}</p>${rows.length ? html`${key === 'books' ? html`<form method="post" action="${c.href('/admin/books/chosen')}" id="chosen" class="filters"><input type="hidden" name="from" value="${c.url.split('?')[1] ?? ''}">${select('to', c.t('ಗುರುತು ಹಾಕಿದ ಪುಸ್ತಕಗಳನ್ನು', 'Do this with the ticked books'), [['hide', c.t('ಮರೆಮಾಡು', 'Hide')], ['show', c.t('ಕಾಣಿಸು', 'Show')], ...bookKinds(c).slice(1).map(([v, name]) => [`=${v}`, c.t(`ವರ್ಗ: ${name}`, `Category: ${name}`)])])}<button class="button button-plain">${c.t('ಅನ್ವಯಿಸು', 'Apply')}</button></form>` : ''}<ul class="group group-tall${key === 'books' ? ' ticks' : ''}">${rows.map((r) => html`<li>${key === 'books' ? html`<label><input type="checkbox" name="id" value="${r.id}" form="chosen" aria-label="${r.title}"></label>` : ''}<a href="${c.href(`${base}/${r.id}/edit`)}"><span><span lang="kn">${shorten(firstLine(r.title) || c.t('(ಖಾಲಿ)', '(empty)'), 80)}</span>${r.note ? html`<small lang="kn">${shorten(squish(r.note), 120)}</small>` : ''}${key === 'books' ? html`<small>${bookKinds(c).find(([v]) => v === (r.category ?? ''))?.[1] ?? r.category}${r.hidden ? c.t(', ಮರೆಮಾಡಲಾಗಿದೆ', ', hidden') : ''}</small>` : ''}</span>${r.number !== null ? html`<span class="quiet">${c.n(r.number)}</span>` : ''}${icon('chevron')}</a></li>`)}</ul>${pager(c, at, total, PER)}` : empty(c.t('ಏನೂ ಸಿಗಲಿಲ್ಲ', 'Nothing found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ, ಅಥವಾ ಹೊಸದನ್ನು ಸೇರಿಸಿ.', 'Try another word, or add a new one.'))}`));
     });
     app.get(`${base}/new`, only, async (req, reply) => reply.page(await editor(req.c, { [e.filter]: req.query[e.filter] })));
     app.post(base, only, async (req, reply) => {
       const row = read(e, req.body);
       if (lacking(e, row).length) return reply.code(422).page(await editor(req.c, row, null, req.c.t(`ಇವುಗಳನ್ನು ತುಂಬಿ: ${lacking(e, row).map((f) => f.label[0]).join(', ')}`, `Fill in: ${lacking(e, row).map((f) => f.label[1]).join(', ')}`)));
-      const id = key === 'vachanas' ? await db.saveVachana(null, { ...row, reviewed: 0 }) : await db.insert(key, row);
+      const id = key === 'vachanas' ? await db.saveVachana(null, { ...row, reviewed: 0 }) : await db.insert(key, key === 'books' ? { ...row, kept: names.filter((n) => row[n] !== null).join() } : row);
       await site.log(req.c.user, 'create', e.type, id);
       await site.changed(e.texts);
       return back(req.c, reply, `${base}/${id}/edit`, 'ಸೇರಿಸಲಾಗಿದೆ.', 'Added.');
@@ -206,7 +213,7 @@ ${value}</textarea></label>`;
       const row = read(e, req.body);
       if (lacking(e, row).length) return reply.code(422).page(await editor(c, { ...old, ...row }, old.id, c.t(`ಇವುಗಳನ್ನು ತುಂಬಿ: ${lacking(e, row).map((f) => f.label[0]).join(', ')}`, `Fill in: ${lacking(e, row).map((f) => f.label[1]).join(', ')}`)));
       const saved = req.body.seen === seenHash(old, names)
-        && (key === 'vachanas' ? await db.saveVachana(old.id, row, { userId: c.user.id, old }) : await db.update(key, old.id, row, old));
+        && (key === 'vachanas' ? await db.saveVachana(old.id, row, { userId: c.user.id, old }) : await db.update(key, old.id, key === 'books' ? { ...row, kept: keep(old, names.filter((n) => String(row[n] ?? '') !== String(old[n] ?? ''))) } : row, old));
       if (!saved) {
         const theirs = await db.get(`SELECT * FROM ${key} WHERE id = ?`, old.id);
         return reply.code(409).page(page(c, base, c.t('ಬದಲಾವಣೆ', 'Changed meanwhile'), conflict(c, { fields: e.fields.map((f) => [f.name, c.t(...f.label)]), theirs, mine: row, action: c.href(`${base}/${old.id}`), hidden: {}, link: c.href(`${base}/${old.id}/edit`) })));
@@ -268,36 +275,35 @@ ${value}</textarea></label>`;
     return back(c, reply, '/admin/glossaries', `${c.n(added)} ಸೇರಿಸಲಾಗಿದೆ, ${c.n(replaced)} ಬದಲಿಸಲಾಗಿದೆ, ${c.n(skipped)} ಬಿಡಲಾಗಿದೆ.`, `${added} added, ${replaced} replaced, ${skipped} left as they were.`, list.length ? 'ok' : 'error');
   });
 
-  // ---- Books from a file
+  // ---- Many books at once, and books from a file
 
-  const COLUMNS = { title: 'title', author: 'author', publisher: 'publisher', year: 'published_year', language: 'language', isbn: 'isbn', read_url: 'read_url', cover_url: 'cover_url', buy_urls: 'buy_urls' };
+  app.post('/admin/books/chosen', only, async (req, reply) => {
+    const { c, body } = req;
+    const ids = [body.id ?? []].flat().map(Number).filter(Number.isSafeInteger).slice(0, 200);
+    const to = String(body.to ?? '');
+    const row = to === 'hide' ? { hidden: 1 } : to === 'show' ? { hidden: null } : c.site.literature.bookCategories?.[to.slice(1)] ? { category: to.slice(1) } : null;
+    const from = `/admin/books?${new URLSearchParams(String(body.from ?? ''))}`;
+    const books = row && ids.length ? await db.all(`SELECT * FROM books WHERE id IN (${ids.map(() => '?')})`, ...ids) : [];
+    if (!books.length) return back(c, reply, from, 'ಮೊದಲು ಪುಸ್ತಕಗಳಿಗೆ ಗುರುತು ಹಾಕಿ.', 'Tick some books first.', 'error');
+    await db.batch(books.map((b) => db.updating('books', b.id, { ...row, kept: keep(b, Object.keys(row)) })));
+    await site.log(c.user, 'update', 'Book', null, { ids: books.map((b) => b.id), ...row });
+    await site.changed();
+    return back(c, reply, from, `${c.n(books.length)} ಪುಸ್ತಕಗಳು ಬದಲಾಗಿವೆ.`, `${books.length} ${books.length === 1 ? 'book' : 'books'} changed.`);
+  });
+
   app.get('/admin/books/import', only, async (req, reply) => {
     const { c } = req;
     return reply.page(page(c, '/admin/books', c.t('CSV ಸೇರಿಸು', 'Import CSV'), html`<p><a class="backlink" href="${c.href('/admin/books')}">${icon('back')}${c.t('ಪುಸ್ತಕಗಳು', 'Books')}</a></p><h1>${c.t('CSV ಕಡತದಿಂದ ಸೇರಿಸು', 'Import from a CSV file')}</h1>
-      <p class="lead">${c.t('ಮೊದಲ ಸಾಲಿನಲ್ಲಿ ಈ ಹೆಸರುಗಳಿರಲಿ. title ಮಾತ್ರ ಅಗತ್ಯ.', 'The first line names the columns. Only title is required.')} <code>${Object.keys(COLUMNS).join(', ')}</code></p>
+      <p class="lead">${c.t('ಮೊದಲ ಸಾಲಿನಲ್ಲಿ ಈ ಹೆಸರುಗಳಿರಲಿ. title ಮಾತ್ರ ಅಗತ್ಯ.', 'The first line names the columns. Only title is required.')} <code>${Object.keys(BOOK_COLUMNS).join(', ')}</code></p>
       <form method="post" action="${c.href('/admin/books/import')}" class="stack"><label class="field"><span>${c.t('ಕಡತ', 'File')}</span><input type="file" accept=".csv,text/csv,text/plain" data-into="csv"></label><label class="field"><span>${c.t('ಅಥವಾ ಇಲ್ಲಿ ಅಂಟಿಸಿ', 'Or paste it here')}</span><textarea name="csv" id="csv" rows="10" required></textarea></label><label class="check"><input type="checkbox" name="replace" value="1"> ${c.t('ಈಗಾಗಲೇ ಇರುವ ಪುಸ್ತಕಗಳ ವಿವರವನ್ನು ಬದಲಿಸು', 'Replace the details of books that are already there')}</label><button class="button">${c.t('ಸೇರಿಸು', 'Import')}</button></form>`));
   });
   app.post('/admin/books/import', { ...only, bodyLimit: 10 * 1024 * 1024 }, async (req, reply) => {
     const { c } = req;
-    const [heads = [], ...rows] = parseCsv(String(req.body.csv ?? ''));
-    const names = heads.map((h) => COLUMNS[h.trim().toLowerCase()]);
-    if (!names.includes('title')) return back(c, reply, '/admin/books/import', 'ಮೊದಲ ಸಾಲಿನಲ್ಲಿ title ಎಂಬ ಕಾಲಂ ಇಲ್ಲ.', 'The first line has no column named title.', 'error');
-    // One free copy is one book. Without it, the edition tells books apart.
-    const same = (b) => b.read_url ?? [b.title, b.author, b.publisher, b.published_year].join('|');
-    const have = new Map((await db.all('SELECT * FROM books')).map((b) => [same(b), b]));
-    const list = []; let added = 0; let replaced = 0; let skipped = 0;
-    for (const r of rows) {
-      const book = read(ENTITIES.books, Object.fromEntries(names.flatMap((n, i) => (n ? [[n, r[i]]] : []))));
-      const old = have.get(same(book));
-      for (const n of Object.keys(book)) if (!names.includes(n)) delete book[n]; // a column that the file lacks keeps its value
-      if (!book.title || (old && !(req.body.replace && old.id))) { skipped++; continue; }
-      if (old) { list.push(db.updating('books', old.id, book)); replaced++; } else {
-        list.push([`INSERT INTO books (${Object.keys(book)}, created_at, updated_at) VALUES (${Object.keys(book).map(() => '?')}, ?, ?)`, ...Object.values(book), now(), now()]); added++;
-      }
-      have.set(same(book), {});
-    }
-    if (list.length) { await db.batch(list); await site.log(c.user, 'import', 'Book', null, { added, replaced }); await site.changed(); }
-    return back(c, reply, '/admin/books', `${c.n(added)} ಸೇರಿಸಲಾಗಿದೆ, ${c.n(replaced)} ಬದಲಿಸಲಾಗಿದೆ, ${c.n(skipped)} ಬಿಡಲಾಗಿದೆ.`, `${added} added, ${replaced} replaced, ${skipped} left as they were.`, list.length ? 'ok' : 'error');
+    const done = await importBooks(db, parseCsv(String(req.body.csv ?? '')), Boolean(req.body.replace));
+    if (!done) return back(c, reply, '/admin/books/import', 'ಮೊದಲ ಸಾಲಿನಲ್ಲಿ title ಎಂಬ ಕಾಲಂ ಇಲ್ಲ.', 'The first line has no column named title.', 'error');
+    const { added, replaced, skipped } = done;
+    if (added + replaced) { await site.log(c.user, 'import', 'Book', null, { added, replaced }); await site.changed(); }
+    return back(c, reply, '/admin/books', `${c.n(added)} ಸೇರಿಸಲಾಗಿದೆ, ${c.n(replaced)} ಬದಲಿಸಲಾಗಿದೆ, ${c.n(skipped)} ಬಿಡಲಾಗಿದೆ.`, `${added} added, ${replaced} replaced, ${skipped} left as they were.`, added + replaced ? 'ok' : 'error');
   });
 
   // ---- People

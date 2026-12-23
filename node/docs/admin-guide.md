@@ -64,6 +64,7 @@ On a preview, set `INBOX` to the path of a small file of its own. `npm run sugge
 - **Reading lists.** A teacher saves vachanas and presses "Share with a class" on the Saved page. That link works at once and holds only the numbers of the vachanas. A list with a title and a note waits under Reading lists until an administrator sets it to "Shown to everyone".
 - **Word of the week** changes every Monday, from `weeklyWords` in the site's settings. To choose another word or add a note, add an entry with any day of that week. The word must occur in the vachanas.
 - **Research that cites us.** Add only works in which you have seen the site named.
+- **Theses.** The first list comes with the site and is entered once; after that it is yours to change. Take the title from the title page, because the Internet Archive sometimes has another thesis's title. Write a vachanakara's name in the subjects exactly as on this site, and that page then links to the thesis.
 - **Reviews and partners.** The page does not exist until the first entry is set to "Shown to everyone". Each entry needs a line on who gave permission, when and how. Only administrators see that line.
 
 ### Books to read and buy
@@ -72,6 +73,8 @@ Books on the admin panel holds the list on the public books page, the oldest fir
 
 - **Reading.** A book at the Internet Archive opens in its reader inside this site, below the header. If the Archive does not answer within 15 seconds, readers see a message, a button to try again and a link. Other addresses open as ordinary links.
 - **Import CSV** loads a list. The first line names the columns: `title, author, publisher, year, language, isbn, read_url, cover_url, buy_urls`. Several stores are separated by spaces. A book that is already there is left alone unless you tick the box to replace it.
+- **From the command line:** `npm run import-books -- sites/vachana-books.csv DATABASE` loads the list of books on vachana literature that comes with the site. Books that are already there stay as they are. With `--replace` their details are brought up to date, except what an administrator has changed. Hidden books stay hidden and deleted books do not come back.
+- **A book without an Amazon address** that another store sells also gets a link that searches Amazon for its title and author, with the tag.
 - **Amazon.** Paste the plain address of the product. The site adds its own Associates tag (`AMAZON_TAG` in the settings) and shows the notice that Amazon requires. Add the address of this site to the list of websites in the Associates account.
 - **What Amazon does not allow:** keeping copies of its cover pictures, and prices that are typed in by hand. Use a cover from the publisher or the Internet Archive, and leave prices out.
 - **The installed app** links to Amazon without the tag, because Amazon has separate rules for apps.
