@@ -59,21 +59,29 @@ export default {
   hint: 'ಕಾಯಕ, kayaka',
   /** Shown at the foot of every page. It speaks of the texts alone: introductions, meanings and book covers may belong to others. */
   licence: (c) => html`${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು:', 'The text of the vachanas is in the public domain:')} <a href="${c.t('https://creativecommons.org/publicdomain/zero/1.0/deed.kn', 'https://creativecommons.org/publicdomain/zero/1.0/')}" rel="license">CC0 1.0</a>. `,
-  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries: who is to be credited, and where a printed page can be seen. `hidden` labels meanings that are not the ordinary ones; they come last. */
+  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries. `read` is the book at the Internet Archive, `licence` stands beside each entry that is used under one, and `page` is where a printed page can be seen. `hidden` labels meanings that are not the ordinary ones; they come last. */
   dictionaries: {
     'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧': {
-      credit: (c) => html`${c.t('ಡಾ. ಎನ್. ಜಿ. ಮಹಾದೇವಪ್ಪ', 'Dr. N. G. Mahadevappa')}, <a href="https://archive.org/details/vachana_paribhashakosha001">${c.t('ವಚನ ಪರಿಭಾಷಾಕೋಶ', 'Vachana Paribhashakosha')}</a> (${c.t('ಕನ್ನಡ ಪುಸ್ತಕ ಪ್ರಾಧಿಕಾರ, ೨೦೦೧', 'Kannada Pustaka Pradhikara, 2001')}), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>`,
+      read: 'vachana_paribhashakosha001',
+      licence: ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
       page: (n) => `https://archive.org/details/vachana_paribhashakosha001/page/n${n + 31}`,
     },
     'ವಿದ್ಯಾಶಂಕರ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೧೯೯೩': {
       hidden: ['ಬೆಡಗಿನ ಅರ್ಥ', 'Hidden meaning in bedagu vachanas'],
-      credit: (c) => html`${c.t('ಡಾ. ಎಸ್. ವಿದ್ಯಾಶಂಕರ (ಸಂ.)', 'Dr. S. Vidyashankar (ed.)')}, <a href="https://archive.org/details/shn.vachanaparibhash0000drsv">${c.t('ವಚನ ಪರಿಭಾಷಾಕೋಶ', 'Vachana Paribhashakosha')}</a> (${c.t('ಕನ್ನಡ ಮತ್ತು ಸಂಸ್ಕೃತಿ ಇಲಾಖೆ, ೧೯೯೩', 'Department of Kannada and Culture, 1993')}), ${c.t('ಅನುಮತಿಯೊಂದಿಗೆ ಬಳಸಲಾಗಿದೆ', 'used with permission')}`,
+      read: 'shn.vachanaparibhash0000drsv', // used with permission
       page: (n) => `https://archive.org/details/shn.vachanaparibhash0000drsv/page/n${n + 23}`,
     },
   },
   /** Books at the Internet Archive. Leave out to hide the page. */
   bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
-  social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter']],
+  /** The kinds of books, in the order of the menu. The list of books names them by the word on the left. */
+  bookCategories: {
+    vachanas: ['ವಚನ ಸಂಪುಟಗಳು ಮತ್ತು ಸಂಗ್ರಹಗಳು', 'Vachana collections'], translations: ['ಅನುವಾದಗಳು', 'Translations'], shunyasampadane: ['ಶೂನ್ಯಸಂಪಾದನೆ', 'Shunyasampadane'],
+    biography: ['ಶರಣರ ಜೀವನ ಚರಿತ್ರೆ', 'Lives of the sharanas'], studies: ['ಅಧ್ಯಯನ ಮತ್ತು ವಿಮರ್ಶೆ', 'Studies and criticism'], poetry: ['ಪುರಾಣ, ರಗಳೆ ಮತ್ತು ಕಾವ್ಯ', 'Puranas, ragales and poems'],
+    fiction: ['ಕಾದಂಬರಿ ಮತ್ತು ನಾಟಕ', 'Novels and plays'], virashaiva: ['ವೀರಶೈವ ಮತ್ತು ಲಿಂಗಾಯತ', 'Virashaiva and Lingayat works'], modern: ['ಆಧುನಿಕ ವಚನಗಳು', 'Modern vachanas'], other: ['ಇತರೆ', 'Other related books'],
+  },
+  /** Address, names, and the logo from src/html.js. */
+  social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook', 'facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter', 'x']],
   /** Public id of the payment button. Leave out to hide the support page. */
   razorpayButton: 'pl_FTB1pZqrFP6jrt',
   about: (c) => html`<h1>${c.t('ವಚನ ಸಂಚಯದ ಬಗ್ಗೆ', 'About Vachana Sanchaya')}</h1>

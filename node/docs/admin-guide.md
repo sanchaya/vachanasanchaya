@@ -63,7 +63,7 @@ Books on the admin panel holds the list on the public books page, the oldest fir
 
 - **Reading.** A book at the Internet Archive opens in its reader inside this site, below the header. If the Archive does not answer within 15 seconds, readers see a message, a button to try again and a link. Other addresses open as ordinary links.
 - **Import CSV** loads a list. The first line names the columns: `title, author, publisher, year, language, isbn, read_url, cover_url, buy_urls`. Several stores are separated by spaces. A book that is already there is left alone unless you tick the box to replace it.
-- **From the command line:** `npm run import-books -- sites/vachana-books.csv DATABASE` loads the list of books on vachana literature that comes with the site. Books that are already there stay as they are.
+- **From the command line:** `npm run import-books -- sites/vachana-books.csv DATABASE` loads the list of books on vachana literature that comes with the site. Books that are already there stay as they are. With `--replace` their details are brought up to date, except what an administrator has changed. Hidden books stay hidden and deleted books do not come back.
 - **A book without an Amazon address** that another store sells also gets a link that searches Amazon for its title and author, with the tag.
 - **Amazon.** Paste the plain address of the product. The site adds its own Associates tag (`AMAZON_TAG` in the settings) and shows the notice that Amazon requires. Add the address of this site to the list of websites in the Associates account.
 - **What Amazon does not allow:** keeping copies of its cover pictures, and prices that are typed in by hand. Use a cover from the publisher or the Internet Archive, and leave prices out.

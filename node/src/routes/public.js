@@ -4,7 +4,7 @@ import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens
 import { layout } from '../views/layout.js';
 import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
-import { amazonSearch, archiveName, cover, readAddress, stores } from '../books.js';
+import { choices, filterNames, narrow, amazonSearch, archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
 import { MEANINGS_AN_HOUR, sha256 } from '../security.js';
 import { byline, creditsFor, weeklyWord } from '../engage.js';
@@ -415,7 +415,6 @@ export default async function publicRoutes(app, site) {
     const q = squish(req.query.q ?? req.query.word).slice(0, 80);
     const all = await site.terms();
     const numbers = all.some((g) => g.page) ? await site.numbers() : null;
-    const credits = Object.entries(site.literature.dictionaries ?? {}).filter(([s]) => all.some((g) => g.source === s));
     const key = wordKey(q);
     const soft = fold(q);
     const kannada = isKannada(q);
@@ -434,8 +433,7 @@ export default async function publicRoutes(app, site) {
     const none = () => empty(c.t('ಈ ಪದ ಪದಕೋಶದಲ್ಲಿಲ್ಲ', 'This word is not in the glossary'), c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ, ಸಂದರ್ಭದಿಂದ ಅರ್ಥ ತಿಳಿಯಬಹುದು.', 'Search the vachanas: the context may show its meaning.'), html`<p><a class="button" href="${c.href(`/vachanas?vachana=${encodeURIComponent(q)}`)}">${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕು', 'Search the vachanas')}</a></p>`);
     return reply.page(layout(c, { title: c.t('ಪದಕೋಶ', 'Glossary'), description: c.t('ವಚನ ಸಾಹಿತ್ಯದ ಪದಗಳ ಅರ್ಥ.', 'Meanings of words in the vachana literature.'), noindex: Boolean(q), canonical: '/glossaries', active: '/glossaries', ...(rows[0]?.key === key && rows[0] ? { share: { t: rows[0].word, s: shorten(squish(rows[0].meanings), 200) }, description: `${rows[0].word}: ${shorten(squish(rows[0].meanings), 150)}` } : {}), body: html`<h1>${c.t('ಪದಕೋಶ', 'Glossary')}</h1>
       <form class="searchform" action="${c.href('/glossaries')}">${searchField(c, { name: 'q', value: q, label: c.t('ಪದ ಅಥವಾ ಅರ್ಥ', 'Word or meaning'), suggest: false })}</form>
-      ${!q ? start() : rows.length ? list() : none()}
-      ${credits.length ? html`<p class="hint quiet">${c.t('ಪದಗಳ ಅರ್ಥ ಈ ಪುಸ್ತಕದಿಂದಲೂ ಬಂದಿದೆ:', 'Meanings also come from:')} ${credits.map(([, d], i) => html`${i ? '; ' : ''}${d.credit(c)}`)}.</p>` : ''}` }));
+      ${!q ? start() : rows.length ? list() : none()}` }));
   });
   app.post('/glossaries/search', async (req, reply) => reply.go(`/glossaries?q=${encodeURIComponent(squish(req.body?.search ?? req.body?.q ?? req.body?.word))}`));
   // The old site numbered its words. Counting through the numbers would list them all.
@@ -448,7 +446,7 @@ export default async function publicRoutes(app, site) {
     const q = squish(req.query.q ?? req.query.query).slice(0, 100);
     const page = pageNumber(req.query);
     // The site's own list, once it has one. The search at the Internet Archive stays beside it.
-    const own = (await db.all('SELECT * FROM books')).map((b) => {
+    const own = (await db.all('SELECT * FROM books WHERE COALESCE(hidden, 0) = 0')).map((b) => {
       const found = stores(b.buy_urls, site.config.amazonTag);
       return { ...b, stores: found.length && found[0].name !== 'Amazon' && site.config.amazonTag ? [amazonSearch(b, site.config.amazonTag), ...found] : found };
     }).sort((a, b) => (Number(a.published_year) || 9999) - (Number(b.published_year) || 9999) || a.id - b.id);
@@ -456,18 +454,41 @@ export default async function publicRoutes(app, site) {
     const tabs = own.length ? segmented(c.t('ಪುಸ್ತಕಗಳು', 'Books'), [[c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books'), c.href('/books'), view === 'list'], own.some((b) => b.read_url) && [c.t('ಉಚಿತವಾಗಿ ಓದಲು', 'Free to read'), `${c.href('/books')}?read=1`, view === 'read'], own.some((b) => b.stores.length) && [c.t('ಕೊಳ್ಳಲು', 'To buy'), `${c.href('/books')}?buy=1`, view === 'buy'], [c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್', 'Internet Archive'), `${c.href('/books')}?from=archive`, view === 'archive']]) : '';
     const head = (kept) => html`<div class="shelf-head"><h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}<form class="searchform">${kept}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form></div>`;
     if (view !== 'archive') {
-      const found = own.filter((b) => (view === 'list' || (view === 'read' ? b.read_url : b.stores.length)) && (!q || fold(`${b.title} ${b.author ?? ''}`).includes(fold(q))));
+      const chosen = Object.fromEntries(filterNames.map((f) => [f, String(req.query[f] ?? '').slice(0, 120)]).filter(([, v]) => v));
+      const some = Object.keys(chosen).length > 0;
+      const kept = (o) => Object.entries(o).filter(([, v]) => v).map(([name, v]) => html`<input type="hidden" name="${name}" value="${v}">`);
+      const here = { ...(view !== 'list' && { [view]: 1 }) };
+      const before = own.filter((b) => (view === 'list' || (view === 'read' ? b.read_url : b.stores.length)) && (!q || fold(`${b.title} ${b.author ?? ''}`).includes(fold(q))));
+      const found = narrow(before, chosen);
       const shown = found.slice((page - 1) * SHELF, page * SHELF);
+      const languages = new Intl.DisplayNames([c.locale], { type: 'language', fallback: 'code' });
+      const kinds = site.literature.bookCategories ?? {};
+      const label = { category: (v) => (kinds[v] ? c.t(...kinds[v]) : v), language: (v) => { try { return languages.of(v); } catch { return v; } }, years: (v) => c.t(`${v}ರ ದಶಕ`, `${v}s`) };
+      const filter = (name, title, all) => {
+        // Hundreds of people have one book each. They are found by searching, and the menu holds those with more.
+        const list = choices(before, chosen, name).filter(([v, n]) => n > 1 || v === chosen[name] || label[name]);
+        if (list.length < 2 && !chosen[name]) return '';
+        const order = Object.keys(kinds);
+        const by = name === 'category' ? (a, b) => order.indexOf(a[0]) - order.indexOf(b[0]) : name === 'language' ? (a, b) => b[1] - a[1] : (a, b) => a[2].localeCompare(b[2], c.locale);
+        if (chosen[name] && !list.some(([v]) => v === chosen[name])) list.push([chosen[name], 0, chosen[name]]);
+        return select(name, title, [['', all], ...list.sort(by).map(([v, n, text]) => [v, `${label[name]?.(v) ?? text} (${c.n(n)})`])], chosen[name], true);
+      };
+      const filters = html`<button type="button" class="button button-plain shelf-open" popovertarget="book-filters">${c.t('ಸೋಸು', 'Filters')}${some ? ` (${c.n(Object.keys(chosen).length)})` : ''}</button><form id="book-filters" class="filters shelf-filters" popover>${kept({ ...here, q })}${filter('category', c.t('ವರ್ಗ', 'Category'), c.t('ಎಲ್ಲ ವರ್ಗಗಳು', 'All categories'))}${filter('author', c.t('ಲೇಖಕರು', 'Author'), c.t('ಎಲ್ಲ ಲೇಖಕರು', 'All authors'))}${filter('publisher', c.t('ಪ್ರಕಾಶಕರು', 'Publisher'), c.t('ಎಲ್ಲ ಪ್ರಕಾಶಕರು', 'All publishers'))}${filter('language', c.t('ಭಾಷೆ', 'Language'), c.t('ಎಲ್ಲ ಭಾಷೆಗಳು', 'All languages'))}${filter('years', c.t('ಪ್ರಕಟವಾದ ಕಾಲ', 'Published in'), c.t('ಎಲ್ಲ ವರ್ಷಗಳು', 'All years'))}
+        ${some ? html`<a class="button button-plain" href="${c.href('/books')}${view === 'list' ? '' : `?${view}=1`}">${c.t('ತೆರವುಗೊಳಿಸಿ', 'Clear')}</a>` : ''}<noscript><button class="button">${c.t('ತೋರಿಸು', 'Show')}</button></noscript></form>`;
+      const totals = [[found.length, 'ಪುಸ್ತಕಗಳು', 'book', 'books'], ...[['language', 'ಭಾಷೆಗಳು', 'language', 'languages'], ['author', 'ಲೇಖಕರು', 'author', 'authors'], ['publisher', 'ಪ್ರಕಾಶಕರು', 'publisher', 'publishers']].map(([f, ...names]) => [choices(found, {}, f).length, ...names])]
+        .filter(([n]) => n).map(([n, kn, one, many]) => html`<span><b>${c.n(n)}</b> ${c.t(kn, n === 1 ? one : many)}</span>`);
+      const years = found.map((b) => Number(b.published_year)).filter((y) => y > 1000);
+      if (years.length) totals.push(html`<span><b>${Math.min(...years)}</b> ${c.t('ರಿಂದ', 'to')} <b>${Math.max(...years)}</b>${c.t('ರವರೆಗೆ', '')}</span>`);
       const card = (b) => {
         const scan = archiveName(b);
         const read = scan ? c.href(`/books/read/${scan}`) : readAddress(b); const picture = cover(b);
-        const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" referrerpolicy="no-referrer" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span class="book-title" title="${b.title}">${b.title}</span><small>${b.author}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
+        const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" referrerpolicy="no-referrer" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span class="book-title" title="${b.title}">${b.title}</span><small>${b.author?.replaceAll(';', ',')}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
         return html`<li>${read ? html`<a href="${read}">${face}</a>` : html`<div>${face}</div>`}${b.stores.length ? html`<p>${view === 'buy' ? b.stores.map((s) => {
           const name = s.search ? c.t('ಅಮೆಜಾನ್‌ನಲ್ಲಿ ಹುಡುಕಿ', 'Search Amazon') : s.name;
           return html`<a class="chip" data-store rel="sponsored noopener" href="${s.href}" aria-label="${name}: ${b.title}">${name}</a>`;
         }) : html`<a class="chip" href="${c.href('/books')}?buy=1&q=${encodeURIComponent(b.title)}" aria-label="${c.t('ಕೊಳ್ಳಿ', 'Buy')}: ${b.title}">${c.t('ಕೊಳ್ಳಿ', 'Buy')}</a>`}</p>` : ''}</li>`;
       };
-      return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q), wide: true, body: html`${head(view !== 'list' && html`<input type="hidden" name="${view}" value="1">`)}
+      return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q) || some, wide: true, body: html`${head(kept({ ...here, ...chosen }))}<div class="shelf-tools"><p class="totals" role="status">${totals}</p>${filters}</div>
         ${found.length ? html`<ul class="books shelf${view === 'buy' ? ' stores' : ''}" tabindex="0">${shown.map(card)}</ul>${pager(c, page, found.length, SHELF)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
         ${view === 'buy' && shown.some((b) => b.stores.some((s) => s.paid)) ? html`<p class="hint quiet">${c.en ? '' : 'ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳು ಜಾಹೀರಾತು ಕೊಂಡಿಗಳು. ಅಲ್ಲಿ ಕೊಂಡರೆ ಈ ತಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಹಣ ಬರುತ್ತದೆ, ನಿಮಗೆ ಬೆಲೆ ಹೆಚ್ಚಾಗುವುದಿಲ್ಲ. '}<span lang="en">${c.en ? 'Amazon links are paid links. ' : ''}As an Amazon Associate I earn from qualifying purchases.</span></p>` : ''}` }));
     }
@@ -498,7 +519,7 @@ export default async function publicRoutes(app, site) {
   if (site.literature.bookSearch) app.get('/books/read/:name', async (req, reply) => {
     const { c, params: { name } } = req;
     if (!/^[\w.-]{1,120}$/.test(name)) return reply.callNotFound();
-    const listed = (await db.all('SELECT title, author, read_url FROM books')).find((b) => archiveName(b) === name);
+    const listed = (await db.all('SELECT title, author, read_url FROM books WHERE COALESCE(hidden, 0) = 0')).find((b) => archiveName(b) === name);
     const there = `https://archive.org/details/${name}`;
     const message = (part, title, help, action) => html`<div class="empty" data-part="${part}" role="${part === 'wait' ? 'status' : 'alert'}" hidden><h2>${title}</h2>${help ? html`<p>${help}</p>` : ''}${action}</div>`;
     const link = html`<a class="button button-plain" href="${there}">${c.t('archive.org ನಲ್ಲಿ ತೆರೆಯಿರಿ', 'Open on archive.org')}</a>`;
