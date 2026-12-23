@@ -78,6 +78,18 @@ test('the words of a vachana, with meanings for inflected forms', async () => {
   } finally { await other.stop(); }
   assert.match((await ask(`${await path(1)}?part=1`)).body, /data-meanings="1"/);
 });
+test('long lists of vachanas come ten at a time, and none is lost between pages', async () => {
+  const fresh = await start();
+  try {
+    for (let i = 10; i < 21; i++) await fresh.db.insert('vachanas', { id: i, vachana: `ಪರೀಕ್ಷೆ ${i}`, vachanaid: i, vachanakaara_id: 1, vachana_first_letter: 'ಪ' });
+    const links = (r) => r.body.match(/class="verse-link" href="[^"]+"/g) ?? [];
+    const [first, second] = [await fresh.ask('/vachanas'), await fresh.ask('/vachanas?page=2')];
+    assert.equal(links(first).length, 10);
+    assert.match(first.body, /rel="next" href="[^"]*page=2"/);
+    assert.equal(new Set([...links(first), ...links(second)]).size, 15);
+    assert.doesNotMatch(second.body, /rel="next"/);
+  } finally { await fresh.stop(); }
+});
 test('the glossary answers searches and cannot be listed', async () => {
   const fresh = await start();
   try {
