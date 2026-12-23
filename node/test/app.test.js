@@ -21,7 +21,7 @@ test('reading pages answer in both languages', async () => {
   }
 });
 test('search: whole word, part of a word, Latin letters, views and CSV', async () => {
-  const count = async (q) => Number((await ask(`/en/vachanas?${q}`)).body.match(/([\d,]+) times in/)?.[1] ?? 0);
+  const count = async (q) => Number((await ask(`/en/vachanas?${q}`)).body.match(/([\d,]+)<\/b> times in/)?.[1] ?? 0);
   assert.equal(await count('vachana=ಕಾಯಕ'), 2);
   assert.equal(await count('vachana=ಕಾಯಕ&search_type=like_search'), 3);
   assert.equal(await count('vachana=kayaka'), 2);
@@ -30,6 +30,21 @@ test('search: whole word, part of a word, Latin letters, views and CSV', async (
   assert.equal(await count('vachana=zzz'), 0);
   for (const view of ['kwic', 'spread', 'near']) assert.equal((await ask(`/vachanas?vachana=ಭಕ್ತನ&view=${view}`)).statusCode, 200, view);
   assert.equal((await ask('/vachanas?vachana=ಕಾಯಕ&format=csv')).body.trim().split('\r\n').length, 3);
+});
+test('results show the word, count it by letter and poet, and open in place', async () => {
+  const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&search_type=like_search');
+  const items = body.match(/<ul class="verses">[^]*?<\/ul>/)[0];
+  const shown = items.match(/<li/g).length;
+  assert.ok(items.match(/<mark/g).length >= shown, 'every result marks the word');
+  const index = body.match(/<aside class="concord-index">[^]*?<\/aside>/)[0];
+  const total = [...index.matchAll(/<small>(\d+)<\/small>/g)].reduce((n, m) => n + Number(m[1]), 0);
+  assert.equal(total, shown, 'the letters add up to the results');
+  const link = items.match(/class="verse-link" href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+  const part = await ask(`${link}&part=1`);
+  assert.equal(part.statusCode, 200);
+  assert.match(part.body, /<mark/);
+  assert.doesNotMatch(part.body, /<html/);
+  assert.equal((await ask('/vachanas?vachana=ಕಾಯಕ&format=bib')).body.match(/^@/gm).length, 2);
 });
 test('visitors cannot inject markup', async () => {
   const r = await ask(`/vachanas?vachana=${encodeURIComponent('"><script>alert(1)</script>')}`);

@@ -26,7 +26,8 @@ export const select = (name, label, options, value) => html`<label class="field"
 
 export const poetOptions = (c, blank) => [['', blank], ...[...c.site.corpus.poets.values()].sort((a, b) => (a.name < b.name ? -1 : 1)).map((p) => [p.id, p.name])];
 
-export const letters = (c, on, link, available) => html`<nav class="letters" aria-label="${c.t('ಮೊದಲ ಅಕ್ಷರ', 'First letter')}">${LETTERS.filter((l) => !available || available.has(l)).map((l) => html`<a href="${link(l)}"${l === on ? html` aria-current="true"` : ''}>${l}</a>`)}</nav>`;
+/** counts: a Map from letter to number, or a Set of the letters that have something. */
+export const letters = (c, on, link, counts) => html`<nav class="letters" aria-label="${c.t('ಮೊದಲ ಅಕ್ಷರ', 'First letter')}">${LETTERS.filter((l) => !counts || counts.has(l)).map((l) => html`<a href="${link(l)}"${l === on ? html` aria-current="true"` : ''}>${l}${counts?.get ? html`<small>${c.n(counts.get(l))}</small>` : ''}</a>`)}</nav>`;
 
 /** Previous, next and the page numbers near this one. */
 export function pager(c, page, total, per) {

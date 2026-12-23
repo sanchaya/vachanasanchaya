@@ -7,7 +7,7 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 ## Steps
 
 1. Copy `sites/dasa.js` to `sites/<id>.js`. The id has small letters, digits and hyphens.
-2. Add icons: `public/icons/<id>-180.png` and `public/icons/<id>-512.png`. The small icon in the browser tab is drawn from `mark` and `accent`.
+2. Add icons: `public/icons/<id>-180.png` and `public/icons/<id>-512.png`. With a logo, also add `<id>-logo.png` and a 1200 by 630 picture for shared links, `<id>-share.png`. Without one, the small icon in the browser tab is drawn from `mark` and `accent`.
 3. Import: `SITE=<id> npm run import -- mysql://... data/<id>.sqlite3`, and compare the counts.
 4. Start: `SITE=<id> SITE_URL=https://... PORT=3001 npm start`.
 5. Open the pages in both languages and read them through.
@@ -18,6 +18,7 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 | --- | --- |
 | `name` | Name of the site, in Kannada and English. |
 | `mark`, `accent` | The letter in the icon, and the main colour for light and dark. White text must be readable on the first (contrast 4.5 to 1). |
+| `logo` | Width and height of the logo picture, shown beside the name. |
 | `examples`, `hint` | Words offered on the home page, and the hint in the search field. |
 | `words` | Pairs that replace the wording of the app, longest first. Texts, names and what visitors type are never changed. |
 | `paths` | Addresses the old site used, for example `{ '/vachanas': '/poems' }`. |
@@ -25,6 +26,8 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 | `seo` | Title, description, keywords, other names and opening text for search engines. |
 | `about` | The About page. |
 | `bookSearch` | Search for books at the Internet Archive. Leave out to hide the page. |
+| `spellChecker` | Address of a spell checker. It appears in the top menu. |
+| `social` | Links to social pages: address, Kannada name, English name. |
 | `razorpayButton` | Payment button. Leave out to hide the Support page. |
 
 Leave out what a site does not have.

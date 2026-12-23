@@ -4,6 +4,13 @@ import { century, fold, isKannada, tokens, wordKey } from './text.js';
 export const TEXTS = "SELECT id, vachanakaara_id AS poet, vachana_first_letter AS letter, vachana FROM vachanas WHERE vachana > '' ORDER BY id";
 export const AUTHORS = 'SELECT id, name, time_period, ankitha_naama FROM vachanakaaras ORDER BY id';
 
+/** How many items there are for each value of a field. */
+export const tally = (rows, field) => {
+  const counts = new Map();
+  for (const r of rows) counts.set(r[field], (counts.get(r[field]) ?? 0) + 1);
+  return counts;
+};
+
 /** Reads and counts all texts on another thread, so that visitors do not wait for it. */
 export async function loadCorpus(db, signal) {
   const worker = new Worker(new URL('./corpus-worker.js', import.meta.url), { workerData: db.address });
@@ -274,7 +281,14 @@ export function openCorpus(index) {
       ids.sort((a, b) => (rev.get(a) < rev.get(b) ? -1 : 1));
     }
     const size = poet ? poets.get(poet)?.tokens ?? 0 : N;
-    return { total: ids.length, occurrences, rows: ids.slice(offset, offset + limit).map((i) => ({ word: words[i], count: c[i], docs: df[i], rate: per10k(c[i], size) })) };
+    return { total: ids.length, occurrences, rows: ids.slice(offset, offset + limit).map((i) => ({ word: words[i], count: c[i], docs: df[i], poets: poetsOf(i).size, rate: per10k(c[i], size) })) };
+  }
+
+  /** How often each poet uses a word: poet id -> count. */
+  function poetsOf(w) {
+    const own = new Map();
+    for (let i = at[w]; i < at[w + 1]; i++) { const p = docs[docOf[positions[i]]].poet; own.set(p, (own.get(p) ?? 0) + 1); }
+    return own;
   }
 
   /** Frequency, rank and evenness of one word. */
@@ -285,8 +299,7 @@ export function openCorpus(index) {
     let rank = 0;
     for (let lo = 0, hi = ranks.length; lo < hi;) { const m = (lo + hi) >> 1; if (ranks[m] > freq[w]) lo = m + 1; else hi = m; rank = lo; }
     // Gries' DP over poets: 0 is perfectly even, 1 is all in one place.
-    const own = new Map();
-    for (let i = at[w]; i < at[w + 1]; i++) { const p = docs[docOf[positions[i]]].poet; own.set(p, (own.get(p) ?? 0) + 1); }
+    const own = poetsOf(w);
     let dp = 0;
     for (const p of poets.values()) dp += Math.abs((own.get(p.id) ?? 0) / freq[w] - p.tokens / N);
     return { word: words[w], count: freq[w], docs: df[w], poets: own.size, rank: rank + 1, rate: per10k(freq[w], N), dp: dp / 2 };
@@ -411,6 +424,10 @@ export function openCorpus(index) {
     poets, docs, words, wordId, freq, matchWords, search, byVachana, distribution, concordance, collocates, frequencies, profile, family,
     suggest, complete, related, phrases, keyness: once(keyness), vocabulary: once(vocabulary),
     letters: [...new Set(docs.map((d) => d.letter))].filter((l) => l && isKannada(l)).sort(),
+    /** Vachanas by first letter, of everyone or of one poet. */
+    vachanaLetters: once((poet) => tally(poet ? docs.filter((d) => d.poet === poet) : docs, 'letter')),
+    /** Different words by first letter. */
+    wordLetters: once(() => tally(words, 0)),
     /** A text of readable length, or any text. */
     random() {
       const some = docs.filter((d, i) => docStart[i + 1] - docStart[i] >= 12 && docStart[i + 1] - docStart[i] <= 90);

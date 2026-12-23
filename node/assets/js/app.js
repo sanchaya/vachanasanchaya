@@ -29,6 +29,23 @@ function toast(text) {
   toastTimer = setTimeout(() => $('.toast')?.remove(), 2600);
 }
 const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast(t('ನಕಲಿಸಲಾಗಿದೆ', 'Copied')); } catch { toast(t('ನಕಲಿಸಲು ಆಗಲಿಲ್ಲ', 'Could not copy')); } };
+/** Shows the button that reads aloud when the device has a Kannada voice. */
+function readAloud(button, text) {
+  if (!button || !globalThis.speechSynthesis) return;
+  const voice = () => speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith('kn'));
+  const offer = () => { button.hidden = !voice(); };
+  offer();
+  speechSynthesis.addEventListener?.('voiceschanged', offer);
+  button.addEventListener('click', () => {
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); button.setAttribute('aria-pressed', 'false'); return; }
+    const say = new SpeechSynthesisUtterance(text);
+    say.voice = voice(); say.lang = 'kn-IN'; say.rate = 0.85;
+    say.onend = () => button.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', 'true');
+    speechSynthesis.speak(say);
+  });
+}
+globalThis.speechSynthesis && addEventListener('pagehide', () => speechSynthesis.cancel());
 const send = async (url, data) => {
   const r = await fetch(base + url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data ?? {}) });
   if (!r.ok) throw new Error(r.status);
@@ -224,6 +241,46 @@ if (savedBox) {
   draw();
 }
 
+// ---- Lists: a vachana opens over its list, and more can be added at the end
+
+document.addEventListener('click', async (e) => {
+  const link = e.target.closest('.verse-link, .kwic th a');
+  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !getSelection().isCollapsed) return;
+  e.preventDefault();
+  const r = await fetch(`${link.href}${link.href.includes('?') ? '&' : '?'}part=1`).catch(() => null);
+  if (!r?.ok) { location.href = link.href; return; }
+  const sheet = el('dialog', { class: 'sheet reading', 'aria-label': t('ವಚನ', 'Vachana'), onclose() { sheet.remove(); globalThis.speechSynthesis?.cancel(); }, onclick(x) { if (x.target === sheet) sheet.close(); } });
+  sheet.innerHTML = await r.text();
+  sheet.prepend(el('button', { type: 'button', class: 'round close', 'aria-label': t('ಮುಚ್ಚು', 'Close'), onclick: () => sheet.close() }, '✕'));
+  document.body.append(sheet);
+  sheet.showModal();
+  const verse = $('[data-verse]', sheet);
+  showSaved(sheet);
+  readAloud($('[data-speak]', sheet), verse.textContent);
+  $('[data-copy-verse]', sheet).addEventListener('click', () => copy(`${verse.textContent}\n\n${verse.dataset.poet}\n${verse.dataset.url}`));
+  $('mark', verse)?.scrollIntoView({ block: 'nearest' });
+});
+function offerMore() {
+  const pager = $('.verses + .pager');
+  const next = pager && $('a[rel="next"]', pager);
+  if (!next) return;
+  const button = el('button', { type: 'button', class: 'button button-plain more', async onclick() {
+    button.disabled = true;
+    const r = await fetch(next.href).catch(() => null);
+    if (!r?.ok) { location.href = next.href; return; }
+    const page = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const items = $$('.verses > li', $('.verses + .pager', page)?.parentElement ?? page);
+    $('.verses', pager.parentElement).append(...items);
+    pager.replaceWith($('.verses + .pager', page) ?? '');
+    button.remove();
+    showSaved();
+    items[0]?.querySelector('a').focus({ preventScroll: true });
+    offerMore();
+  } }, t('ಇನ್ನಷ್ಟು ತೋರಿಸು', 'Show more'));
+  pager.prepend(button);
+}
+offerMore();
+
 // ---- Reading
 
 const reader = $('.reader[data-vachana]');
@@ -254,18 +311,7 @@ if (reader) {
   for (const b of $$('[data-size]')) { b.hidden = false; b.addEventListener('click', () => { size = SIZES[Math.min(4, Math.max(0, SIZES.indexOf(size) + Number(b.dataset.size)))]; store.set('size', size); resize(); }); }
   resize();
 
-  const speak = $('[data-speak]');
-  const voice = () => globalThis.speechSynthesis?.getVoices().find((v) => v.lang.replace('_', '-').startsWith('kn'));
-  const offer = () => { speak.hidden = !voice(); };
-  if (globalThis.speechSynthesis) { offer(); speechSynthesis.addEventListener?.('voiceschanged', offer); addEventListener('pagehide', () => speechSynthesis.cancel()); }
-  speak.addEventListener('click', () => {
-    if (speechSynthesis.speaking) { speechSynthesis.cancel(); speak.setAttribute('aria-pressed', 'false'); return; }
-    const say = new SpeechSynthesisUtterance(plain);
-    say.voice = voice(); say.lang = 'kn-IN'; say.rate = 0.85;
-    say.onend = () => speak.setAttribute('aria-pressed', 'false');
-    speak.setAttribute('aria-pressed', 'true');
-    speechSynthesis.speak(say);
-  });
+  readAloud($('[data-speak]'), plain);
 
   const copyVerse = $('[data-copy-verse]');
   copyVerse.hidden = false;

@@ -31,6 +31,8 @@ const HISTORY = [
 export default {
   name: ['ವಚನ ಸಂಚಯ', 'Vachana Sanchaya'],
   mark: 'ವ',
+  /** Width and height of public/icons/vachana-logo.png. Without it the icon is drawn from mark and accent. */
+  logo: [400, 109],
   /** What search engines are told about the site as a whole. */
   seo: {
     title: ['ವಚನ ಸಂಚಯ (Vachana Sanchaya): ವಚನ ಸಾಹಿತ್ಯದ ಹುಡುಕಾಟ ಮತ್ತು ಸಂಶೋಧನೆ', 'Vachana Sanchaya (ವಚನ ಸಂಚಯ): search and study Vachana Sahitya'],
@@ -46,6 +48,8 @@ export default {
   hint: 'ಕಾಯಕ, ಕೂಡಲಸಂಗಮದೇವ, kayaka',
   /** Books at the Internet Archive. Leave out to hide the page. */
   bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
+  // spellChecker: 'https://...' puts a spell checker in the top menu.
+  social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter']],
   /** Public id of the payment button. Leave out to hide the support page. */
   razorpayButton: 'pl_FTB1pZqrFP6jrt',
   about: (c) => html`<h1>${c.t('ವಚನ ಸಂಚಯದ ಬಗ್ಗೆ', 'About Vachana Sanchaya')}</h1><div class="prose">

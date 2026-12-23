@@ -15,6 +15,9 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 - `*` stands for any letters.
 - Latin letters are matched by sound, loosely: `kayaka`, `kaayaka` and `kāyaka` all find ಕಾಯಕ.
 - Results can be limited to a vachanakara or a first letter.
+- Beside the results is an index: how many vachanas hold the word under each first letter and for each vachanakara. Choose one to narrow the search.
+- The searched word is marked in every result. Part of a word marks the whole word around it.
+- Choosing a result opens the vachana over the list. The results can be saved as CSV or BibTeX (the first 500).
 
 ## Tools
 
