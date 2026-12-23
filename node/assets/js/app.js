@@ -340,7 +340,9 @@ async function partOf(link) {
   return null;
 }
 // Arrows on what scrolls sideways, on each side that has more to see. Swiping and the arrow keys work as before.
-const SIDEWAYS = '.segmented, .letters, .scroll, .side, .split > :has(> table)';
+const SIDEWAYS = '.segmented, .letters, .scroll, .side, .shelf, .split > :has(> table)';
+/** How far an arrow goes: on a shelf to the first book that is not whole yet, elsewhere most of the width. */
+const stride = (box) => { const [a] = box.children; const col = box.matches('.shelf') && a.offsetWidth + parseFloat(getComputedStyle(box).columnGap); return col ? Math.max(1, Math.floor((box.clientWidth + 1) / col)) * col : box.clientWidth * 0.75; };
 function slideArrows(root = document) {
   for (const box of $$(SIDEWAYS, root)) {
     if (box.closest('.concord-index') && box.matches('.scroll')) continue; // scrolls downwards
@@ -349,7 +351,7 @@ function slideArrows(root = document) {
       const more = box.scrollWidth - box.clientWidth;
       if (!frame && more < 8) return;
       if (!frame) {
-        const arrow = (side, step) => el('span', { class: `slide-${side}`, 'aria-hidden': 'true' }, el('button', { type: 'button', tabindex: '-1', onclick: () => box.scrollBy({ left: step * box.clientWidth * 0.75, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, chevron.content.cloneNode(true)));
+        const arrow = (side, step) => el('span', { class: `slide-${side}`, 'aria-hidden': 'true' }, el('button', { type: 'button', tabindex: '-1', onclick: () => box.scrollBy({ left: step * stride(box), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, chevron.content.cloneNode(true)));
         frame = el('div', { class: 'slide' });
         const at = [box.scrollLeft, box.scrollTop]; // moving a box in the page puts it back to its start
         box.replaceWith(frame);

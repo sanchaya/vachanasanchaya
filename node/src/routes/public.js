@@ -437,6 +437,7 @@ export default async function publicRoutes(app, site) {
   // The old site numbered its words. Counting through the numbers would list them all.
   app.get('/glossaries/:id', async (req, reply) => reply.go('/glossaries', 301));
 
+  const SHELF = 500; // books slide sideways, so nearly every list is one page
   let booksCache;
   if (site.literature.bookSearch) app.get('/books', { preHandler: app.limit('books', 30, 60) }, async (req, reply) => {
     const { c } = req;
@@ -446,19 +447,19 @@ export default async function publicRoutes(app, site) {
     const own = (await db.all('SELECT * FROM books')).map((b) => ({ ...b, stores: stores(b.buy_urls, site.config.amazonTag) })).sort((a, b) => (Number(a.published_year) || 9999) - (Number(b.published_year) || 9999) || a.id - b.id);
     const view = !own.length || req.query.from === 'archive' ? 'archive' : req.query.buy ? 'buy' : 'list';
     const tabs = own.length ? segmented(c.t('ಪುಸ್ತಕಗಳು', 'Books'), [[c.t('ಎಲ್ಲ ಪುಸ್ತಕಗಳು', 'All books'), c.href('/books'), view === 'list'], own.some((b) => b.stores.length) && [c.t('ಕೊಳ್ಳಲು', 'To buy'), `${c.href('/books')}?buy=1`, view === 'buy'], [c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್', 'Internet Archive'), `${c.href('/books')}?from=archive`, view === 'archive']]) : '';
+    const head = (kept) => html`<div class="shelf-head"><h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}<form class="searchform">${kept}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form></div>`;
     if (view !== 'archive') {
       const found = own.filter((b) => (view === 'list' || b.stores.length) && (!q || fold(`${b.title} ${b.author ?? ''}`).includes(fold(q))));
-      const shown = found.slice((page - 1) * 30, page * 30);
+      const shown = found.slice((page - 1) * SHELF, page * SHELF);
       const card = (b) => {
         const scan = archiveName(b);
         const read = scan ? c.href(`/books/read/${scan}`) : readAddress(b); const picture = cover(b);
-        const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span>${b.title}</span><small>${b.author}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
-        return html`<li>${read ? html`<a href="${read}">${face}</a>` : html`<div>${face}</div>`}<p>${read ? html`<a class="chip" href="${read}" aria-label="${c.t('ಓದಿ', 'Read')}: ${b.title}">${c.t('ಓದಿ', 'Read')}</a>` : ''}${b.stores.map((s) => html`<a class="chip" data-store rel="sponsored noopener" href="${s.href}" aria-label="${s.name}: ${b.title}">${s.name}</a>`)}</p></li>`;
+        const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span class="book-title" title="${b.title}">${b.title}</span><small>${b.author}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
+        return html`<li>${read ? html`<a href="${read}">${face}</a>` : html`<div>${face}</div>`}<p>${b.stores.map((s) => html`<a class="chip" data-store rel="sponsored noopener" href="${s.href}" aria-label="${s.name}: ${b.title}">${s.name}</a>`)}</p></li>`;
       };
-      return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q), body: html`<h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}
-        <form class="searchform">${view === 'buy' ? html`<input type="hidden" name="buy" value="1">` : ''}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form>
-        ${shown.some((b) => b.stores.some((s) => s.paid)) ? html`<p class="hint quiet">${c.en ? '' : 'ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳು ಜಾಹೀರಾತು ಕೊಂಡಿಗಳು. ಅಲ್ಲಿ ಕೊಂಡರೆ ಈ ತಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಹಣ ಬರುತ್ತದೆ, ನಿಮಗೆ ಬೆಲೆ ಹೆಚ್ಚಾಗುವುದಿಲ್ಲ. '}<span lang="en">${c.en ? 'Amazon links are paid links. ' : ''}As an Amazon Associate I earn from qualifying purchases.</span></p>` : ''}
-        ${found.length ? html`<ul class="books">${shown.map(card)}</ul>${pager(c, page, found.length, 30)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
+      return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q), wide: true, body: html`${head(view === 'buy' && html`<input type="hidden" name="buy" value="1">`)}
+        ${found.length ? html`<ul class="books shelf" tabindex="0">${shown.map(card)}</ul>${pager(c, page, found.length, SHELF)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
+        ${shown.some((b) => b.stores.some((s) => s.paid)) ? html`<p class="hint quiet">${c.en ? '' : 'ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳು ಜಾಹೀರಾತು ಕೊಂಡಿಗಳು. ಅಲ್ಲಿ ಕೊಂಡರೆ ಈ ತಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಹಣ ಬರುತ್ತದೆ, ನಿಮಗೆ ಬೆಲೆ ಹೆಚ್ಚಾಗುವುದಿಲ್ಲ. '}<span lang="en">${c.en ? 'Amazon links are paid links. ' : ''}As an Amazon Associate I earn from qualifying purchases.</span></p>` : ''}` }));
     }
     booksCache ??= new Map();
     let data = booksCache.get(q);
@@ -478,10 +479,10 @@ export default async function publicRoutes(app, site) {
     }
     if (!data) reply.private = true;
     const first = (v) => (Array.isArray(v) ? v[0] : v);
-    return reply.page(layout(c, { title: c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), body: html`<h1>${c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books')}</h1>${tabs}<p class="lead">${c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್‌ನ ಸರ್ವಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ ಸಂಗ್ರಹದಿಂದ.', 'From the Servants of Knowledge collection at the Internet Archive.')}</p>
-      <form class="searchform">${own.length ? html`<input type="hidden" name="from" value="archive">` : ''}${searchField(c, { name: 'q', value: q, label: c.t('ಪುಸ್ತಕ ಅಥವಾ ಲೇಖಕ', 'Title or author'), suggest: false })}</form>
+    return reply.page(layout(c, { title: c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), wide: true, body: html`${head(own.length > 0 && html`<input type="hidden" name="from" value="archive">`)}
       ${!data ? empty(c.t('ಪುಸ್ತಕಗಳ ಪಟ್ಟಿ ಈಗ ಸಿಗುತ್ತಿಲ್ಲ', 'The list of books is not available now'), c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್ ಉತ್ತರಿಸಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ.', 'The Internet Archive did not answer. Please try again shortly.'), html`<p><a class="button" href="https://archive.org/details/ServantsOfKnowledge">archive.org</a></p>`)
-        : data.books.length ? html`<ul class="books">${data.books.slice((page - 1) * 30, page * 30).map((b) => html`<li><a href="${c.href(`/books/read/${encodeURIComponent(b.identifier)}`)}"><img src="https://archive.org/services/img/${encodeURIComponent(b.identifier)}" alt="" loading="lazy" width="120" height="160"><span>${first(b.title)}</span><small>${first(b.creator)}${b.year ? ` (${b.year})` : ''}</small></a></li>`)}</ul>${pager(c, page, data.books.length, 30)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
+        : data.books.length ? html`<ul class="books shelf" tabindex="0">${data.books.slice((page - 1) * SHELF, page * SHELF).map((b) => html`<li><a href="${c.href(`/books/read/${encodeURIComponent(b.identifier)}`)}"><img src="https://archive.org/services/img/${encodeURIComponent(b.identifier)}" alt="" loading="lazy" width="120" height="160"><span class="book-title" title="${first(b.title)}">${first(b.title)}</span><small>${first(b.creator)}${b.year ? ` (${b.year})` : ''}</small></a></li>`)}</ul>${pager(c, page, data.books.length, SHELF)}
+        <p class="hint quiet">${c.t('ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್‌ನ ಸರ್ವಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ ಸಂಗ್ರಹದಿಂದ.', 'From the Servants of Knowledge collection at the Internet Archive.')}</p>` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
   });
   /** A book in the reader of the Internet Archive. assets/js/book.js asks the Archive first and opens the frame. */
   if (site.literature.bookSearch) app.get('/books/read/:name', async (req, reply) => {
@@ -502,8 +503,8 @@ export default async function publicRoutes(app, site) {
   app.get('/reference_books', async (req, reply) => {
     const { c } = req;
     const rows = await db.all('SELECT b.*, (SELECT COUNT(*) FROM vachanakaaras p WHERE p.reference_book_id = b.id) AS poets, (SELECT COUNT(*) FROM vachanas v WHERE v.book_id = b.id) AS texts FROM reference_books b ORDER BY b.id');
-    return reply.page(layout(c, { title: c.t('ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources'), body: html`<h1>${c.t('ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources')}</h1><p class="lead">${c.t('ವಚನಗಳ ಪಠ್ಯವನ್ನು ಈ ಪುಸ್ತಕಗಳಿಂದ ಪಡೆಯಲಾಗಿದೆ.', 'The text of the vachanas comes from these books.')}</p>
-      <div class="scroll"><table class="data"><thead><tr><th>${c.t('ಪುಸ್ತಕ', 'Book')}</th><th>${c.t('ಸಂಪುಟ', 'Volume')}</th><th>${c.t('ಲೇಖಕ', 'Author')}</th><th>${c.t('ಪ್ರಕಾಶಕರು', 'Publisher')}</th><th>${c.t('ವರ್ಷ', 'Year')}</th><th>ISBN</th><th>${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</th></tr></thead><tbody lang="kn">${rows.map((b) => html`<tr><th scope="row">${b.texts ? html`<a href="${c.href(`/reference_books/${b.id}`)}">${b.book_name}</a>` : b.book_name}</th><td>${b.book_volume}</td><td>${b.author}</td><td>${b.publisher}</td><td>${b.published_year}</td><td>${b.isbn}</td><td class="num">${c.n(b.poets)}</td></tr>`)}</tbody></table></div>` }));
+    return reply.page(layout(c, { title: c.t('ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources'), wide: true, body: html`<div class="shelf-head"><h1>${c.t('ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources')}</h1><p class="quiet">${c.t('ವಚನಗಳ ಪಠ್ಯವನ್ನು ಈ ಪುಸ್ತಕಗಳಿಂದ ಪಡೆಯಲಾಗಿದೆ.', 'The text of the vachanas comes from these books.')}</p></div>
+      <ul class="sources">${rows.map((b) => html`<li lang="kn"><strong>${b.texts ? html`<a href="${c.href(`/reference_books/${b.id}`)}">${b.book_name}</a>` : b.book_name}</strong>${[[b.book_volume, b.author].filter(Boolean).join(', '), [b.publisher, b.published_year].filter(Boolean).join(', '), b.isbn && `ISBN ${b.isbn}`].filter(Boolean).map((x) => html`<small>${x}</small>`)}${b.poets ? html`<small lang="${c.locale}">${c.t(`${c.n(b.poets)} ವಚನಕಾರರು`, `${c.n(b.poets)} ${b.poets === 1 ? 'vachanakara' : 'vachanakaras'}`)}</small>` : ''}</li>`)}</ul>` }));
   });
   /** Contents of a longer work, by chapter. */
   app.get('/reference_books/:id', async (req, reply) => {
