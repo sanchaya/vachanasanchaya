@@ -1,7 +1,7 @@
 import { html, icon, raw } from '../html.js';
 import { fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, searchField, segmented, select, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, wordPath } from '../views/ui.js';
+import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, searchField, segmented, select, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { bibtex, citations } from '../cite.js';
 import { MEANINGS_AN_HOUR } from '../security.js';
@@ -38,7 +38,8 @@ export default async function publicRoutes(app, site) {
   const todayCard = (c, v) => html`<figure class="today" data-today>
     <blockquote class="verse" lang="kn" data-url="${site.url(vachanaPath(v))}" data-poet="${v.poet}">${verse(v.vachana)}</blockquote>
     <figcaption><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a>${v.ankitha_naama ? html`<span class="quiet"> ${c.t('ಅಂಕಿತ', 'Signature')}: ${v.ankitha_naama}</span>` : ''}</figcaption>
-    <p class="actions"><a class="button" href="${c.href(vachanaPath(v))}">${c.t('ಓದಿ ಮತ್ತು ಅಧ್ಯಯನ ಮಾಡಿ', 'Read and study')}</a><a class="button button-plain" href="${c.href('/vachanas/random')}" data-another>${icon('shuffle')}${c.t('ಇನ್ನೊಂದು ವಚನ', 'Another vachana')}</a><span class="tool-row"><button type="button" class="round" data-speak aria-pressed="false" aria-label="${c.t('ಓದಿ ಕೇಳಿಸು', 'Read aloud')}" title="${c.t('ಓದಿ ಕೇಳಿಸು', 'Read aloud')}" hidden>${icon('speaker')}</button><button type="button" class="round" data-copy-verse aria-label="${c.t('ನಕಲಿಸು', 'Copy')}" title="${c.t('ನಕಲಿಸು', 'Copy')}" hidden>${icon('copy')}</button><button type="button" class="round" data-share aria-label="${c.t('ಹಂಚಿಕೊಳ್ಳಿ', 'Share')}" title="${c.t('ಹಂಚಿಕೊಳ್ಳಿ', 'Share')}" hidden>${icon('share')}</button></span></p>
+    <p class="actions"><a class="button" href="${c.href(vachanaPath(v))}">${c.t('ಓದಿ ಮತ್ತು ಅಧ್ಯಯನ ಮಾಡಿ', 'Read and study')}</a><a class="button button-plain" href="${c.href('/vachanas/random')}" data-another>${icon('shuffle')}${c.t('ಇನ್ನೊಂದು ವಚನ', 'Another vachana')}</a></p>
+    ${verseTools(c, v, { meanings: false })}
   </figure>`;
 
   app.get('/', async (req, reply) => {
@@ -257,7 +258,7 @@ export default async function publicRoutes(app, site) {
     if (req.query.part) return reply.page(html`<header class="reader-head"><h2><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a></h2><p class="quiet">${v.vachanaid ? `${c.t('ವಚನದ ಸಂಖ್ಯೆ', 'Vachana number')}: ${c.n(v.vachanaid)}` : ''}${v.book_name ? html` <span lang="kn">${v.book_name}</span>` : ''}</p></header>
       <div class="verse verse-main" lang="kn" data-verse data-url="${site.url(vachanaPath(v))}" data-poet="${v.poet}">${marked}</div>
       ${v.meaning?.trim() ? html`<p>${v.meaning}</p>` : ''}
-      <div class="actions"><a class="button" href="${c.href(vachanaPath(v))}${q ? `?${new URLSearchParams({ q, m: req.query.m ?? '' })}` : ''}">${c.t('ಅಧ್ಯಯನ ಮಾಡಿ', 'Study')}</a><button type="button" class="button button-plain" data-meanings="${v.id}" aria-expanded="false" hidden>${icon('text')}${c.t('ಪದಗಳ ಅರ್ಥ', 'Meanings')}</button>${saveButton(c, v.id)}<button type="button" class="round" data-speak aria-pressed="false" aria-label="${c.t('ಓದಿ ಕೇಳಿಸು', 'Read aloud')}" hidden>${icon('speaker')}</button><button type="button" class="button button-plain" data-copy-verse>${c.t('ನಕಲಿಸು', 'Copy')}</button><a class="button button-plain" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}">${icon('quote')}${c.t('ಉಲ್ಲೇಖಿಸಿ', 'Cite')}</a></div>
+      <div class="actions"><a class="button" href="${c.href(vachanaPath(v))}${q ? `?${new URLSearchParams({ q, m: req.query.m ?? '' })}` : ''}">${c.t('ಅಧ್ಯಯನ ಮಾಡಿ', 'Study')}</a>${verseTools(c, v)}</div>
       ${feedbackForm(c, 'Vachana', v.id)}`);
     // Inside a longer work the neighbours follow its order, otherwise the author's texts.
     const near = (cmp, order) => (v.book_id && v.position !== null
@@ -278,10 +279,10 @@ export default async function publicRoutes(app, site) {
       body: html`<article class="reader" data-vachana="${v.id}" data-signed="${c.user ? 1 : ''}">
         <header class="reader-head">${v.work ? html`<p><a class="backlink" href="${c.href(`/reference_books/${v.book_id}`)}">${v.work}${v.section ? `, ${v.section}` : ''}</a></p>` : ''}<h1>${title}</h1><p><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a>${v.vachanaid ? html`<span class="quiet"> ${c.t('ವಚನ', 'Vachana')} ${c.n(v.vachanaid)}</span>` : ''}</p></header>
         <div class="reader-tools"><fieldset class="segmented" data-script hidden><legend class="sr">${c.t('ಲಿಪಿ', 'Script')}</legend><label><input type="radio" name="script" value="kn" checked><span>ಕನ್ನಡ</span></label><label><input type="radio" name="script" value="iso"><span>ISO 15919</span></label><label><input type="radio" name="script" value="both"><span>${c.t('ಎರಡೂ', 'Both')}</span></label></fieldset>
-          <span class="tool-row"><button type="button" class="round" data-size="-1" hidden>ಅ−<span class="sr"> ${c.t('ಚಿಕ್ಕ ಅಕ್ಷರ', 'Smaller text')}</span></button><button type="button" class="round" data-size="1" hidden>ಅ+<span class="sr"> ${c.t('ದೊಡ್ಡ ಅಕ್ಷರ', 'Larger text')}</span></button><button type="button" class="round" data-speak aria-pressed="false" aria-label="${c.t('ಓದಿ ಕೇಳಿಸು', 'Read aloud')}" hidden>${icon('speaker')}</button></span></div>
+          <span class="tool-row"><button type="button" class="round" data-size="-1" hidden>ಅ−<span class="sr"> ${c.t('ಚಿಕ್ಕ ಅಕ್ಷರ', 'Smaller text')}</span></button><button type="button" class="round" data-size="1" hidden>ಅ+<span class="sr"> ${c.t('ದೊಡ್ಡ ಅಕ್ಷರ', 'Larger text')}</span></button></span></div>
         <div class="verse verse-main" id="verse" lang="kn">${marked}</div>
         <p class="hint quiet" data-hint hidden>${c.t('ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ನೋಡಲು ಪದವನ್ನು ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ಬರೆಯಲು ಸಾಲನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.', 'Press a word for its meaning and use. Select a passage to write a note.')}</p>
-        <div class="actions"><button type="button" class="button button-plain" data-meanings="${v.id}" aria-expanded="false" hidden>${icon('text')}${c.t('ಪದಗಳ ಅರ್ಥ', 'Meanings')}</button>${saveButton(c, v.id)}<button type="button" class="button button-plain" data-copy-verse hidden>${c.t('ನಕಲಿಸು', 'Copy')}</button><button type="button" class="round" data-share aria-label="${c.t('ಹಂಚಿಕೊಳ್ಳಿ', 'Share')}" hidden>${icon('share')}</button><a class="button button-plain" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}">${icon('quote')}${c.t('ಉಲ್ಲೇಖಿಸಿ', 'Cite')}</a>${c.isAdmin ? html`<a class="button button-plain" href="${c.href(`/admin/vachanas/${v.id}/edit`)}">${icon('edit')}${c.t('ತಿದ್ದು', 'Edit')}</a>` : ''}</div>
+        <div class="actions">${verseTools(c, v)}${c.isAdmin ? html`<a class="button button-plain" href="${c.href(`/admin/vachanas/${v.id}/edit`)}">${icon('edit')}${c.t('ತಿದ್ದು', 'Edit')}</a>` : ''}</div>
         ${v.meaning?.trim() ? html`<section><h2>${c.t('ಅರ್ಥ', 'Meaning')}</h2><p>${v.meaning}</p></section>` : ''}
       </article>
       <section id="notes" data-notes><h2>${c.t('ಟಿಪ್ಪಣಿಗಳು', 'Notes')}</h2><div data-notes-list><p class="quiet">${c.t('ಟಿಪ್ಪಣಿ ಬರೆಯಲು ವಚನದ ಭಾಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.', 'Select part of the vachana to write a note.')} ${c.user ? '' : html`<a href="${c.href(`/login?next=${encodeURIComponent(vachanaPath(v))}`)}">${c.t('ಪ್ರವೇಶಿಸಿ', 'Sign in')}</a>`}</p></div></section>

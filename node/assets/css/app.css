@@ -100,6 +100,26 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .button .icon { width: 20px; height: 20px; }
 .button-plain { background: var(--fill); color: var(--accent); }
 .button-danger { color: var(--bad); }
+/* The tools of a vachana. Their names show in a tooltip, or under the icon on a touch screen. */
+.tools { display: flex; gap: 8px; min-width: 0; }
+.tool { position: relative; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); text-decoration: none; cursor: pointer; }
+.tool .icon { width: 21px; height: 21px; }
+.tool[aria-pressed="true"], .tool[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+.today .tools { margin-top: 14px; }
+@media (hover: hover) {
+  .tool > span { position: absolute; z-index: 5; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; padding: 4px 10px; border-radius: 9px; background: var(--ink); color: var(--ground); font-size: .875rem; line-height: 1.5; white-space: nowrap; opacity: 0; pointer-events: none; }
+  .tool:hover > span, .tool:focus-visible > span { opacity: 1; }
+  .tool:not([aria-pressed="true"], [aria-expanded="true"]):hover { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+}
+@media (hover: none) {
+  .actions > .tools { flex: 1 1 100%; } .tools { justify-content: space-between; gap: 4px; }
+  .tool { flex: 1 1 0; min-width: 0; max-width: 64px; height: 56px; align-content: center; gap: 3px; } .tool > span { font-size: .75rem; line-height: 1.3; white-space: nowrap; }
+}
+@media (hover: none) and (max-width: 349px) { .tools { flex-wrap: wrap; } .tool { flex: 1 0 28%; max-width: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .tool, .tool .icon { transition: scale .35s cubic-bezier(.34, 1.8, .6, 1), rotate .35s cubic-bezier(.34, 1.8, .6, 1), background-color .2s; } .tool > span { transition: opacity .15s .1s; }
+  .tool:hover .icon { scale: 1.12; rotate: -6deg; } .tool:active { scale: .88; }
+}
 .button:active, .round:active, .chip:active { opacity: .6; }
 .button:disabled, form[aria-busy="true"] .button { opacity: .5; cursor: default; }
 .actions, .tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

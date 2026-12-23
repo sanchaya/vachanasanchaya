@@ -439,7 +439,7 @@ function verseTools(root, verse, poet, url, text = verse.textContent) {
   share.hidden = false;
   share.addEventListener('click', () => { if (navigator.share) navigator.share({ title: `${text.trim().split('\n')[0]} (${poet.trim()})`, url }).catch(() => {}); else copy(url); });
 }
-const today = () => { const v = $('[data-today] .verse'); if (v) verseTools($('[data-today]'), v, v.dataset.poet, v.dataset.url); };
+const today = () => { const v = $('[data-today] .verse'); if (v) { showSaved($('[data-today]')); verseTools($('[data-today]'), v, v.dataset.poet, v.dataset.url); } };
 today();
 
 /** Makes the buttons of a vachana that was brought into the page work. */
