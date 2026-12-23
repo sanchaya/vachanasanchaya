@@ -1,4 +1,4 @@
-import { addressesIn } from '../books.js';
+import { BOOK_COLUMNS, importBooks, addressesIn } from '../books.js';
 import { Readable } from 'node:stream';
 import yazl from 'yazl';
 import { ROLES } from '../security.js';
@@ -263,34 +263,19 @@ ${value}</textarea></label>`;
 
   // ---- Books from a file
 
-  const COLUMNS = { title: 'title', author: 'author', publisher: 'publisher', year: 'published_year', language: 'language', isbn: 'isbn', read_url: 'read_url', cover_url: 'cover_url', buy_urls: 'buy_urls' };
   app.get('/admin/books/import', only, async (req, reply) => {
     const { c } = req;
     return reply.page(page(c, '/admin/books', c.t('CSV ಸೇರಿಸು', 'Import CSV'), html`<p><a class="backlink" href="${c.href('/admin/books')}">${icon('back')}${c.t('ಪುಸ್ತಕಗಳು', 'Books')}</a></p><h1>${c.t('CSV ಕಡತದಿಂದ ಸೇರಿಸು', 'Import from a CSV file')}</h1>
-      <p class="lead">${c.t('ಮೊದಲ ಸಾಲಿನಲ್ಲಿ ಈ ಹೆಸರುಗಳಿರಲಿ. title ಮಾತ್ರ ಅಗತ್ಯ.', 'The first line names the columns. Only title is required.')} <code>${Object.keys(COLUMNS).join(', ')}</code></p>
+      <p class="lead">${c.t('ಮೊದಲ ಸಾಲಿನಲ್ಲಿ ಈ ಹೆಸರುಗಳಿರಲಿ. title ಮಾತ್ರ ಅಗತ್ಯ.', 'The first line names the columns. Only title is required.')} <code>${Object.keys(BOOK_COLUMNS).join(', ')}</code></p>
       <form method="post" action="${c.href('/admin/books/import')}" class="stack"><label class="field"><span>${c.t('ಕಡತ', 'File')}</span><input type="file" accept=".csv,text/csv,text/plain" data-into="csv"></label><label class="field"><span>${c.t('ಅಥವಾ ಇಲ್ಲಿ ಅಂಟಿಸಿ', 'Or paste it here')}</span><textarea name="csv" id="csv" rows="10" required></textarea></label><label class="check"><input type="checkbox" name="replace" value="1"> ${c.t('ಈಗಾಗಲೇ ಇರುವ ಪುಸ್ತಕಗಳ ವಿವರವನ್ನು ಬದಲಿಸು', 'Replace the details of books that are already there')}</label><button class="button">${c.t('ಸೇರಿಸು', 'Import')}</button></form>`));
   });
   app.post('/admin/books/import', { ...only, bodyLimit: 10 * 1024 * 1024 }, async (req, reply) => {
     const { c } = req;
-    const [heads = [], ...rows] = parseCsv(String(req.body.csv ?? ''));
-    const names = heads.map((h) => COLUMNS[h.trim().toLowerCase()]);
-    if (!names.includes('title')) return back(c, reply, '/admin/books/import', 'ಮೊದಲ ಸಾಲಿನಲ್ಲಿ title ಎಂಬ ಕಾಲಂ ಇಲ್ಲ.', 'The first line has no column named title.', 'error');
-    // One free copy is one book. Without it, the edition tells books apart.
-    const same = (b) => b.read_url ?? [b.title, b.author, b.publisher, b.published_year].join('|');
-    const have = new Map((await db.all('SELECT * FROM books')).map((b) => [same(b), b]));
-    const list = []; let added = 0; let replaced = 0; let skipped = 0;
-    for (const r of rows) {
-      const book = read(ENTITIES.books, Object.fromEntries(names.flatMap((n, i) => (n ? [[n, r[i]]] : []))));
-      const old = have.get(same(book));
-      for (const n of Object.keys(book)) if (!names.includes(n)) delete book[n]; // a column that the file lacks keeps its value
-      if (!book.title || (old && !(req.body.replace && old.id))) { skipped++; continue; }
-      if (old) { list.push(db.updating('books', old.id, book)); replaced++; } else {
-        list.push([`INSERT INTO books (${Object.keys(book)}, created_at, updated_at) VALUES (${Object.keys(book).map(() => '?')}, ?, ?)`, ...Object.values(book), now(), now()]); added++;
-      }
-      have.set(same(book), {});
-    }
-    if (list.length) { await db.batch(list); await site.log(c.user, 'import', 'Book', null, { added, replaced }); await site.changed(); }
-    return back(c, reply, '/admin/books', `${c.n(added)} ಸೇರಿಸಲಾಗಿದೆ, ${c.n(replaced)} ಬದಲಿಸಲಾಗಿದೆ, ${c.n(skipped)} ಬಿಡಲಾಗಿದೆ.`, `${added} added, ${replaced} replaced, ${skipped} left as they were.`, list.length ? 'ok' : 'error');
+    const done = await importBooks(db, parseCsv(String(req.body.csv ?? '')), Boolean(req.body.replace));
+    if (!done) return back(c, reply, '/admin/books/import', 'ಮೊದಲ ಸಾಲಿನಲ್ಲಿ title ಎಂಬ ಕಾಲಂ ಇಲ್ಲ.', 'The first line has no column named title.', 'error');
+    const { added, replaced, skipped } = done;
+    if (added + replaced) { await site.log(c.user, 'import', 'Book', null, { added, replaced }); await site.changed(); }
+    return back(c, reply, '/admin/books', `${c.n(added)} ಸೇರಿಸಲಾಗಿದೆ, ${c.n(replaced)} ಬದಲಿಸಲಾಗಿದೆ, ${c.n(skipped)} ಬಿಡಲಾಗಿದೆ.`, `${added} added, ${replaced} replaced, ${skipped} left as they were.`, added + replaced ? 'ok' : 'error');
   });
 
   // ---- People

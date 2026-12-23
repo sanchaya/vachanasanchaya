@@ -380,7 +380,8 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 /* Books stand in rows that slide sideways. The covers take the height that the window leaves, so the page itself need not scroll. */
 .shelf { --rows: 2; --text: 5.4rem; --around: 15rem; --cover: clamp(100px, calc((100dvh - var(--around)) / var(--rows) - var(--text)), 240px);
   list-style: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: max(8.5rem, calc(var(--cover) * .72)); gap: 14px 18px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 4px; }
-.shelf > li { scroll-snap-align: start; min-width: 0; } .shelf:has(.chip) { --text: 8rem; grid-auto-columns: max(10rem, calc(var(--cover) * .72)); }
+.shelf > li { scroll-snap-align: start; min-width: 0; } .stores li > p { display: flex; flex-wrap: wrap; gap: 6px; }
+.shelf:has(.chip) { --text: 8rem; grid-auto-columns: max(10rem, calc(var(--cover) * .72)); } .shelf.stores.books { --rows: 1; --text: 17rem; grid-auto-columns: 11rem; }
 /* The sources wrap, so that nothing on their page slides sideways. */
 .sources { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 10px; }
 .sources > li { padding: 9px 13px; border-radius: 12px; line-height: 1.45; background: var(--surface); border: 1px solid var(--line); } .sources small { display: block; color: var(--quiet); line-height: 1.45; }
