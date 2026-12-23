@@ -63,7 +63,7 @@ const ENTITIES = {
   },
   ...ENGAGE_ENTITIES,
 };
-const PAGES = [['about', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About', '/about_us'], ['help', 'ಸಹಾಯ', 'Help', '/help']];
+const PAGES = [['about', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About', '/about_us'], ['help', 'ಸಹಾಯ', 'Help', '/help'], ['terms', 'ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use', '/terms']];
 const PAGE_FIELDS = ['title', 'body'];
 const BROKEN = ['õ', 'ø', 'À', 'Õ', 'ý', '\ufffd'];
 
@@ -487,7 +487,7 @@ ${value}</textarea></label>`;
   app.get('/admin/pages', only, async (req, reply) => {
     const { c } = req;
     const own = new Set((await db.all("SELECT slug, locale FROM static_pages WHERE body > ''")).map((p) => `${p.slug}.${p.locale}`));
-    return reply.page(page(c, '/admin/pages', c.t('ಪುಟಗಳು', 'Pages'), html`<h1>${c.t('ಪುಟಗಳು', 'Pages')}</h1><p class="lead">${c.t('ಇಲ್ಲಿ ಬರೆದ ಪಠ್ಯ ತಾಣದ ಮೂಲ ಪಠ್ಯದ ಬದಲು ಕಾಣುತ್ತದೆ. ಖಾಲಿ ಬಿಟ್ಟರೆ ಮೂಲ ಪಠ್ಯ ಮರಳುತ್ತದೆ.', 'Text written here replaces the built-in text of the page. Leave it empty to bring the built-in text back.')}</p><ul class="group">${PAGES.flatMap(([slug, kn, en]) => ['kn', 'en'].map((l) => html`<li><a href="${c.href(`/admin/pages/${slug}.${l}`)}"><span>${c.t(kn, en)}, ${l === 'kn' ? 'ಕನ್ನಡ' : 'English'}</span><span class="quiet">${own.has(`${slug}.${l}`) ? c.t('ನಿಮ್ಮ ಪಠ್ಯ', 'Your text') : c.t('ಮೂಲ ಪಠ್ಯ', 'Built-in text')}</span>${icon('chevron')}</a></li>`))}</ul>`));
+    return reply.page(page(c, '/admin/pages', c.t('ಪುಟಗಳು', 'Pages'), html`<h1>${c.t('ಪುಟಗಳು', 'Pages')}</h1><p class="lead">${c.t('ಇಲ್ಲಿ ಬರೆದ ಪಠ್ಯ ತಾಣದ ಮೂಲ ಪಠ್ಯದ ಬದಲು ಕಾಣುತ್ತದೆ. ಖಾಲಿ ಬಿಟ್ಟರೆ ಮೂಲ ಪಠ್ಯ ಮರಳುತ್ತದೆ.', 'Text written here replaces the built-in text of the page. Leave it empty to bring the built-in text back.')}</p><ul class="group">${PAGES.filter(([slug]) => slug !== 'terms' || site.literature.terms).flatMap(([slug, kn, en]) => ['kn', 'en'].map((l) => html`<li><a href="${c.href(`/admin/pages/${slug}.${l}`)}"><span>${c.t(kn, en)}, ${l === 'kn' ? 'ಕನ್ನಡ' : 'English'}</span><span class="quiet">${own.has(`${slug}.${l}`) ? c.t('ನಿಮ್ಮ ಪಠ್ಯ', 'Your text') : c.t('ಮೂಲ ಪಠ್ಯ', 'Built-in text')}</span>${icon('chevron')}</a></li>`))}</ul>`));
   });
   const pageId = (s) => { const [slug, locale] = String(s).split('.'); return PAGES.some(([p]) => p === slug) && ['kn', 'en'].includes(locale) ? { slug, locale } : null; };
   const ownPage = ({ slug, locale }) => db.get('SELECT * FROM static_pages WHERE slug = ? AND locale = ?', slug, locale);
