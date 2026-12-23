@@ -62,7 +62,7 @@ ${site.config.googleVerification && html`<meta name="google-site-verification" c
 <meta name="twitter:card" content="${picture || logo ? 'summary_large_image' : 'summary'}">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
-${logo ? html`<link rel="icon" href="${c.iconFile('logo.png')}" type="image/png">` : html`<link rel="icon" href="/icon.svg" type="image/svg+xml">`}<link rel="apple-touch-icon" href="${c.iconFile('180.png')}"><link rel="manifest" href="/manifest.webmanifest">
+${logo ? html`<link rel="icon" href="${c.iconFile('logo.png')}" type="image/png">` : html`<link rel="icon" href="/icon.svg" type="image/svg+xml">`}<link rel="apple-touch-icon" href="${c.iconFile('180.png')}"><link rel="manifest" href="${href('/manifest.webmanifest')}"><meta name="apple-mobile-web-app-title" content="${name}">
 <link rel="preload" href="${asset('sans.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('app.css')}">
 <script src="${asset('theme.js')}"></script>
@@ -83,7 +83,7 @@ ${data && html`<script type="application/ld+json">${json(data)}</script>`}
       <button type="button" class="round" popovertarget="menu" aria-label="${t('ಮೆನು', 'Menu')}">${icon('text')}</button>
     </div>
   </div>
-  <nav id="menu" class="menu" popover aria-label="${t('ಎಲ್ಲ ಪುಟಗಳು', 'All pages')}"><div class="menu-main">${NAV.map(item)}${more.filter((m) => m[3]).map(item)}</div>${more.filter((m) => !m[3]).map(item)}${item(c.user ? [home(c.user), 'ನನ್ನ ಖಾತೆ', 'My account'] : ['/login', 'ಪ್ರವೇಶ', 'Sign in'])}</nav>
+  <nav id="menu" class="menu" popover aria-label="${t('ಎಲ್ಲ ಪುಟಗಳು', 'All pages')}"><div class="menu-main">${NAV.map(item)}${more.filter((m) => m[3]).map(item)}</div><button type="button" class="menu-item" data-install hidden>${icon('download')}${t('ಆ್ಯಪ್ ಆಗಿ ಹಾಕಿಕೊಳ್ಳಿ', 'Install the app')}</button>${more.filter((m) => !m[3]).map(item)}${item(c.user ? [home(c.user), 'ನನ್ನ ಖಾತೆ', 'My account'] : ['/login', 'ಪ್ರವೇಶ', 'Sign in'])}<template data-icons>${['share', 'addbox', 'check', 'more', 'close'].map((n) => html`<span data-icon="${n}">${icon(n)}</span>`)}</template></nav>
 </header>
 <main id="main" class="page${wide ? ' page-wide' : ''}" tabindex="-1">
 ${c.flash && html`<p class="notice ${c.flash.kind === 'error' ? 'notice-bad' : ''}" role="status">${c.flash.text}</p>`}

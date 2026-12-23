@@ -272,11 +272,9 @@ showSaved();
 /** Stores the saved list and its texts, so that sw.js can show them without a connection. */
 async function storeSaved() {
   if (!globalThis.caches || !navigator.serviceWorker) return;
-  await navigator.serviceWorker.register('/sw.js');
   const page = $('a[href$="/saved"]').href;
-  const loaded = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => ['/assets/', '/icons/'].some((p) => u.startsWith(location.origin + p)));
   const texts = Object.values(lists()).filter((ids) => ids.length).map((ids) => `${page}?ids=${ids.slice(0, 500).join(',')}`);
-  const urls = new Set([page, ...texts, ...loaded]);
+  const urls = new Set([page, ...texts]);
   const saved = await caches.open('saved');
   for (const url of urls) {
     const r = await fetch(url, { credentials: 'omit' });
@@ -284,7 +282,9 @@ async function storeSaved() {
   }
   for (const r of await saved.keys()) if (!urls.has(r.url)) await saved.delete(r);
 }
-const offline = () => storeSaved().catch(() => {}); // the site works without it
+// Moving to another page stops it, so the next page finishes the work. The site works without it.
+const offline = () => { store.set('unstored', true); return storeSaved().then(() => store.set('unstored', false)).catch(() => {}); };
+if (store.get('unstored')) offline();
 
 const savedBox =$('[data-saved]');
 if (savedBox) {
@@ -465,7 +465,7 @@ function verseTools(root, verse, poet, url, text = verse.textContent) {
   readAloud($('[data-speak]', root), text);
   const copyVerse = $('[data-copy-verse]', root);
   copyVerse.hidden = false;
-  copyVerse.addEventListener('click', () => copy(`${verse.textContent.trim()}\n\n${poet.trim()}\n${url}`));
+  copyVerse.addEventListener('click', () => copy(`${verse.textContent.trim()}\n\n${/[ಅ-ಹ]/.test(verse.textContent) ? poet.trim() : romanize(poet.trim())}\n${url}`));
   const share = $('[data-share]', root);
   if (!share) return;
   share.hidden = false;
@@ -483,7 +483,20 @@ function wireVachana(root) {
   const verse = $('[data-verse]', root);
   showSaved(root);
   verseTools(root, verse, verse.dataset.poet, verse.dataset.url);
-  wireWords(root, verse);
+  // The same choice as on the reading page, kept for the next vachana.
+  const iso = $('[data-iso]', root);
+  const texts = [];
+  for (const walk = document.createTreeWalker(verse, NodeFilter.SHOW_TEXT); walk.nextNode();) texts.push([walk.currentNode, walk.currentNode.data]);
+  const show = (on) => {
+    for (const [node, text] of texts) node.data = on ? romanize(text) : text; // letter by letter, so the marked word stays marked
+    verse.lang = on ? 'kn-Latn' : 'kn';
+    verse.classList.toggle('words', !on);
+    iso.setAttribute('aria-pressed', String(on));
+  };
+  iso.hidden = false;
+  iso.addEventListener('click', () => { const on = verse.lang === 'kn'; store.set('script', on ? 'iso' : 'kn'); show(on); });
+  wireWords(root, verse, () => verse.lang === 'kn');
+  if (store.get('script') === 'iso') show(true);
 }
 // On a wide screen the whole vachana stays beside the lines that have the word.
 const beside = $('.beside aside');
@@ -726,4 +739,29 @@ if (analytics) {
   globalThis.gtag = function gtag() { dataLayer.push(arguments); }; // the tag reads this exact object
   gtag('js', new Date()); gtag('config', analytics);
   document.head.append(el('script', { async: true, src: `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analytics)}` }));
+}
+
+// ---- As an app
+
+if (navigator.serviceWorker && !navigator.connection?.saveData) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {})); // the site works without it
+import('./install.js').then(({ install }) => install({ $, el, t, store, icon: (name) => $('[data-icons]').content.querySelector(`[data-icon="${name}"] svg`).cloneNode(true) }));
+const readBox = $('[data-read]');
+if (readBox) {
+  const again = $('[data-again]');
+  again.hidden = false;
+  again.addEventListener('click', () => location.reload());
+  (async () => {
+    const read = await caches.open('read');
+    const seen = new Set();
+    for (const request of (await read.keys()).reverse()) {
+      const { pathname } = new URL(request.url);
+      if (seen.has(pathname)) continue;
+      seen.add(pathname);
+      const page = new DOMParser().parseFromString(await (await read.match(request)).text(), 'text/html');
+      const poet = $('.reader-head a', page)?.textContent ?? '';
+      const line = ($('.verse', page)?.textContent ?? '').trim().split('\n')[0];
+      if (line) $('ul', readBox).append(el('li', {}, el('a', { href: pathname, class: 'verse-link' }, el('span', {}, line, el('small', {}, poet)))));
+    }
+    readBox.hidden = !seen.size;
+  })().catch(() => {});
 }

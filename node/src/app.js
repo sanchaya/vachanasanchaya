@@ -30,6 +30,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   const app = Fastify({
     logger: config.log ?? false,
     trustProxy: config.trustProxy,
+    return503OnClosing: false, // whoever is connected during a restart still gets a page
     bodyLimit: 1024 * 1024,
     routerOptions: { ignoreTrailingSlash: true, maxParamLength: 400 },
     // "/en/vachanas" is "/vachanas" in English.

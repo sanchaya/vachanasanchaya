@@ -35,7 +35,7 @@ browser ── nginx ── Node.js (Fastify) ── SQLite file, or MySQL / Mar
 
 **SQL is written once** for all databases. Avoid functions that only one of them has. The tests run on both.
 
-**Saved vachanas can be read without a connection.** Saving one stores the saved list and its texts in the browser. `public/sw.js` shows them when the network fails, and does nothing otherwise.
+**The site is also an app.** Browsers can install it, and `assets/js/install.js` offers that in the menu and once in a small invitation. `assets/js/sw.js` keeps the styles, scripts and fonts of the present version, the saved vachanas, and the last 60 vachanas opened, and shows them where there is no connection. Pages come from the network whenever there is one, so an installed app is never behind. Pages made for a signed-in person are not kept.
 
 **A shared link shows its page.** The address of the picture holds what to draw, packed and signed, so nothing is stored and nobody can have other words drawn. Pictures are drawn one at a time, at most 20 wait, and beyond that the general picture is shown. With `SECRET_KEY` changed, old picture addresses stop working and apps fetch new ones.
 

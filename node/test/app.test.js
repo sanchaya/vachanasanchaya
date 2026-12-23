@@ -363,3 +363,20 @@ test('a shared link has a picture of its page and keeps its settings', async () 
   assert.equal((await ask(`/share/${body}A.${sign}.png`)).statusCode, 404);
   assert.equal((await ask(`/share/${body}.${'A'.repeat(22)}.png`)).statusCode, 404);
 });
+
+test('the site can be installed, and what it needs without a connection exists', async () => {
+  for (const lang of ['', '/en']) {
+    const m = (await ask(`${lang}/manifest.webmanifest`)).json();
+    assert.equal(m.id, '/');
+    assert.ok(m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
+    assert.match((await ask(`${lang}/offline`)).body, /data-read/);
+  }
+  const worker = await ask('/sw.js');
+  assert.match(worker.headers['cache-control'], /max-age=0/);
+  const files = JSON.parse(worker.body.match(/const SHELL = (\[.*\]);/)[1]);
+  assert.ok(files.some((f) => f.endsWith('.css')) && files.some((f) => f.includes('logo')));
+  for (const f of files) assert.equal((await ask(f)).statusCode, 200, f);
+  // sw.js keeps only pages that say "public".
+  assert.match((await ask(await path(1))).headers['cache-control'], /public/);
+  assert.doesNotMatch((await ask(await path(1), { as: 'scholar' })).headers['cache-control'], /public/);
+});

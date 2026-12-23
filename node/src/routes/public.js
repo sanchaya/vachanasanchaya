@@ -1,13 +1,15 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { html, icon, raw } from '../html.js';
 import { fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
 import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { bibtex, citations } from '../cite.js';
-import { MEANINGS_AN_HOUR } from '../security.js';
+import { MEANINGS_AN_HOUR, sha256 } from '../security.js';
 import { HELP } from '../views/pages.js';
 import { lineItem, lineRow } from './research.js';
 
+const PUBLIC = new URL('../../public/', import.meta.url).pathname;
 const PER_PAGE = 30;
 const matchSelect = (c, type) => select('search_type', c.t('ಹೊಂದಿಕೆ', 'Match'), MODES.map(([v, kn, en]) => [v, c.t(kn, en)]), type);
 // Several vachanakaras can be chosen. The chosen ones stand below the form as tags, and the menu adds one more.
@@ -262,7 +264,7 @@ export default async function publicRoutes(app, site) {
     if (req.query.part) return reply.page(html`<header class="reader-head"><h2><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a></h2><p class="quiet">${v.vachanaid ? `${c.t('ವಚನದ ಸಂಖ್ಯೆ', 'Vachana number')}: ${c.n(v.vachanaid)}` : ''}${v.book_name ? html` <span lang="kn">${v.book_name}</span>` : ''}</p></header>
       <div class="verse verse-main" lang="kn" data-verse data-url="${site.url(vachanaPath(v))}" data-poet="${v.poet}">${marked}</div>
       ${v.meaning?.trim() ? html`<p>${v.meaning}</p>` : ''}
-      <div class="actions"><a class="button" href="${c.href(vachanaPath(v))}${q ? `?${new URLSearchParams({ q, m: req.query.m ?? '' })}` : ''}">${c.t('ಅಧ್ಯಯನ ಮಾಡಿ', 'Study')}</a>${verseTools(c, v)}</div>
+      <div class="actions"><a class="button" href="${c.href(vachanaPath(v))}${q ? `?${new URLSearchParams({ q, m: req.query.m ?? '' })}` : ''}">${c.t('ಅಧ್ಯಯನ ಮಾಡಿ', 'Study')}</a>${verseTools(c, v, { script: true })}</div>
       ${feedbackForm(c, 'Vachana', v.id)}`);
     // Inside a longer work the neighbours follow its order, otherwise the author's texts.
     const near = (cmp, order) => (v.book_id && v.position !== null
@@ -508,10 +510,29 @@ export default async function publicRoutes(app, site) {
   // ---- For machines
 
   app.get('/icon.svg', (req, reply) => reply.type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${site.literature.accent?.[0] ?? '#7a4574'}"/><text x="32" y="45" font-family="Noto Serif Kannada, Kannada Sangam MN, Tunga, serif" font-size="40" font-weight="600" text-anchor="middle" fill="#fff">${site.literature.mark}</text></svg>`));
-  app.get('/manifest.webmanifest', (req, reply) => reply.type('application/manifest+json').send(JSON.stringify({
-    name: site.literature.name.join(' '), short_name: site.literature.name[0], lang: 'kn', start_url: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff',
-    icons: [180, 512].map((n) => ({ src: req.c.iconFile(`${n}.png`), sizes: `${n}x${n}`, type: 'image/png' })),
-  })));
+  app.get('/manifest.webmanifest', (req, reply) => {
+    const { c } = req;
+    const image = (file, size, purpose) => (c.iconFile(file) ? [{ src: c.iconFile(file), sizes: `${size}x${size}`, type: 'image/png', purpose }] : []);
+    const shortcut = (kn, en, url) => ({ name: c.t(kn, en), url: c.href(url) });
+    return reply.type('application/manifest+json').send(JSON.stringify({
+      id: '/', name: site.literature.name.join(' '), short_name: c.name, description: site.literature.seo && c.t(...site.literature.seo.description), lang: c.locale,
+      start_url: c.href('/'), scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', categories: ['books', 'education'],
+      icons: [...image('180.png', 180, 'any'), ...image('512.png', 512, 'any'), ...image('maskable.png', 512, 'maskable')],
+      shortcuts: [shortcut('ಹುಡುಕು', 'Search', '/vachanas?focus=1'), shortcut('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas', '/vachanas/saved'), shortcut('ಸಂಶೋಧನೆ', 'Research', '/researches')],
+    }));
+  });
+  // What the app shows where there is no connection and nothing was kept. The list is filled in by app.js.
+  app.get('/offline', (req, reply) => {
+    const { c } = req;
+    return reply.page(layout(c, { title: c.t('ಸಂಪರ್ಕವಿಲ್ಲ', 'No connection'), noindex: true, body: html`<div class="empty"><h1>${c.t('ಅಂತರಜಾಲ ಸಂಪರ್ಕವಿಲ್ಲ', 'You are not connected')}</h1>
+      <p>${c.t('ಹುಡುಕಾಟ ಮತ್ತು ಸಂಶೋಧನೆಗೆ ಸಂಪರ್ಕ ಬೇಕು. ಉಳಿಸಿದ ಮತ್ತು ಇತ್ತೀಚೆಗೆ ಓದಿದ ವಚನಗಳನ್ನು ಈಗಲೂ ಓದಬಹುದು.', 'Search and research need a connection. You can still read saved and recently opened vachanas.')}</p>
+      <p class="actions"><button type="button" class="button" data-again hidden>${c.t('ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', 'Try again')}</button><a class="button button-plain" href="${c.href('/vachanas/saved')}">${icon('bookmark')}${c.t('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas')}</a></p></div>
+      <section data-read hidden><h2>${c.t('ಇತ್ತೀಚೆಗೆ ಓದಿದವು', 'Recently opened')}</h2><ul class="group" lang="kn"></ul></section>` }));
+  });
+  const files = ['assets', 'icons'].flatMap((d) => (existsSync(`${PUBLIC}${d}`) ? readdirSync(`${PUBLIC}${d}`) : []).filter((f) => (d === 'icons' ? /-(logo|wordmark|180)\.png$/.test(f) && f.startsWith(`${site.literature.id}-`) : !/\.(br|gz|json)$/.test(f))).map((f) => (d === 'icons' ? site.icons.get(f) : `/assets/${f}`)));
+  const worker = readFileSync(new URL('../../assets/js/sw.js', import.meta.url), 'utf8');
+  const version = sha256(files.join() + worker).slice(0, 10);
+  app.get('/sw.js', (req, reply) => reply.type('text/javascript; charset=utf-8').send(`const VERSION = '${version}';\nconst SHELL = ${JSON.stringify(files)};\n${worker}`));
   app.get('/robots.txt', (req, reply) => reply.type('text/plain; charset=utf-8').send(`# These two only train or feed other products
 User-agent: GPTBot
 User-agent: ChatGPT-User
