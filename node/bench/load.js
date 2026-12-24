@@ -24,7 +24,7 @@ const MIX = [
   [8, 'vachanakara page', () => vachanakaaraPath(pick(poets))],
   [5, 'home and lists', () => pick(['/', '/en', '/vachanakaaras', `/word_lists?page=${1 + Math.floor(Math.random() * 50)}`, `/glossaries?page=${1 + Math.floor(Math.random() * 50)}`])],
   [12, 'search', () => `/vachanas?vachana=${word()}${pick(['', '', '&search_type=like_search'])}`],
-  [5, 'word page', () => `/researches/${word()}`],
+  [5, 'word page', () => `/research/${word()}`],
   [5, 'research: lines and neighbours', () => `/vachanas?vachana=${word()}&view=${pick(['kwic', 'near', 'spread'])}`],
   [3, 'research: compare and phrases', () => pick([`/compare?a=${pick(poets).id}&b=${pick(poets).id}`, `/ngram?words=${word()},${word()}`, `/phrases?n=${pick([2, 3, 4])}&page=${pick([1, 2, 3])}`])],
 ];

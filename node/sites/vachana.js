@@ -45,7 +45,7 @@ const FEATURES = [
   ]],
   ['chart', 'ಸಂಶೋಧಿಸಿ', 'Research', [
     ['/vachanas?view=kwic&vachana=ಅನುಭಾವ', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'ಪದದ ಪ್ರತಿ ಬಳಕೆ, ಅದರ ಸಾಲಿನೊಂದಿಗೆ', 'Every use of a word, in its line'],
-    ['/researches', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಯಾರಲ್ಲಿ', 'Which words come how often, and with whom'],
+    ['/research', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಯಾರಲ್ಲಿ', 'Which words come how often, and with whom'],
     ['/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', 'ಪದಗಳ ಹೋಲಿಕೆ', 'Words side by side', 'ಶತಮಾನ ಮತ್ತು ವಚನಕಾರರ ಪ್ರಕಾರ ನಕ್ಷೆ', 'A chart by century or by vachanakara'],
     ['/vachanas?view=near&vachana=ಲಿಂಗ', 'ಜೊತೆಯ ಪದಗಳು', 'Nearby words', 'ಒಂದು ಪದದ ಹತ್ತಿರ ಹೆಚ್ಚಾಗಿ ಬರುವ ಪದಗಳು', 'The company a word keeps'],
     ['/phrases', 'ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'Repeated phrases', 'ಎರಡರಿಂದ ಐದು ಪದಗಳ ಗುಚ್ಛಗಳು', 'Runs of two to five words that recur'],

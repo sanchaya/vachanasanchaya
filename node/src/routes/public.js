@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { html, icon, raw } from '../html.js';
 import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
+import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { choices, filterNames, narrow, amazonSearch, archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
@@ -63,7 +63,7 @@ export default async function publicRoutes(app, site) {
         <section><h2 class="sr">${c.t('ಮೊದಲ ಅಕ್ಷರದಿಂದ ಓದಿ', 'Browse by first letter')}</h2>${letters(c, null, (l) => c.href(`/vachanas?start_letter=${l}`), site.corpus.vachanaLetters())}</section>
         <section><h2 class="sr">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</h2><ul class="group group-two">${poets.map((p) => html`<li><a href="${c.href(vachanakaaraPath(p))}"><span>${p.name}</span><span class="quiet">${c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}<li><a href="${c.href('/vachanakaaras')}"><span>${c.t('ಎಲ್ಲ ವಚನಕಾರರು', 'All vachanakaras')}</span>${icon('chevron')}</a></li></ul></section>
         <section><h2 class="sr">${c.t('ಸಂಶೋಧನೆಗೆ', 'For research')}</h2><ul class="group group-tall">
-          ${[['/researches', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಆರಂಭ ಅಥವಾ ಕೊನೆಯ ಪ್ರಕಾರ', 'Counts for every word, by beginning or ending'],
+          ${[['/research', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಆರಂಭ ಅಥವಾ ಕೊನೆಯ ಪ್ರಕಾರ', 'Counts for every word, by beginning or ending'],
             ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'ಪದದ ಪ್ರತಿ ಬಳಕೆಯನ್ನು ಅದರ ಸುತ್ತಲಿನ ಪದಗಳೊಂದಿಗೆ ನೋಡಿ', 'Every use of a word with the words around it'],
             ['/phrases', 'ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'Repeated phrases', 'ಎರಡರಿಂದ ಐದು ಪದಗಳ ಗುಚ್ಛಗಳು', 'Runs of two to five words that recur'],
             ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare vachanakaras', 'ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರಿಗಿಂತ ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು', 'Words one poet uses more than another'],
@@ -97,7 +97,7 @@ export default async function publicRoutes(app, site) {
       ${q && view === 'list' ? '' : select('start_letter', c.t('ವಚನದ ಮೊದಲ ಅಕ್ಷರ', 'Vachana begins with'), [['', c.t('ಯಾವುದಾದರೂ', 'Any letter')], ...[...new Set([...(letter ? [letter] : []), ...site.corpus.letters])].map((l) => [l, l])], letter)}</div>${poetTags(c, poet)}</form>`;
 
     if (!q) {
-      if (kwic) return reply.page(layout(c, { title: c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'), active: '/researches', body: html`<h1>${c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance')}</h1>${researchTabs(c, '/vachanas?view=kwic')}
+      if (kwic) return reply.page(layout(c, { title: c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'), tab: '/vachanas?view=kwic', body: html`<h1>${c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance')}</h1>
         <p class="lead">${c.t('ಒಂದು ಪದದ ಪ್ರತಿ ಬಳಕೆಯನ್ನು ಒಂದರ ಕೆಳಗೊಂದು ಸಾಲಾಗಿ ನೋಡಿ. ಎಡ ಅಥವಾ ಬಲಗಡೆಯ ಪದದ ಪ್ರಕಾರ ಜೋಡಿಸಿದರೆ ಬಳಕೆಯ ಮಾದರಿಗಳು ಕಾಣುತ್ತವೆ.', 'See every use of a word lined up in a column. Sort by the word to its left or right and patterns of use become visible.')}</p>${form}
         <p>${c.t('ಆರಂಭಿಸಲು:', 'Start with:')} ${site.literature.examples.map((w) => html`<a class="chip" lang="kn" href="${c.href(`/vachanas?view=kwic&vachana=${w}`)}">${w}</a> `)}</p>` }));
       const where = `${poet.length ? `AND v.vachanakaara_id IN (${poet.map(() => '?')})` : ''} ${letter ? 'AND v.vachana_first_letter = ?' : ''}`;
@@ -188,7 +188,7 @@ export default async function publicRoutes(app, site) {
         <div>${letter ? html`<h2>${c.t(`"${c.u(letter)}" ಅಕ್ಷರದಿಂದ ಆರಂಭವಾಗುವ ವಚನಗಳು`, `Vachanas beginning with ${c.u(letter)}`)}</h2>` : ''}<ul class="verses">${rows.map((v) => vachanaItem(c, v, { at: by.get(v.id).at, length: found.length, count: by.get(v.id).count, query: link }))}</ul>${pager(c, page, hits.length, PER_PAGE)}</div></div>`;
     }
     return reply.page(layout(c, {
-      title: c.t(`"${c.u(q)}" ಪದವಿರುವ ವಚನಗಳು`, `Vachanas with ${c.u(q)}`), active: kwic ? '/researches' : '/vachanas', ...(known && !poet.length && !letter && !cent && view === 'list' ? { canonical: wordPath(wordKey(q)) } : { noindex: true }), wide: found.hits.length > 0,
+      title: c.t(`"${c.u(q)}" ಪದವಿರುವ ವಚನಗಳು`, `Vachanas with ${c.u(q)}`), active: kwic ? '/research' : '/vachanas', ...(known && !poet.length && !letter && !cent && view === 'list' ? { canonical: wordPath(wordKey(q)) } : { noindex: true }), wide: found.hits.length > 0,
       ...(found.hits.length ? { description: `${chosen ? `${chosen}: ` : ''}${totals}`,
         share: { t: q, s: chosen || c.t(...{ list: ['ವಚನಗಳಲ್ಲಿ ಬಳಕೆ', 'Use in the vachanas'], kwic: ['ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], spread: ['ವಚನಕಾರರಲ್ಲಿ ಹರಡಿಕೆ', 'Spread among the vachanakaras'], near: ['ಜೊತೆಯ ಪದಗಳು', 'Nearby words'] }[view]),
           f: shareUses(c, found.hits.length, hits.length, poetsHit.poets.length), r: view === 'near' ? shareRows(c, corpus.collocates(found, { limit: 3, min: found.hits.length < 40 ? 2 : 3 }), 3, false) : poetsHit.poets.length > 1 ? shareRows(c, poetsHit.poets, 3) : [] } } : {}),
@@ -386,7 +386,7 @@ export default async function publicRoutes(app, site) {
       ${p.information?.trim() ? html`<div class="prose pane" lang="kn" tabindex="0" role="region" aria-label="${c.t('ಪರಿಚಯ', 'About')}">${unwrap(p.information).map((x) => html`<p>${x}</p>`)}</div>` : ''}</div>
       ${voc.tokens > 200 ? html`<details class="disclosure"><summary>${c.t('ಭಾಷೆ ಮತ್ತು ವಿಶಿಷ್ಟ ಪದಗಳು', 'Language and characteristic words')}</summary><p>${c.t(`${c.n(voc.docs)} ವಚನಗಳಲ್ಲಿ ${c.n(voc.tokens)} ಪದಗಳು. ಅವುಗಳಲ್ಲಿ ${c.n(voc.types)} ಬೇರೆ ಬೇರೆ ಪದರೂಪಗಳು. ವಚನವೊಂದರಲ್ಲಿ ಸರಾಸರಿ ${c.n(Math.round(voc.average))} ಪದಗಳು.`, `${c.n(voc.tokens)} words in ${c.n(voc.docs)} vachanas, with ${c.n(voc.types)} different word forms. A vachana has ${c.n(Math.round(voc.average))} words on average.`)}</p>
         <h2>${c.t('ಇತರರಿಗಿಂತ ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು', 'Words used more than by others')}</h2><p class="chips" lang="kn">${corpus.keyness(p.id, null, 16).more.map((w) => html`<a class="chip" href="${c.href(`/vachanas?vachana=${encodeURIComponent(w.word)}&vachanakaara=${p.id}`)}">${w.word} <span class="quiet">${c.n(w.a)}</span></a> `)}</p>
-        <p><a href="${c.href(`/researches?vachanakaara=${p.id}`)}">${c.t('ಎಲ್ಲ ಪದಗಳು', 'All words')}</a>, <a href="${c.href(`/phrases?vachanakaara=${p.id}`)}">${c.t('ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'repeated phrases')}</a>, <a href="${c.href(`/compare?a=${p.id}`)}">${c.t('ಇನ್ನೊಬ್ಬರೊಂದಿಗೆ ಹೋಲಿಸಿ', 'compare with another')}</a></p></details>` : ''}` : ''}
+        <p><a href="${c.href(`/research?vachanakaara=${p.id}`)}">${c.t('ಎಲ್ಲ ಪದಗಳು', 'All words')}</a>, <a href="${c.href(`/phrases?vachanakaara=${p.id}`)}">${c.t('ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'repeated phrases')}</a>, <a href="${c.href(`/compare?a=${p.id}`)}">${c.t('ಇನ್ನೊಬ್ಬರೊಂದಿಗೆ ಹೋಲಿಸಿ', 'compare with another')}</a></p></details>` : ''}` : ''}
       ${theses ? html`<p><a href="${c.href(`/theses?topic=${encodeURIComponent(p.name.trim())}`)}">${c.t(`ಇವರ ಬಗ್ಗೆ ${c.n(theses)} ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು`, `${c.n(theses)} ${theses === 1 ? 'thesis' : 'theses'} on this vachanakara`)}</a></p>` : ''}
       <section id="vachanas"><div class="poet-search"><h2>${c.t(`${c.n(all)} ವಚನಗಳು`, `${c.n(all)} vachanas`)}</h2>
       <form action="${c.href('/vachanas')}"><input type="hidden" name="vachanakaara" value="${p.id}"><input type="hidden" name="search_type" value="like_search">${searchField(c, { label: c.t('ಇವರ ವಚನಗಳಲ್ಲಿ ಪದ', 'A word in these vachanas') })}</form></div>
@@ -601,7 +601,7 @@ export default async function publicRoutes(app, site) {
       id: '/', name: site.literature.name.join(' '), short_name: c.name, description: site.literature.seo && c.t(...site.literature.seo.description), lang: c.locale,
       start_url: c.href('/'), scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', categories: ['books', 'education'],
       icons: [...image('180.png', 180, 'any'), ...image('512.png', 512, 'any'), ...image('maskable.png', 512, 'maskable')],
-      shortcuts: [shortcut('ಹುಡುಕು', 'Search', '/vachanas?focus=1'), shortcut('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas', '/vachanas/saved'), shortcut('ಸಂಶೋಧನೆ', 'Research', '/researches')],
+      shortcuts: [shortcut('ಹುಡುಕು', 'Search', '/vachanas?focus=1'), shortcut('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas', '/vachanas/saved'), shortcut('ಸಂಶೋಧನೆ', 'Research', '/research')],
     }));
   });
   // What the app shows where there is no connection and nothing was kept. The list is filled in by app.js.
@@ -643,7 +643,7 @@ Sitemap: ${site.config.siteUrl}/sitemap-index.xml
   app.get('/sitemaps/:part', async (req, reply) => {
     const [, kind, n] = req.params.part.match(/^([a-z]+)(?:-(\d{1,4}))?\.xml$/) ?? [];
     let urls;
-    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', ...(site.literature.terms ? ['/terms'] : []), '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.theses ? ['/theses'] : []), ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
+    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/research', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', ...(site.literature.terms ? ['/terms'] : []), '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.theses ? ['/theses'] : []), ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
     else if (kind === 'vachanakaaras') urls = (await db.all('SELECT id, name, updated_at FROM vachanakaaras ORDER BY id')).map((p) => [vachanakaaraPath(p), p.updated_at]);
     else if (kind === 'vachanas' && n > 0) urls = (await db.all("SELECT id, vachana, updated_at FROM vachanas WHERE vachana > '' ORDER BY id LIMIT ? OFFSET ?", SITEMAP, (n - 1) * SITEMAP)).map((v) => [vachanaPath(v), v.updated_at]);
     if (!urls?.length) return reply.callNotFound();

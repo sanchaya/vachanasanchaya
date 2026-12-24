@@ -8,7 +8,7 @@ export const shorten = (s, n) => ([...s].length > n ? `${[...s].slice(0, n).join
 
 export const segmented = (label, items) => html`<nav class="segmented" aria-label="${label}">${items.filter(Boolean).map(([text, href, on]) => html`<a href="${href}"${on ? html` aria-current="page"` : ''}>${text}</a>`)}</nav>`;
 
-export const RESEARCH = [['/researches', 'ಪದಗಳು', 'Words'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare']];
+export const RESEARCH = [['/research', 'ಪದಗಳು', 'Words'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare']];
 /** What scholars add to the tools: their work, and ways to join in. */
 const scholarship = (literature) => [literature.theses && ['/theses', 'ಪ್ರಬಂಧಗಳು', 'Theses'], ['/cited-by', 'ಉಲ್ಲೇಖಿಸಿದ ಸಂಶೋಧನೆ', 'Cited by'], ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists'],
   literature.weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part']].filter(Boolean);
@@ -107,7 +107,7 @@ export function bars(caption, heads, rows, lang) {
 }
 
 export const roman = (word) => html`<span class="roman" lang="kn-Latn">${romanize(word)}</span>`;
-export const wordPath = (word) => `/researches/${encodeURIComponent(word)}`;
+export const wordPath = (word) => `/research/${encodeURIComponent(word)}`;
 export const csv = (rows) => `\ufeff${rows.map((r) => r.map((v) => {
   let s = String(v ?? '');
   if (/^[=+\-@\t\r]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`; // spreadsheets would run it as a formula
