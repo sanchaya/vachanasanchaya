@@ -68,6 +68,8 @@ export default async function publicRoutes(app, site) {
             ['/phrases', 'ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'Repeated phrases', 'ಎರಡರಿಂದ ಐದು ಪದಗಳ ಗುಚ್ಛಗಳು', 'Runs of two to five words that recur'],
             ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare vachanakaras', 'ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರಿಗಿಂತ ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು', 'Words one poet uses more than another'],
             ['/ngram', 'ಪದಗಳ ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Compare words', 'ಶತಮಾನ ಮತ್ತು ವಚನಕಾರರ ಪ್ರಕಾರ', 'By century and by poet'],
+            ...(site.literature.theses ? [['/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses', 'ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ನಡೆದ ಸಂಶೋಧನೆ, ಉಚಿತವಾಗಿ ಓದಲು', 'University research, free to read']] : []),
+            ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part', 'ತಿದ್ದುಪಡಿ, ಓದುವ ಪಟ್ಟಿಗಳು ಮತ್ತು ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Corrections, reading lists and research that cites this site'],
           ].map(([p, kn, en, dk, de]) => html`<li><a href="${c.href(p)}"><span>${c.t(kn, en)}<small>${c.t(dk, de)}</small></span>${icon('chevron')}</a></li>`)}</ul></section></div></section>
       ${v ? html`<section><h2>${c.t('ಇಂದಿನ ವಚನ', 'Vachana of the day')}</h2>${todayCard(c, v)}</section>` : ''}</div>
       ${site.literature.seo ? html`<section class="intro">${site.literature.seo.intro(c)}</section>` : ''}`,

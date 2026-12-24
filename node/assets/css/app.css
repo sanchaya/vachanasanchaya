@@ -429,6 +429,8 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .sources { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 10px; }
 .sources > li { padding: 9px 13px; border-radius: 12px; line-height: 1.45; background: var(--surface); border: 1px solid var(--line); } .sources small { display: block; color: var(--quiet); line-height: 1.45; }
 .slide.tall:has(> .shelf) > span { align-items: center; } .slide.tall:has(> .shelf) button { position: relative; top: 0; margin: 0; width: 40px; height: 40px; }
+/* The research tabs stand above the theses. */
+@media (min-width: 861px) { .shelf.theses { --around: 23rem; } }
 @media (max-width: 860px) { .shelf { --around: 26rem; }
   .shelf-tools { flex-wrap: nowrap; } .shelf-open { display: inline-flex; flex: none; }
   .shelf-filters:not(:popover-open) { display: none; } .shelf-filters:popover-open { position: fixed; inset: auto 0 0; flex-direction: column; align-items: stretch; gap: 12px; max-width: none; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--ground); box-shadow: 0 0 0 100vmax rgb(0 0 0 / .4); }
