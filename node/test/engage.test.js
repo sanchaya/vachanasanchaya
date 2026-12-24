@@ -24,11 +24,17 @@ test('the pages for taking part answer in both languages', async () => {
   }
 });
 test('the research section leads to the work of scholars, and those pages lead back to its tools', async () => {
-  for (const p of ['/researches', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) {
+  for (const p of ['/research', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) {
     const tabs = (await ask(p)).body.match(/<nav class="segmented"[\s\S]*?<\/nav>/)[0];
     for (const to of ['/ngram', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) assert.ok(tabs.includes(`href="${to}"`), `${p} to ${to}`);
     assert.match(tabs, new RegExp(`href="${p}"[^>]*aria-current`), p);
   }
+  // The section stood at /researches before; each old address leads to the new one in a single step.
+  for (const [from, to] of [['/researches', '/research'], ['/en/researches?start_letter=ಕ', '/en/research?start_letter=ಕ'], ['/researches/ಕಾಯಕ?locale=en&id=5', '/en/research/ಕಾಯಕ']]) {
+    const r = await ask(encodeURI(from));
+    assert.deepEqual([r.statusCode, r.headers.location], [301, encodeURI(to)], from);
+  }
+  assert.match((await ask(encodeURI('/research/ಕಾಯಕ'))).body, new RegExp(`rel="canonical" href="[^"]*/research/${encodeURIComponent('ಕಾಯಕ')}"`));
 });
 test('a suggestion stays out of sight until it is accepted; then the text changes, the old one is kept and the person is named', async () => {
   const before = (await db.get('SELECT vachana FROM vachanas WHERE id = 4')).vachana;

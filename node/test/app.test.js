@@ -15,7 +15,7 @@ const text = async (id) => (await db.get('SELECT * FROM vachanas WHERE id = ?', 
 const path = async (id) => vachanaPath(await text(id));
 
 test('reading pages answer in both languages', async () => {
-  for (const p of ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', '/phrases?n=2', '/compare?a=1&b=2', '/glossaries', '/reference_books', '/about_us', '/help', '/word_lists', '/support', '/vachanas/ai_search', '/vachanas/saved', await path(1), `${await path(1)}/cite`, vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }), '/researches/ಕಾಯಕ']) {
+  for (const p of ['/', '/vachanas', '/vachanakaaras', '/research', '/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', '/phrases?n=2', '/compare?a=1&b=2', '/glossaries', '/reference_books', '/about_us', '/help', '/word_lists', '/support', '/vachanas/ai_search', '/vachanas/saved', await path(1), `${await path(1)}/cite`, vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }), '/research/ಕಾಯಕ']) {
     for (const lang of ['', '/en']) {
       const r = await ask(lang + (p === '/' && lang ? '' : p));
       assert.equal(r.statusCode, 200, lang + p);
@@ -295,7 +295,7 @@ test('only administrators get CSV and ZIP files', async () => {
     assert.match((await ask(p, { as: 'admin' })).headers['content-disposition'], /attachment/, p);
   }
   for (const p of ['/vachanas/download_vachana_csv', '/vachanakaaras/download_all_vachana_csv', '/word_lists/download_keyword_csv']) assert.equal((await ask(p)).statusCode, 301, p);
-  for (const p of ['/vachanas?vachana=ಕಾಯಕ', '/researches', '/phrases', '/vachanakaaras', '/word_lists']) {
+  for (const p of ['/vachanas?vachana=ಕಾಯಕ', '/research', '/phrases', '/vachanakaaras', '/word_lists']) {
     const r = await ask(`${p}${p.includes('?') ? '&' : '?'}format=csv`);
     assert.match(r.headers['content-type'], /html/, p);
     assert.doesNotMatch(r.body, />[^<]*(CSV|ZIP)/, p);

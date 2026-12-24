@@ -176,7 +176,8 @@ export async function buildApp({ db, config, mailer, literature }) {
     let locale = req.raw.locale;
     let changed = false;
     if (u.searchParams.has('locale')) { locale = u.searchParams.get('locale') === 'en' ? 'en' : u.searchParams.get('locale') === 'kn' ? 'kn' : locale; u.searchParams.delete('locale'); changed = true; }
-    const m = u.pathname.match(/^\/(vachanas|vachanakaaras|researches)\/([^/]+)(\/cite)?\/?$/);
+    if (/^\/researches(\/|$)/.test(u.pathname)) { u.pathname = u.pathname.replace('/researches', '/research'); changed = true; }
+    const m = u.pathname.match(/^\/(vachanas|vachanakaaras|research)\/([^/]+)(\/cite)?\/?$/);
     if (m) {
       const extra = ['id', 'start_letter'].filter((k) => u.searchParams.has(k));
       for (const k of extra) u.searchParams.delete(k);
