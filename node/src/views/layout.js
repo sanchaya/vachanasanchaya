@@ -103,6 +103,7 @@ ${body}
     </div>
   </div>
 </footer>
+<span id="new-tab" hidden>${t('ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ', 'Opens in a new tab')}</span>
 <nav class="tabs" aria-label="${t('ವಿಭಾಗಗಳು', 'Sections')}">
   <a href="${href('/')}"${active === '/' ? html` aria-current="page"` : ''}>${icon('home')}<span>${t('ಮುಖಪುಟ', 'Home')}</span></a>
   ${NAV.slice(0, 3).map(([p, kn, en, i]) => html`<a href="${href(p)}"${active === p ? html` aria-current="page"` : ''}>${icon(i)}<span>${t(kn, en)}</span></a>`)}
