@@ -123,10 +123,14 @@ export default async function publicRoutes(app, site) {
     if (query.format === 'bib') return download(reply, 'vachanas-search.bib', 'text/plain', (await db.byIds(VACHANAS, hits.slice(0, 500).map((h) => h.id))).map((v) => bibtex(site, v)).join('\n'));
 
     const poetsHit = corpus.distribution(found);
+    // The whole word is often a small part of its use: its inflected and compound forms are counted beside it.
+    const anyPart = (narrow) => corpus.search(q, engineMode('like_search'), { century: cent, letter, ...narrow });
+    const wider = type === 'exact_search' && found.hits.length ? anyPart({ poet }) : null;
+    const more = wider && wider.hits.length > found.hits.length ? corpus.byVachana(wider).length : 0;
     const chosen = poet.map((id) => corpus.poets.get(id)?.name ?? '').map((name) => (c.en ? latin(name) : name)).join(', ');
     // Figures stand out as they did on the old site; c.t words them for each literature.
     const totals = c.t(`ಒಟ್ಟು ${c.n(found.hits.length)} ಕಡೆ, ${c.n(poetsHit.poets.length)} ವಚನಕಾರರ ${c.n(hits.length)} ವಚನಗಳಲ್ಲಿ`, `${c.n(found.hits.length)} times in ${c.n(hits.length)} ${hits.length === 1 ? 'vachana' : 'vachanas'} by ${c.n(poetsHit.poets.length)} ${poetsHit.poets.length === 1 ? 'vachanakara' : 'vachanakaras'}`);
-    const summary = html`<p class="count totals" role="status">${totals.split(/([\d,೦-೯]*[\d೦-೯])/).map((x, i) => (i % 2 ? html`<b>${x}</b>` : x))}${!isKannada(q) && found.hits.length ? html` <span class="quiet">${c.t('ಹೊಂದಿದ ಪದಗಳು:', 'Matched:')} ${[...new Set(found.matched)].slice(0, 5).map((i, k) => html`${k ? ', ' : ''}<span lang="kn">${corpus.words[i]}</span>`)}</span>` : ''}</p>`;
+    const summary = html`<p class="count totals" role="status">${totals.split(/([\d,೦-೯]*[\d೦-೯])/).map((x, i) => (i % 2 ? html`<b>${x}</b>` : x))}${!isKannada(q) && found.hits.length ? html` <span class="quiet">${c.t('ಹೊಂದಿದ ಪದಗಳು:', 'Matched:')} ${[...new Set(found.matched)].slice(0, 5).map((i, k) => html`${k ? ', ' : ''}<span lang="kn">${corpus.words[i]}</span>`)}</span>` : ''}${more ? html` <a class="wider" href="${c.with({ search_type: 'like_search', page: null })}">${c.t(`ಪದದ ಯಾವುದೇ ಭಾಗದಲ್ಲಿ: ${c.n(wider.hits.length)} ಕಡೆ, ${c.n(more)} ವಚನಗಳು`, `Any part of a word: ${c.n(wider.hits.length)} times in ${c.n(more)} vachanas`)}</a>` : ''}</p>`;
     const views = segmented(c.t('ನೋಟ', 'View'), [['list', 'ವಚನಗಳು', 'Vachanas'], ['kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['spread', 'ಹರಡಿಕೆ', 'Spread'], ['near', 'ಜೊತೆಯ ಪದಗಳು', 'Nearby words']]
       .map(([v, kn, en]) => [c.t(kn, en), c.with({ view: v === 'list' ? null : v, page: null, sort: null, format: null }), v === view]));
     const link = new URLSearchParams({ q, m: type }).toString();
@@ -173,11 +177,12 @@ export default async function publicRoutes(app, site) {
       // Everyone stays in the list when some are chosen, so that a reader can go from one to the next. The chosen stand first, together.
       const { poets } = poet.length ? corpus.distribution(corpus.search(q, engineMode(type), { letter, century: cent })) : poetsHit;
       const most = Math.max(...poets.map((p) => p.docs));
+      const wide = more ? new Map(corpus.distribution(poet.length ? anyPart({}) : wider).poets.map((p) => [p.id, p.docs])) : null;
       const on = (id) => (id ? poet.includes(id) : !poet.length);
-      const row = (id, name, docs, uses) => html`<tr${on(id) ? html` class="on"` : ''}><th scope="row"><a href="${c.with({ vachanakaara: id, page: null })}"${on(id) ? html` aria-current="true"` : ''}${id ? html` lang="kn"` : ''}>${name}</a>${id ? html`<span class="track"><i style="width:${((docs / most) * 100).toFixed(1)}%"></i></span>` : ''}</th><td class="num">${c.n(docs)}</td><td class="num">${c.n(uses)}</td></tr>`;
+      const row = (id, name, docs, uses) => html`<tr${on(id) ? html` class="on"` : ''}><th scope="row"><a href="${c.with({ vachanakaara: id, page: null })}"${on(id) ? html` aria-current="true"` : ''}${id ? html` lang="kn"` : ''}>${name}</a>${id ? html`<span class="track"><i style="width:${((docs / most) * 100).toFixed(1)}%"></i></span>` : ''}</th><td class="num">${c.n(docs)}</td><td class="num">${c.n(uses)}</td>${wide ? html`<td class="num"><a class="wider" href="${c.with({ vachanakaara: id, search_type: 'like_search', page: null })}">${c.n(id ? wide.get(id) : [...wide.values()].reduce((n, x) => n + x, 0))}</a></td>` : ''}</tr>`;
       const sum = (key) => poets.reduce((n, p) => n + p[key], 0);
       result = html`<div class="concord"><aside class="concord-index">
-        <div class="scroll" tabindex="0" role="region" aria-label="${c.t('ವಚನಕಾರರು', 'Vachanakaras')}"><table class="poets"><thead><tr><th scope="col">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</th><th scope="col">${c.t('ವಚನಗಳು', 'Vachanas')}</th><th scope="col">${c.t('ಬಳಕೆ', 'Uses')}</th></tr></thead>
+        <div class="scroll" tabindex="0" role="region" aria-label="${c.t('ವಚನಕಾರರು', 'Vachanakaras')}"><table class="poets${wide ? ' poets-wide' : ''}"><thead><tr><th scope="col">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</th><th scope="col">${c.t('ವಚನಗಳು', 'Vachanas')}</th><th scope="col">${c.t('ಬಳಕೆ', 'Uses')}</th>${wide ? html`<th scope="col" title="${c.t('ಪದದ ಭಾಗವಾಗಿ ಬರುವ ವಚನಗಳೂ ಸೇರಿ', 'Vachanas, counting longer words that contain it')}">${c.t('ಯಾವುದೇ ಭಾಗ', 'Any part')}</th>` : ''}</tr></thead>
         <tbody>${row(null, c.t('ಎಲ್ಲರೂ', 'Everyone'), sum('docs'), sum('count'))}${poets.sort((x, y) => (poet.length > 1 ? on(y.id) - on(x.id) : 0) || y.docs - x.docs || y.count - x.count).map((p) => row(p.id, p.name, p.docs, p.count))}</tbody></table></div>
         <section><h2>${c.t('ವಚನದ ಮೊದಲ ಅಕ್ಷರ', 'Vachana begins with')}</h2>${letters(c, letter, (l) => c.with({ start_letter: l === letter ? null : l, page: null }), byLetter)}</section></aside>
         <div>${letter ? html`<h2>${c.t(`"${c.u(letter)}" ಅಕ್ಷರದಿಂದ ಆರಂಭವಾಗುವ ವಚನಗಳು`, `Vachanas beginning with ${c.u(letter)}`)}</h2>` : ''}<ul class="verses">${rows.map((v) => vachanaItem(c, v, { at: by.get(v.id).at, length: found.length, count: by.get(v.id).count, query: link }))}</ul>${pager(c, page, hits.length, PER_PAGE)}</div></div>`;
