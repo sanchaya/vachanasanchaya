@@ -87,14 +87,17 @@ mark { font-weight: 600; background: var(--found); color: var(--on-found); borde
 .round { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); flex: none; border: 0; border-radius: 50%; background: none; color: var(--accent); text-decoration: none; }
 .page { max-width: 760px; margin: auto; padding: 32px 20px 64px; display: flow-root; }
 .page-wide { max-width: 1180px; }
-/* The research section: its tabs in a column at the left, in a row above on narrow screens. */
-.research > :first-child { margin: 16px 20px 0; } .research > .segmented { max-width: calc(100% - 40px); } .research > .page { padding-top: 18px; }
+/* The research section, laid out like the admin: a menu at the left, in a row above on narrower screens, and white cards on a tinted page. */
+:root:has(.research, .admin) { --ground: light-dark(#f6f4f0, #121316); --surface: light-dark(#fff, #1c1d21); --fill: light-dark(#eae7e1, #2d2f34); }
+.research > .page { padding-top: 18px; }
 @media screen and (min-width: 1100px) {
-  .research { max-width: 1240px; margin: auto; display: grid; grid-template-columns: 196px minmax(0, 1fr); align-items: start; }
-  .research > :first-child { position: sticky; top: calc(var(--bar) + 24px); margin: 24px 0 24px 20px; } .research > .segmented { max-width: none; }
-  :is(.research, .research > .slide) > nav.segmented { flex-direction: column; width: auto; } .research > :first-child a { justify-content: flex-start; }
-  .research .data :is(th, td) { padding-inline: 11px; } .research .data thead th { white-space: normal; }
-  .research > .page { width: 100%; max-width: none; margin: 0; padding-top: 24px; }
+  .research { max-width: 1240px; margin: auto; padding: 32px 20px 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .research > .page.page { width: 100%; max-width: none; margin: 0; padding: 0 0 48px; } .research > .page.page:has(> .pane) { min-height: calc(100dvh - var(--bar) - 32px); padding-bottom: 16px; }
+  .research .data :is(th, td) { padding-inline: 11px; } .research .data thead th { white-space: normal; } .research .num .track { width: 60px; }
+}
+@media (max-width: 1099px) {
+  .research .side { position: static; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0; padding: 0; } .research > :first-child { margin: 14px 20px 2px; }
+  .research .side a { flex: none; min-height: var(--tap); background: var(--surface); } .research .side a[aria-current] { background: var(--accent); }
 }
 .page > * + *, .admin-main > * + * { margin-top: 20px; }
 .page > section, .admin-main > section, .page > * + h2, .admin-main > * + h2 { margin-top: 44px; }

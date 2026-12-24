@@ -8,11 +8,13 @@ export const shorten = (s, n) => ([...s].length > n ? `${[...s].slice(0, n).join
 
 export const segmented = (label, items) => html`<nav class="segmented" aria-label="${label}">${items.filter(Boolean).map(([text, href, on]) => html`<a href="${href}"${on ? html` aria-current="page"` : ''}>${text}</a>`)}</nav>`;
 
-export const RESEARCH = [['/research', 'ಪದಗಳು', 'Words'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare']];
-/** What scholars add to the tools: their work, and ways to join in. */
-const scholarship = (literature) => [literature.theses && ['/theses', 'ಪ್ರಬಂಧಗಳು', 'Theses'], ['/cited-by', 'ಉಲ್ಲೇಖಿಸಿದ ಸಂಶೋಧನೆ', 'Cited by'], ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists'],
-  literature.weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part']].filter(Boolean);
-export const researchTabs = (c, on) => segmented(c.t('ಸಂಶೋಧನಾ ಸಾಧನಗಳು', 'Research tools'), [...RESEARCH, ...scholarship(c.site.literature)].map(([p, kn, en]) => [c.t(kn, en), c.href(p), p === on]));
+/** The menu beside the pages of a section. Each item: address, Kannada, English, icon. */
+export const sideMenu = (c, label, items, on) => html`<nav class="side" aria-label="${label}">${items.filter(Boolean).map(([p, kn, en, i]) => html`<a href="${c.href(p)}"${p === on ? html` aria-current="page"` : ''}>${icon(i)}<span>${c.t(kn, en)}</span></a>`)}</nav>`;
+/** The research tools, then what scholars add to them: their work, and ways to join in. */
+export const researchTabs = (c, on, { theses, weeklyWords } = c.site.literature) => sideMenu(c, c.t('ಸಂಶೋಧನೆ', 'Research'), [
+  ['/research', 'ಪದಗಳು', 'Words', 'text'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'search'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage', 'chart'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases', 'note'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare', 'people'],
+  theses && ['/theses', 'ಪ್ರಬಂಧಗಳು', 'Theses', 'book'], ['/cited-by', 'ಉಲ್ಲೇಖಿಸಿದ ಸಂಶೋಧನೆ', 'Cited by', 'quote'], ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'],
+  weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week', 'spark'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part', 'edit']], on);
 
 export const MODES = [
   ['exact_search', 'ಪೂರ್ಣ ಪದ', 'Whole word', 'exact'], ['starts', 'ಪದದ ಆರಂಭ', 'Word begins with', 'starts'],

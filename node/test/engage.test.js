@@ -25,7 +25,7 @@ test('the pages for taking part answer in both languages', async () => {
 });
 test('the research section leads to the work of scholars, and those pages lead back to its tools', async () => {
   for (const p of ['/research', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) {
-    const tabs = (await ask(p)).body.match(/<nav class="segmented"[\s\S]*?<\/nav>/)[0];
+    const tabs = (await ask(p)).body.match(/<nav class="side"[\s\S]*?<\/nav>/)[0];
     for (const to of ['/ngram', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) assert.ok(tabs.includes(`href="${to}"`), `${p} to ${to}`);
     assert.match(tabs, new RegExp(`href="${p}"[^>]*aria-current`), p);
   }

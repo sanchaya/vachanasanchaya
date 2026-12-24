@@ -6,7 +6,7 @@ import { conflict, seenHash, sideBySide } from '../edit.js';
 import { html, icon } from '../html.js';
 import { isKannada, now, squish, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { VACHANAS, bars, csv, download, empty, firstLine, pageNumber, pager, poetOptions, segmented, select, shorten, vachanaPath, vachanakaaraPath, verse } from '../views/ui.js';
+import { VACHANAS, bars, csv, download, empty, firstLine, pageNumber, pager, poetOptions, segmented, select, shorten, sideMenu, vachanaPath, vachanakaaraPath, verse } from '../views/ui.js';
 import { ENGAGE_ENTITIES, ENGAGE_NAV, suggestionRoutes } from './engage-admin.js';
 import { MIN_PASSWORD, cleanEmail, hashPassword, passwordProblem, resetLink } from './account.js';
 
@@ -99,7 +99,7 @@ export default async function adminRoutes(app, site) {
     ['/admin/users', 'ಬಳಕೆದಾರರು', 'People', 'person'], ['/admin/searches', 'ಹುಡುಕಾಟಗಳು', 'Searches', 'search'], ['/admin/pages', 'ಪುಟಗಳು', 'Pages', 'globe'],
     ['/admin/activities', 'ಚಟುವಟಿಕೆ', 'Activity', 'clock'], ['/admin/donation_reminders', 'ಕೊಡುಗೆಯ ನೆನಪುಗಳು', 'Donation reminders', 'heart'], ['/admin/exports', 'ಡೌನ್‌ಲೋಡ್', 'Downloads', 'download'],
   ];
-  const page = (c, active, title, body) => layout(c, { title, noindex: true, wide: true, body: html`<div class="admin"><nav class="side" aria-label="${c.t('ನಿರ್ವಹಣೆ', 'Admin')}">${NAV.filter(([p]) => c.isAdmin || p === '/admin/users' || p === '/admin/suggestions').map(([p, kn, en, i]) => html`<a href="${c.href(p)}"${p === active ? html` aria-current="page"` : ''}>${icon(i)}<span>${c.t(kn, en)}</span></a>`)}</nav><div class="admin-main">${body}</div></div>` });
+  const page = (c, active, title, body) => layout(c, { title, noindex: true, wide: true, body: html`<div class="admin">${sideMenu(c, c.t('ನಿರ್ವಹಣೆ', 'Admin'), NAV.filter(([p]) => c.isAdmin || p === '/admin/users' || p === '/admin/suggestions'), active)}<div class="admin-main">${body}</div></div>` });
   const table = (heads, rows) => html`<div class="scroll"><table class="data"><thead><tr>${heads.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${rows}</tbody></table></div>`;
   const post = (c, action, label, { confirm, plain = true, danger } = {}) => html`<form method="post" action="${c.href(action)}" class="inline"${confirm ? html` data-confirm="${confirm}"` : ''}><button class="button ${plain ? 'button-plain' : ''} ${danger ? 'button-danger' : ''}">${label}</button></form>`;
   const head = (title, ...tools) => html`<div class="results-head"><h1>${title}</h1><div class="actions">${tools}</div></div>`;
