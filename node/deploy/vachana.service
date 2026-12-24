@@ -1,0 +1,27 @@
+[Unit]
+Description=Vachana Sanchaya
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vachana
+WorkingDirectory=/srv/vachana/node
+EnvironmentFile=/etc/vachana.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/server.js
+Restart=always
+# The site can read its code but change only its data.
+ProtectSystem=strict
+ReadWritePaths=/srv/vachana-data
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
