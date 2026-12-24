@@ -6,7 +6,7 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 
 | Match | Finds |
 | --- | --- |
-| Whole word | The word exactly as written. |
+| Whole word | The word exactly as written. The count for any part of a word stands beside it, in all and for each vachanakara. It includes inflected forms, and also unrelated longer words with the same letters. |
 | Part of a word | Every word that contains the letters. |
 | Beginning, Ending | Words that begin or end with the letters. |
 | All the words | Vachanas that hold all the words, in any order. |

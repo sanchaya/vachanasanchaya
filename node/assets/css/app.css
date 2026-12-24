@@ -236,6 +236,7 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .poets td { padding: 7px 12px; vertical-align: top; }
 .poets a { color: inherit; text-decoration: none; }
 .poets a::after { content: ""; position: absolute; inset: 0; }
+.poets .wider { position: relative; z-index: 1; color: var(--accent); text-decoration: underline; } .poets .wider::after { inset: -7px -12px; } .poets-wide.poets-wide thead th { white-space: normal; line-height: 1.3; font-size: .8125rem; vertical-align: bottom; } .poets-wide.poets-wide tr > * + * { padding-inline: 5px; } .poets-wide.poets-wide tr > :last-child { padding-right: 12px; } .concord:has(.poets-wide) { --index: 350px; } .totals .wider { margin-left: 6px; }
 .poets .track { height: 3px; margin-top: 4px; }
 .poets tr:hover, .poets .on { background: var(--fill); }
 .poets .on { font-weight: 650; } .poets .on th { font-weight: inherit; }
@@ -243,7 +244,7 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .concord > div > h2 { margin-bottom: 12px; } .concord > div > section + section { margin-top: 28px; }
 @media (min-width: 861px) {
   .poets thead th, .poets tbody th, .poets td { padding-inline: 8px; } .poets tr > :first-child { padding-left: 12px; } .poets tr > :last-child { padding-right: 12px; }
-  .concord { grid-template-columns: 320px minmax(0, 1fr); gap: 24px; }
+  .concord { grid-template-columns: var(--index, 320px) minmax(0, 1fr); gap: 24px; }
   .concord-index { position: sticky; top: 76px; align-self: start; max-height: calc(100dvh - 92px); grid-template-rows: minmax(180px, 1fr) auto; gap: 16px; }
   .concord-index .scroll { max-height: none; }
   .index-short { grid-template-rows: auto; overflow-y: auto; }
