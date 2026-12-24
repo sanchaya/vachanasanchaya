@@ -282,6 +282,18 @@ test('search engines get one address, titles in both scripts, and all sitemaps',
   assert.match((await ask('/robots.txt')).body, /Sitemap: https:\/\/example\.org\/sitemap-index\.xml/);
 });
 
+test('the home page gives the name in both scripts, for people and for search engines', async () => {
+  for (const [address, heading] of [['/', 'ವಚನ ಸಂಚಯ <span class="other-name" lang="en">Vachana Sanchaya'], ['/en', 'Vachana Sanchaya <span class="other-name" lang="kn">ವಚನ ಸಂಚಯ']]) {
+    const { body } = await ask(address);
+    assert.match(body, /<title>Vachana Sanchaya — ವಚನ ಸಂಚಯ \|/);
+    assert.equal(body.match(/<h1/g).length, 1);
+    assert.ok(body.includes(`<h1>${heading}</span></h1>`));
+    for (const tag of ['name="description"', 'property="og:title"', 'property="og:site_name"', 'name="twitter:title"']) assert.match(body.match(new RegExp(`<meta ${tag} content="([^"]*)"`))[1], /(?=.*Vachana Sanchaya)(?=.*ವಚನ ಸಂಚಯ)/, tag);
+    const site = JSON.parse(body.match(/ld\+json">(.*?)<\/script>/s)[1]);
+    assert.deepEqual([site['@type'], site.name, site.alternateName[0], site.url], ['WebSite', 'Vachana Sanchaya', 'ವಚನ ಸಂಚಯ', 'https://example.org/']);
+  }
+});
+
 test('who may open what', async () => {
   const admin = ['/admin_panel', '/admin/vachanas', '/admin/vachanas/1/edit', '/admin/vachanakaaras', '/admin/glossaries', '/admin/reference_books', '/admin/books', '/admin/books/import', '/admin/feedbacks', '/admin/annotations', '/admin/quality', '/admin/searches', '/admin/pages', '/admin/activities', '/admin/donation_reminders', '/admin/exports', '/admin/donation_reminders?format=csv'];
   for (const p of admin) {

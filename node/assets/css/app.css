@@ -331,7 +331,7 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 0 4px; }
 .hero h1 { font-size: clamp(2rem, 1.4rem + 3vw, 3rem); font-family: var(--verse); font-weight: 600; }
 .front > section + section { margin-top: 24px; } .front > section + section > h2 { margin-bottom: 12px; }
-.front .hero { padding-top: 0; } .front .hero h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.375rem); } .front .hero-form { margin: 0; } .front .filters { align-items: end; } .front .filters > .quiet { flex: 1 1 16rem; padding-bottom: 8px; }
+.front .hero { padding-top: 0; } .front .hero h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.375rem); } .other-name { display: inline-block; font: 400 .6em var(--ui); color: var(--quiet); } .front .hero-form { margin: 0; } .front .filters { align-items: end; } .front .filters > .quiet { flex: 1 1 16rem; padding-bottom: 8px; }
 @media (min-width: 861px) {
   .hero-form .filters .field { flex: 0 0 210px; }
   /* The vachana of the day beside its author and tools, so that the card stays low. */

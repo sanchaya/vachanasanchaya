@@ -81,10 +81,10 @@ export default {
   wordmark: [755, 108],
   /** What search engines are told about the site as a whole. */
   seo: {
-    title: ['ವಚನ ಸಂಚಯ (Vachana Sanchaya): ವಚನ ಸಾಹಿತ್ಯದ ಹುಡುಕಾಟ ಮತ್ತು ಸಂಶೋಧನೆ', 'Vachana Sanchaya (ವಚನ ಸಂಚಯ): search and study Vachana Sahitya'],
-    description: ['ವಚನ ಸಾಹಿತ್ಯ (Vachana Sahitya) ಓದಿ, ಹುಡುಕಿ, ಅಧ್ಯಯನ ಮಾಡಿ: ಬಸವಣ್ಣ, ಅಲ್ಲಮಪ್ರಭು, ಅಕ್ಕಮಹಾದೇವಿ ಮತ್ತು ೨೪೦ಕ್ಕೂ ಹೆಚ್ಚು ವಚನಕಾರರ ೨೦,೦೦೦ಕ್ಕೂ ಹೆಚ್ಚು ವಚನಗಳು, ಪದಗಳ ಅರ್ಥ ಮತ್ತು ಸಂದರ್ಭ ಸೂಚಿಯೊಂದಿಗೆ.', 'Read, search and study Vachana Sahitya, the Kannada vachana literature: more than 20,000 vachanas by Basavanna, Allamaprabhu, Akka Mahadevi and over 240 other vachanakaras, with meanings and a concordance.'],
+    title: ['Vachana Sanchaya — ವಚನ ಸಂಚಯ | ವಚನ ಸಾಹಿತ್ಯ ಸಂಶೋಧನೆ', 'Vachana Sanchaya — ವಚನ ಸಂಚಯ | Study Vachana Sahitya'],
+    description: ['ವಚನ ಸಂಚಯ (Vachana Sanchaya): ವಚನ ಸಾಹಿತ್ಯ (Vachana Sahitya) ಓದಿ, ಹುಡುಕಿ, ಅಧ್ಯಯನ ಮಾಡಿ: ಬಸವಣ್ಣ, ಅಲ್ಲಮಪ್ರಭು, ಅಕ್ಕಮಹಾದೇವಿ ಮತ್ತು ೨೪೦ಕ್ಕೂ ಹೆಚ್ಚು ವಚನಕಾರರ ೨೦,೦೦೦ಕ್ಕೂ ಹೆಚ್ಚು ವಚನಗಳು, ಪದಗಳ ಅರ್ಥ ಮತ್ತು ಸಂದರ್ಭ ಸೂಚಿಯೊಂದಿಗೆ.', 'Vachana Sanchaya (ವಚನ ಸಂಚಯ): read, search and study Vachana Sahitya, the Kannada vachana literature: more than 20,000 vachanas by Basavanna, Allamaprabhu, Akka Mahadevi and over 240 other vachanakaras, with meanings and a concordance.'],
     keywords: ['ವಚನ ಸಂಚಯ', 'ವಚನ ಸಾಹಿತ್ಯ', 'ವಚನಗಳು', 'ವಚನಕಾರರು', 'ಶರಣ ಸಾಹಿತ್ಯ', 'ಬಸವಣ್ಣನವರ ವಚನಗಳು', 'ಅಕ್ಕಮಹಾದೇವಿ ವಚನಗಳು', 'Vachana Sanchaya', 'Vachana Sahitya', 'Kannada vachanagalu', 'vachanakara', 'vachanakaara', 'Sharana Sahitya', 'Basavanna vachana'],
-    otherNames: ['Vachana Sanchaya', 'Vachana Sahitya Sanchaya', 'Vachanasanchaya', 'ವಚನ ಸಾಹಿತ್ಯ ಸಂಚಯ'],
+    otherNames: ['Vachana Sahitya Sanchaya', 'Vachanasanchaya', 'ವಚನ ಸಾಹಿತ್ಯ ಸಂಚಯ'],
     /** Opening text on the home page, for readers who come from a search engine. */
     intro: (c) => html`<h2>${c.t('ವಚನ ಸಾಹಿತ್ಯ ಎಂದರೇನು?', 'What is Vachana Sahitya?')}</h2>
       <p>${c.t('ವಚನ ಸಾಹಿತ್ಯ (Vachana Sahitya) ಹನ್ನೊಂದನೇ ಶತಮಾನದಲ್ಲಿ ಆರಂಭವಾಗಿ ಹನ್ನೆರಡನೇ ಶತಮಾನದ ಶರಣ ಚಳವಳಿಯಲ್ಲಿ ಅರಳಿದ ಕನ್ನಡ ಸಾಹಿತ್ಯ ಪ್ರಕಾರ. ಬಸವಣ್ಣ, ಅಲ್ಲಮಪ್ರಭು, ಅಕ್ಕಮಹಾದೇವಿ, ಚೆನ್ನಬಸವಣ್ಣ ಮೊದಲಾದ ವಚನಕಾರರು ಆಡುಮಾತಿಗೆ ಹತ್ತಿರವಾದ ಗದ್ಯದಲ್ಲಿ ಭಕ್ತಿ, ಕಾಯಕ, ಸಮಾನತೆ ಮತ್ತು ಅನುಭಾವದ ಬಗ್ಗೆ ಬರೆದರು. ಪ್ರತಿ ವಚನದಲ್ಲಿ ಸಾಮಾನ್ಯವಾಗಿ ಅವರ ಅಂಕಿತನಾಮ ಇರುತ್ತದೆ.', 'Vachana Sahitya (ವಚನ ಸಾಹಿತ್ಯ) is a form of Kannada writing that began in the eleventh century and flourished with the Sharana movement of the twelfth. Vachanakaras such as Basavanna, Allamaprabhu, Akka Mahadevi and Channabasavanna wrote in rhythmic prose close to everyday speech, about devotion, work, equality and inner experience. A vachana usually carries the signature name, or ankita, of its author.')}</p>
