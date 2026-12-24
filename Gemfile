@@ -55,8 +55,6 @@ gem "font-awesome-rails"
 group :production do
   gem 'dalli'
 end
-gem 'sunspot_rails'
-gem 'sunspot_solr'
 gem 'progress_bar'
 
 gem 'rubyzip', '>= 1.0.0' # will load new rubyzip version

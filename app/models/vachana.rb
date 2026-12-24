@@ -159,8 +159,11 @@ ensure
 end
 
 
-searchable do
-  text :vachana
+# Vachanas whose text contains every word of the query, in any order
+def self.full_text_search(query)
+  query.to_s.split.uniq.inject(scoped) do |vachanas, word|
+    vachanas.where("vachanas.vachana LIKE ?", "%#{word.gsub(/[\\%_]/) { |c| "\\#{c}" }}%")
+  end
 end
 
 
