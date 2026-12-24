@@ -114,7 +114,7 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
     assert.ok(all.indexOf('ಹಳೆಯದು') < all.indexOf('ಹೊಸದು'), 'the oldest first');
     assert.match(all, /href="\/books\?buy=1&q=[^"]+" aria-label="ಕೊಳ್ಳಿ: ಹೊಸದು"/);
     const shops = (await fresh.ask('/en/books?buy=1')).body;
-    assert.match(shops, /amazon\.in\/s\?k=[^"]+&amp;tag=ours-21" title="Search Amazon" aria-label="Search Amazon: ಅಂಗಡಿ">Search Amazon</);
+    assert.match(shops, /amazon\.in\/s\?k=[^"]+&amp;tag=ours-21" title="Search Amazon" aria-label="Search Amazon: ಅಂಗಡಿ"><img src="\/icons\/store-amazon\.in\.png/);
     assert.match(shops, /title="totalkannada\.com" aria-label="totalkannada\.com: ಅಂಗಡಿ"><img src="\/icons\/store-totalkannada\.com\.png/, 'a store whose logo is kept is shown by it');
     assert.equal(shops.match(/amazon\.in\/s\?/g).length, 1, 'no search beside the address of the product');
     assert.match(shops, /rel="sponsored noopener" href="https:\/\/www\.amazon\.in\/dp\/1\?tag=ours-21"/);
