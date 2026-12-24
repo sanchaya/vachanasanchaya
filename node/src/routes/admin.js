@@ -6,7 +6,8 @@ import { conflict, seenHash, sideBySide } from '../edit.js';
 import { html, icon } from '../html.js';
 import { isKannada, now, squish, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { VACHANAS, bars, csv, download, empty, firstLine, pageNumber, pager, poetOptions, segmented, select, shorten, vachanaPath, vachanakaaraPath, verse } from '../views/ui.js';
+import { VACHANAS, bars, csv, download, empty, firstLine, pageNumber, pager, poetOptions, segmented, select, shorten, sideMenu, vachanaPath, vachanakaaraPath, verse } from '../views/ui.js';
+import { ENGAGE_ENTITIES, ENGAGE_NAV, suggestionRoutes } from './engage-admin.js';
 import { MIN_PASSWORD, cleanEmail, hashPassword, passwordProblem, resetLink } from './account.js';
 
 const ADMIN = [ROLES.admin];
@@ -61,6 +62,7 @@ const ENTITIES = {
       { name: 'buy_urls', label: ['ಅಂಗಡಿಗಳ ವಿಳಾಸಗಳು, ಸಾಲಿಗೊಂದು (ಅಮೆಜಾನ್ ಟ್ಯಾಗ್ ತಾನಾಗಿ ಸೇರುತ್ತದೆ)', 'Addresses of stores, one per line (the Amazon tag is added by itself)'], kind: 'urls' }],
     list: 'SELECT x.id, x.title, x.author AS note, NULL AS number, x.category, x.hidden FROM books x', find: ['x.title', 'x.author'], page: () => '/books',
   },
+  ...ENGAGE_ENTITIES,
 };
 const bookKinds = (c) => [['', c.t('ವರ್ಗವಿಲ್ಲ', 'No category')], ...Object.entries(c.site.literature.bookCategories ?? {}).map(([v, names]) => [v, c.t(...names)])];
 const PAGES = [['about', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About', '/about_us'], ['help', 'ಸಹಾಯ', 'Help', '/help']];
@@ -93,11 +95,11 @@ export default async function adminRoutes(app, site) {
   const NAV = [
     ['/admin_panel', 'ಅವಲೋಕನ', 'Overview', 'home'], ['/admin/vachanas', 'ವಚನಗಳು', 'Vachanas', 'book'], ['/admin/vachanakaaras', 'ವಚನಕಾರರು', 'Vachanakaras', 'people'],
     ['/admin/glossaries', 'ಪದಕೋಶ', 'Glossary', 'text'], ['/admin/reference_books', 'ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources and works', 'list'], ['/admin/books', 'ಪುಸ್ತಕಗಳು', 'Books', 'book'], ['/admin/review', 'ಪ್ರಕಟಣೆ', 'Publishing', 'check'],
-    ['/admin/feedbacks', 'ಓದುಗರ ಸಂದೇಶಗಳು', 'Reader reports', 'note'], ['/admin/annotations', 'ಸಾರ್ವಜನಿಕ ಟಿಪ್ಪಣಿಗಳು', 'Public notes', 'edit'], ['/admin/quality', 'ದತ್ತಾಂಶದ ಗುಣಮಟ್ಟ', 'Data quality', 'shield'],
+    ...ENGAGE_NAV, ['/admin/feedbacks', 'ಓದುಗರ ಸಂದೇಶಗಳು', 'Reader reports', 'note'], ['/admin/annotations', 'ಸಾರ್ವಜನಿಕ ಟಿಪ್ಪಣಿಗಳು', 'Public notes', 'edit'], ['/admin/quality', 'ದತ್ತಾಂಶದ ಗುಣಮಟ್ಟ', 'Data quality', 'shield'],
     ['/admin/users', 'ಬಳಕೆದಾರರು', 'People', 'person'], ['/admin/searches', 'ಹುಡುಕಾಟಗಳು', 'Searches', 'search'], ['/admin/pages', 'ಪುಟಗಳು', 'Pages', 'globe'],
     ['/admin/activities', 'ಚಟುವಟಿಕೆ', 'Activity', 'clock'], ['/admin/donation_reminders', 'ಕೊಡುಗೆಯ ನೆನಪುಗಳು', 'Donation reminders', 'heart'], ['/admin/exports', 'ಡೌನ್‌ಲೋಡ್', 'Downloads', 'download'],
   ];
-  const page = (c, active, title, body) => layout(c, { title, noindex: true, wide: true, body: html`<div class="admin"><nav class="side" aria-label="${c.t('ನಿರ್ವಹಣೆ', 'Admin')}">${NAV.filter(([p]) => c.isAdmin || p === '/admin/users').map(([p, kn, en, i]) => html`<a href="${c.href(p)}"${p === active ? html` aria-current="page"` : ''}>${icon(i)}<span>${c.t(kn, en)}</span></a>`)}</nav><div class="admin-main">${body}</div></div>` });
+  const page = (c, active, title, body) => layout(c, { title, noindex: true, wide: true, body: html`<div class="admin">${sideMenu(c, c.t('ನಿರ್ವಹಣೆ', 'Admin'), NAV.filter(([p]) => c.isAdmin || p === '/admin/users' || p === '/admin/suggestions'), active)}<div class="admin-main">${body}</div></div>` });
   const table = (heads, rows) => html`<div class="scroll"><table class="data"><thead><tr>${heads.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead><tbody>${rows}</tbody></table></div>`;
   const post = (c, action, label, { confirm, plain = true, danger } = {}) => html`<form method="post" action="${c.href(action)}" class="inline"${confirm ? html` data-confirm="${confirm}"` : ''}><button class="button ${plain ? 'button-plain' : ''} ${danger ? 'button-danger' : ''}">${label}</button></form>`;
   const head = (title, ...tools) => html`<div class="results-head"><h1>${title}</h1><div class="actions">${tools}</div></div>`;
@@ -108,8 +110,8 @@ export default async function adminRoutes(app, site) {
     create: ['ಸೇರಿಸಿದರು', 'added'], update: ['ತಿದ್ದಿದರು', 'edited'], delete: ['ಅಳಿಸಿದರು', 'deleted'], destroy: ['ಅಳಿಸಿದರು', 'deleted'], publish: ['ಪ್ರಕಟಿಸಿದರು', 'published'], publish_all: ['ಎಲ್ಲವನ್ನೂ ಪ್ರಕಟಿಸಿದರು', 'published all'],
     import: ['ಕಡತದಿಂದ ಸೇರಿಸಿದರು', 'imported'], ask: ['ಖಾತೆ ಕೇಳಿದರು', 'asked for an account'], approve: ['ಒಪ್ಪಿದರು', 'approved'], restore: ['ಹಿಂದಿನ ಆವೃತ್ತಿಗೆ ಮರಳಿಸಿದರು', 'restored'],
   };
-  const TYPES = { ReviewVachana: ['ಪರಿಶೀಲನೆ', 'review'], OldVachana: ['ಹಳೆಯ ಆವೃತ್ತಿ', 'earlier version'], User: ['ಬಳಕೆದಾರ', 'person'], Annotation: ['ಟಿಪ್ಪಣಿ', 'note'], StaticPage: ['ಪುಟ', 'page'], UserFeedback: ['ಸಂದೇಶ', 'report'], ...Object.fromEntries(Object.values(ENTITIES).map((e) => [e.type, [e.one[0], e.one[1].toLowerCase()]])) };
-  const LINKS = { Vachana: (id) => `/admin/vachanas/${id}/edit`, Vachanakaara: (id) => `/admin/vachanakaaras/${id}/edit`, Glossary: (id) => `/admin/glossaries/${id}/edit`, ReferenceBook: (id) => `/admin/reference_books/${id}/edit`, Book: (id) => `/admin/books/${id}/edit`, User: (id) => `/admin/users/${id}` };
+  const TYPES = { ReviewVachana: ['ಪರಿಶೀಲನೆ', 'review'], OldVachana: ['ಹಳೆಯ ಆವೃತ್ತಿ', 'earlier version'], User: ['ಬಳಕೆದಾರ', 'person'], Annotation: ['ಟಿಪ್ಪಣಿ', 'note'], StaticPage: ['ಪುಟ', 'page'], UserFeedback: ['ಸಂದೇಶ', 'report'], Suggestion: ['ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿ', 'suggested correction'], ...Object.fromEntries(Object.values(ENTITIES).map((e) => [e.type, [e.one[0], e.one[1].toLowerCase()]])) };
+  const LINKS = { Vachana: (id) => `/admin/vachanas/${id}/edit`, Vachanakaara: (id) => `/admin/vachanakaaras/${id}/edit`, Glossary: (id) => `/admin/glossaries/${id}/edit`, ReferenceBook: (id) => `/admin/reference_books/${id}/edit`, Book: (id) => `/admin/books/${id}/edit`, User: (id) => `/admin/users/${id}`, Suggestion: (id) => `/admin/suggestions/${id}`, ...Object.fromEntries(Object.entries(ENGAGE_ENTITIES).map(([key, e]) => [e.type, (id) => `/admin/${key}/${id}/edit`])) };
   const activity = (c, rows) => html`<ul class="log">${rows.map((a) => {
     const what = a.key?.split('.').at(-1);
     const type = TYPES[a.trackable_type] ? c.t(...TYPES[a.trackable_type]) : a.trackable_type;
@@ -122,6 +124,8 @@ export default async function adminRoutes(app, site) {
     const count = (sql) => db.value(sql);
     const waiting = [
       [await count('SELECT COUNT(*) FROM review_vachanas WHERE published IS NULL'), 'ಪ್ರಕಟಿಸಬೇಕಾದ ಪರಿಶೀಲನೆಗಳು', 'Reviews to publish', '/admin/review'],
+      [await count("SELECT COUNT(*) FROM suggestions WHERE status = 'pending'"), 'ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Suggested corrections', '/admin/suggestions'],
+      [await count("SELECT COUNT(*) FROM reading_lists WHERE status = 'pending'"), 'ಒಪ್ಪಬೇಕಾದ ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists to approve', '/admin/reading_lists'],
       [await count("SELECT COUNT(*) FROM user_feedbacks WHERE status = 'pending'"), 'ಓದುಗರ ಸಂದೇಶಗಳು', 'Reader reports', '/admin/feedbacks'],
       [await count("SELECT COUNT(*) FROM users WHERE status = 'pending'"), 'ಖಾತೆ ಕೇಳಿದವರು', 'Requests for an account', '/admin/users?show=pending'],
       [await count("SELECT COUNT(*) FROM annotations WHERE visibility = 'public' AND status = 'pending'"), 'ಒಪ್ಪಬೇಕಾದ ಟಿಪ್ಪಣಿಗಳು', 'Notes to approve', '/admin/annotations'],
@@ -132,6 +136,7 @@ export default async function adminRoutes(app, site) {
       <section><h2>${c.t('ಸಂಗ್ರಹ', 'The collection')}</h2><dl class="figures"><div><dt>${c.t('ವಚನಗಳು', 'Vachanas')}</dt><dd>${c.n(size.docs)}</dd></div><div><dt>${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</dt><dd>${c.n(size.poets)}</dd></div><div><dt>${c.t('ಪದಗಳು', 'Words')}</dt><dd>${c.n(size.tokens)}</dd></div><div><dt>${c.t('ಪದಕೋಶದ ಪದಗಳು', 'Glossary words')}</dt><dd>${c.n(await count('SELECT COUNT(*) FROM glossaries'))}</dd></div></dl></section>
       <section><h2>${c.t('ಇತ್ತೀಚಿನ ಚಟುವಟಿಕೆ', 'Recent activity')}</h2>${activity(c, await recent(12))}</section>`));
   });
+  suggestionRoutes(app, site, { page, post });
   app.get('/admin/review', only, (req, reply) => reply.go(`/users/${req.c.user.id}/publishers`));
 
   // ---- Vachanas, poets, glossary and books share one list and one form
@@ -146,12 +151,14 @@ export default async function adminRoutes(app, site) {
 ${value}</textarea></label>`;
     if (f.kind === 'urls') return html`<label class="field">${label}<textarea name="${f.name}" rows="3" maxlength="20000" spellcheck="false">
 ${value}</textarea></label>`;
+    if (f.kind === 'choice') return html`<label class="field">${label}<select name="${f.name}"${must}>${f.options.map(([v, kn, en]) => html`<option value="${v}"${v === String(value ?? '') ? html` selected` : ''}>${c.t(kn, en)}</option>`)}</select></label>`;
+    if (f.kind === 'date') return html`<label class="field">${label}<input type="date" name="${f.name}" value="${value}"${must}></label>`;
     if (f.kind === 'url') return html`<label class="field">${label}<input type="url" name="${f.name}" value="${value}" maxlength="1000"></label>`;
-    return html`<label class="field">${label}<input name="${f.name}" value="${value}"${f.kind === 'number' ? html` type="number" min="0"` : html` maxlength="250" data-ime`}${must}></label>`;
+    return html`<label class="field">${label}<input name="${f.name}" value="${value}"${f.kind === 'number' ? html` type="number" min="0"` : html` maxlength="${f.max ?? 250}" data-ime`}${must}></label>`;
   };
   const read = (e, body) => Object.fromEntries(e.fields.map((f) => {
     const v = String(body[f.name] ?? '').replace(/\r\n?/g, '\n').trim();
-    return [f.name, v === '' ? null : ['number', 'poet', 'book'].includes(f.kind) ? (Number.isSafeInteger(Number(v)) ? Number(v) : null) : f.kind === 'url' || f.kind === 'urls' ? addressesIn(v).map((u) => u.href).join('\n').slice(0, 20000) || null : f.kind === 'verse' || f.kind === 'area' ? v.slice(0, 20000) : v.slice(0, 250)];
+    return [f.name, v === '' ? null : ['number', 'poet', 'book'].includes(f.kind) ? (Number.isSafeInteger(Number(v)) ? Number(v) : null) : f.kind === 'url' || f.kind === 'urls' ? addressesIn(v).map((u) => u.href).join('\n').slice(0, 20000) || null : f.kind === 'verse' || f.kind === 'area' ? v.slice(0, 20000) : f.kind === 'choice' ? (f.options.some(([o]) => o === v) ? v : null) : f.kind === 'date' ? (/^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null) : v.slice(0, f.max ?? 250)];
   }));
   /** The columns of a book that an administrator has set. A later import leaves them alone. */
   const keep = (book, names) => [...new Set([...(book.kept ?? '').split(','), ...names])].filter(Boolean).join();

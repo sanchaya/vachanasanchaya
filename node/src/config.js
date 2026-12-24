@@ -24,6 +24,8 @@ export const config = {
   noindex: env.NOINDEX === '1' || env.PREVIEW === '1',
   // For showing the site to anyone before it opens: no accounts, messages or donations.
   preview: env.PREVIEW === '1',
+  // A separate SQLite file for what readers send in. Without it, suggestions go into the database itself.
+  inbox: env.INBOX ?? '',
   // The code from Google Search Console, when ownership is proved by a tag on the page.
   googleVerification: env.GOOGLE_SITE_VERIFICATION ?? '',
   analyticsId: env.ANALYTICS_ID ?? '',

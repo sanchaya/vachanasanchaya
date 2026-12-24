@@ -1,5 +1,6 @@
 import { html, icon, json } from '../html.js';
 import { shareAddress } from '../share.js';
+import { researchTabs } from './ui.js';
 
 /** What apps and mail programs add to an address to follow people. Never part of a page's own address. */
 const TRACKERS = /^(utm_|mc_|fbclid|gclid|igsh|si$|part$|focus$)/;
@@ -14,12 +15,13 @@ function ownAddress(url) {
 const NAV = [
   ['/vachanas', 'ವಚನಗಳು', 'Vachanas', 'book'],
   ['/vachanakaaras', 'ವಚನಕಾರರು', 'Vachanakaras', 'people'],
-  ['/researches', 'ಸಂಶೋಧನೆ', 'Research', 'chart'],
+  ['/research', 'ಸಂಶೋಧನೆ', 'Research', 'chart'],
   ['/glossaries', 'ಪದಕೋಶ', 'Glossary', 'text'],
 ];
 
 /** The page around every public view. */
-export function layout(c, { title, description, active, body, data, noindex, wide, canonical, share }) {
+/** `tab` names the page's place in the research section, whose pages share one width and stand beside its tabs. */
+export function layout(c, { title, description, tab, active = tab && '/research', body, data, noindex, wide, canonical, share }) {
   const { t, href, asset, site } = c;
   const { name } = c;
   const { literature } = site;
@@ -32,9 +34,11 @@ export function layout(c, { title, description, active, body, data, noindex, wid
   // Address, wording and whether it belongs in the bar as well as in the menu.
   const more = [
     literature.bookSearch && ['/books', 'ಪುಸ್ತಕಗಳು', 'Books', true],
+    literature.theses && ['/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses'],
     site.config.feedbackFile && ['/feedback', 'ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ', 'Give feedback', true],
     ['/ngram', 'ಪದ ಬಳಕೆ (N-gram)', 'Word usage (N-gram)'], ['/vachanas/ai_search', 'ಎಐ ಸಂಶೋಧನೆ', 'AI research'],
     ['/reference_books', 'ಆಧಾರ ಗ್ರಂಥಗಳು', 'Sources'], ['/word_lists', 'ಹುಡುಕಿದ ಪದಗಳು', 'Searched words'],
+    literature.weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part'],
     ['/help', 'ಸಹಾಯ', 'Help'], ['/about_us', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About'],
     literature.razorpayButton && ['/support', 'ಬೆಂಬಲಿಸಿ', 'Support us'],
   ].filter(Boolean);
@@ -88,10 +92,11 @@ ${data && html`<script type="application/ld+json">${json(data)}</script>`}
   </div>
   <nav id="menu" class="menu" popover aria-label="${t('ಎಲ್ಲ ಪುಟಗಳು', 'All pages')}">${themes('theme-menu')}<div class="menu-main">${NAV.map(item)}${more.filter((m) => m[3]).map(item)}</div><button type="button" class="menu-item" data-install hidden>${icon('download')}${t('ಆ್ಯಪ್ ಆಗಿ ಹಾಕಿಕೊಳ್ಳಿ', 'Install the app')}</button>${more.filter((m) => !m[3]).map(item)}${item(c.user ? [home(c.user), 'ನನ್ನ ಖಾತೆ', 'My account'] : ['/login', 'ಪ್ರವೇಶ', 'Sign in'])}<template data-icons>${['share', 'addbox', 'check', 'more', 'close'].map((n) => html`<span data-icon="${n}">${icon(n)}</span>`)}</template></nav>
 </header>
+${tab ? html`<div class="research">${researchTabs(c, tab)}` : ''}
 <main id="main" class="page${wide ? ' page-wide' : ''}" tabindex="-1">
 ${c.flash && html`<p class="notice ${c.flash.kind === 'error' ? 'notice-bad' : ''}" role="status">${c.flash.text}</p>`}
 ${body}
-</main>
+</main>${tab ? html`</div>` : ''}
 <footer class="foot">
   <div class="foot-in">
     <nav aria-label="${t('ಇತರ ಪುಟಗಳು', 'More pages')}">

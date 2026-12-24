@@ -314,6 +314,7 @@ if (savedBox) {
       button(t('ಹೊಸ ಪಟ್ಟಿ', 'New list'), () => { const n = name(); if (n) { const a = lists(); a[n] = []; keep(a); open = n; draw(); } }),
       open !== 'default' && button(t('ಹೆಸರು ಬದಲಿಸು', 'Rename'), () => { const n = name(open); if (n && n !== open) { const a = lists(); a[n] = a[open]; delete a[open]; keep(a); open = n; draw(); } }) || null,
       open !== 'default' && button(t('ಪಟ್ಟಿ ಅಳಿಸು', 'Delete list'), () => { if (confirm(t('ಈ ಪಟ್ಟಿಯನ್ನು ಅಳಿಸಬೇಕೇ?', 'Delete this list?'))) { const a = lists(); delete a[open]; keep(a); draw(); } }) || null,
+      ids.length ? el('a', { class: 'button', href: `${base}/reading-lists/view?v=${ids.slice(0, 60).join(',')}` }, t('ತರಗತಿಗೆ ಹಂಚಿ', 'Share with a class')) : null,
       button(t('ಡೌನ್‌ಲೋಡ್', 'Download'), () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ version: 2, categories: lists() })], { type: 'application/json' })), download: 'saved.json' }); a.click(); URL.revokeObjectURL(a.href); }),
       button(t('ಕಡತದಿಂದ ಸೇರಿಸು', 'Add from file'), () => file.click()), file,
       ids.length ? el('a', { class: 'button button-plain', href: `${base}/vachanas/export_bibtex?ids=${ids.slice(0, 500).join(',')}` }, 'BibTeX') : null);
@@ -340,7 +341,7 @@ async function partOf(link) {
   return null;
 }
 // Arrows on what scrolls sideways, on each side that has more to see. Swiping and the arrow keys work as before.
-const SIDEWAYS = '.segmented, .letters, .scroll, .side, .shelf, .split > :has(> table)';
+const SIDEWAYS = '.segmented, .letters, .scroll, .side, .shelf, .peek, .split > :has(> table)';
 /** How far an arrow goes: on a shelf to the first book that is not whole yet, elsewhere most of the width. */
 const stride = (box) => { const [a] = box.children; const col = box.matches('.shelf') && a.offsetWidth + parseFloat(getComputedStyle(box).columnGap); return col ? Math.max(1, Math.floor((box.clientWidth + 1) / col)) * col : box.clientWidth * 0.75; };
 function slideArrows(root = document) {
@@ -527,10 +528,11 @@ async function readBeside(link) {
 }
 if (beside && wideEnough.matches && $('.lines a')) readBeside($('.lines a'));
 document.addEventListener('click', async (e) => {
-  const link = e.target.closest('.verse-link, .kwic th a, .lines a, [data-cite]');
+  const link = e.target.closest('.verse-link, .kwic th a, .lines a, [data-cite], [data-look]');
   if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !getSelection().isCollapsed) return;
   e.preventDefault();
   if (link.matches('[data-cite]')) { const cites = await openOver(link, t('ಉಲ್ಲೇಖ', 'Citation'), 'cites'); if (cites) copyButtons(cites); return; }
+  if (link.matches('[data-look]')) { const look = await openOver(link, t('ಪ್ರಬಂಧ', 'Thesis'), 'looking'); if (look) slideArrows(look); return; }
   if (beside && wideEnough.matches && link.matches('.lines a')) { readBeside(link); return; }
   const sheet = await openOver(link, t('ವಚನ', 'Vachana'), '');
   if (!sheet) return;
@@ -720,7 +722,7 @@ if (reader) {
 const bookIcon = el('template');
 bookIcon.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-13C17 4.5 14 5 12 6.5Zm0 0v13"/></svg>';
 const uncovered = (img) => img.replaceWith(el('span', { class: 'nocover' }, bookIcon.content.cloneNode(true)));
-document.addEventListener('error', (e) => { if (e.target.matches?.('.books img')) uncovered(e.target); }, true);
+document.addEventListener('error', (e) => { if (e.target.matches?.('.books img')) uncovered(e.target); else if (e.target.matches?.('.peek img')) e.target.parentNode.remove(); }, true);
 for (const img of $$('.books img')) if (img.complete && img.currentSrc && !img.naturalWidth) uncovered(img);
 
 // The searched word starts in the middle, however narrow the screen is.
@@ -743,6 +745,16 @@ function copyButtons(root = document) {
   for (const b of $$('[data-copy]', root)) { b.hidden = false; b.addEventListener('click', () => copy(b.parentElement.querySelector('pre, .answer').textContent.trim())); }
 }
 copyButtons();
+for (const b of $$('[data-print]')) { b.hidden = false; b.addEventListener('click', () => print()); }
+// Where the device can share files, the picture itself goes to WhatsApp and others. It is fetched beforehand, because sharing has to follow the press at once.
+for (const b of $$('[data-share-picture]')) {
+  if (!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] })) break;
+  fetch(b.dataset.sharePicture).then((r) => (r.ok ? r.blob() : Promise.reject(r))).then((blob) => {
+    const files = [new File([blob], 'word.png', { type: 'image/png' })];
+    b.hidden = false;
+    b.addEventListener('click', () => navigator.share({ files, text: `${b.dataset.text}\n${b.dataset.url}` }).catch(() => {}));
+  }).catch(() => {});
+}
 for (const s of $$('select[data-submit]')) s.addEventListener('change', () => s.form.requestSubmit());
 for (const f of $$('form')) {
   let dirty = false;

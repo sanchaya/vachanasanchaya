@@ -87,6 +87,18 @@ mark { font-weight: 600; background: var(--found); color: var(--on-found); borde
 .round { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); flex: none; border: 0; border-radius: 50%; background: none; color: var(--accent); text-decoration: none; }
 .page { max-width: 760px; margin: auto; padding: 32px 20px 64px; display: flow-root; }
 .page-wide { max-width: 1180px; }
+/* The research section, laid out like the admin: a menu at the left, in a row above on narrower screens, and white cards on a tinted page. */
+:root:has(.research, .admin) { --ground: light-dark(#f6f4f0, #121316); --surface: light-dark(#fff, #1c1d21); --fill: light-dark(#eae7e1, #2d2f34); }
+.research > .page { padding-top: 18px; }
+@media screen and (min-width: 1100px) {
+  .research { max-width: 1240px; margin: auto; padding: 32px 20px 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .research > .page.page { width: 100%; max-width: none; margin: 0; padding: 0 0 48px; } .research > .page.page:has(> .pane) { min-height: calc(100dvh - var(--bar) - 32px); padding-bottom: 16px; }
+  .research .data :is(th, td) { padding-inline: 11px; } .research .data thead th { white-space: normal; } .research .num .track { width: 60px; }
+}
+@media (max-width: 1099px) {
+  .research .side { position: static; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0; padding: 0; } .research > :first-child { margin: 14px 20px 2px; }
+  .research .side a { flex: none; min-height: var(--tap); background: var(--surface); } .research .side a[aria-current] { background: var(--accent); }
+}
 .page > * + *, .admin-main > * + * { margin-top: 20px; }
 .page > section, .admin-main > section, .page > * + h2, .admin-main > * + h2 { margin-top: 44px; }
 section > * + *, .prose > * + * { margin-top: 12px; }
@@ -447,6 +459,10 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .books p { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; } .books .chip { margin: 0; padding: 0 11px; font-size: .875rem; color: var(--accent); }
 .books .chip-logo { max-width: 100%; padding: 5px 9px; border: 1px solid var(--line); border-radius: 10px; background: #fff; } .chip-logo img { height: 26px; width: auto; max-width: 100%; object-fit: contain; }
 .books .nocover { display: grid; place-items: center; height: var(--cover); aspect-ratio: 2 / 3; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--quiet); } .nocover .icon { width: 40px; height: 40px; }
+/* A thesis with its cover and first pages, over the shelf or on a page of its own. */
+.look { --cover: 260px; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; } .look img { height: auto; max-height: var(--cover); margin: 0; border-radius: 4px; } .look-text > * { margin: 0; } .look-text > * + * { margin-top: 10px; } .look-text :is(h1, h2) { font-size: 1.25rem; line-height: 1.45; text-wrap: pretty; } .look small { white-space: normal; } .look a.button { color: var(--on-accent); } .look a.chip { padding: 0 11px; }
+.peek { display: flex; gap: 10px; margin-top: 18px; padding-bottom: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; } .peek a { flex: none; scroll-snap-align: start; } .peek img { display: block; height: 240px; width: auto; min-width: 150px; object-fit: contain; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+@media (max-width: 560px) { .look { --cover: 170px; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; } .look-text :is(h1, h2) { font-size: 1.0625rem; } .peek img { height: 200px; min-width: 130px; } }
 .card-page { max-width: 440px; margin: 24px auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .diff .verse { padding: 16px 20px; border-radius: var(--r); background: var(--surface); font-size: 1.125rem; line-height: 1.9; }
 .diff h3 { margin-bottom: 8px; }
@@ -496,6 +512,17 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .sheet blockquote { font-family: var(--verse); white-space: pre-line; max-height: 7em; overflow: auto; }
 .toast { position: fixed; z-index: 40; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 20px; border-radius: 22px; background: var(--ink); color: var(--ground); }
 [data-save][aria-pressed="true"] .icon { fill: currentColor; }
+
+/* Taking part */
+textarea.verse { padding-left: 14px; text-indent: 0; }
+ol.verses { list-style: none; padding: 0; }
+.ways .icon:first-child { width: 24px; height: 24px; color: var(--accent); } .ways a > span { flex: 1; min-width: 0; } .grow { flex: 1; min-width: 0; }
+.week { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 24px 36px; align-items: start; } .week > div > * + * { margin-top: 12px; }
+.share-card img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r); } .share-card figcaption { margin-top: 12px; }
+.works { list-style: none; display: grid; gap: 14px; } .works li { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .works li > * + * { margin-top: 6px; } .works :is(h2, h3) { font-size: 1.125rem; text-wrap: wrap; }
+.voice { padding: 20px 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); } .voice blockquote { font: 400 1.1875rem/1.75 var(--verse); } .voice blockquote > * + * { margin-top: 10px; }
+.voice figcaption { display: flex; align-items: center; gap: 14px; margin-top: 14px; font-weight: 600; } .voice small, .partners small { display: block; color: var(--quiet); font-weight: 400; } .voice img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
+.partners { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 14px; } .partners li { display: grid; gap: 10px; align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .partners img { max-width: 100%; height: 72px; object-fit: contain; object-position: left; }
 
 @media (max-width: 860px) {
   .bar-nav, .wide-only { display: none; }

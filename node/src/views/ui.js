@@ -8,8 +8,13 @@ export const shorten = (s, n) => ([...s].length > n ? `${[...s].slice(0, n).join
 
 export const segmented = (label, items) => html`<nav class="segmented" aria-label="${label}">${items.filter(Boolean).map(([text, href, on]) => html`<a href="${href}"${on ? html` aria-current="page"` : ''}>${text}</a>`)}</nav>`;
 
-export const RESEARCH = [['/researches', 'ಪದಗಳು', 'Words'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare']];
-export const researchTabs = (c, on) => segmented(c.t('ಸಂಶೋಧನಾ ಸಾಧನಗಳು', 'Research tools'), RESEARCH.map(([p, kn, en]) => [c.t(kn, en), c.href(p), p === on]));
+/** The menu beside the pages of a section. Each item: address, Kannada, English, icon. */
+export const sideMenu = (c, label, items, on) => html`<nav class="side" aria-label="${label}">${items.filter(Boolean).map(([p, kn, en, i]) => html`<a href="${c.href(p)}"${p === on ? html` aria-current="page"` : ''}>${icon(i)}<span>${c.t(kn, en)}</span></a>`)}</nav>`;
+/** The research tools, then what scholars add to them: their work, and ways to join in. */
+export const researchTabs = (c, on, { theses, weeklyWords } = c.site.literature) => sideMenu(c, c.t('ಸಂಶೋಧನೆ', 'Research'), [
+  ['/research', 'ಪದಗಳು', 'Words', 'text'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'search'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage', 'chart'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases', 'note'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare', 'people'],
+  theses && ['/theses', 'ಪ್ರಬಂಧಗಳು', 'Theses', 'book'], ['/cited-by', 'ಉಲ್ಲೇಖಿಸಿದ ಸಂಶೋಧನೆ', 'Cited by', 'quote'], ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'],
+  weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week', 'spark'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part', 'edit']], on);
 
 export const MODES = [
   ['exact_search', 'ಪೂರ್ಣ ಪದ', 'Whole word', 'exact'], ['starts', 'ಪದದ ಆರಂಭ', 'Word begins with', 'starts'],
@@ -67,9 +72,9 @@ export const saveButton = (c, id) => html`<button type="button" class="round" da
 export const scriptMenu = (c, look, scripts) => html`<label class="${look}" data-script hidden>${icon('latin')}<span>${c.t('ಲಿಪಿ', 'Script')}</span><select>${scripts.map(([value, name, lang]) => html`<option value="${value}" lang="${lang}">${name}</option>`)}</select></label>`;
 
 /** What a reader can do with a vachana: icons with their names in a tooltip, or below the icon where there is no pointer to rest on it. */
-export function verseTools(c, v, { meanings = true, script = false } = {}) {
+export function verseTools(c, v, { meanings = true, script = false, suggest = false } = {}) {
   const tool = (attribute, name, kn, en, hidden = true) => html`<button type="button" class="tool" ${raw(attribute)}${hidden ? html` hidden` : ''}>${icon(name)}<span>${c.t(kn, en)}</span></button>`;
-  return html`<div class="tools" role="group" aria-label="${c.t('ಈ ವಚನಕ್ಕೆ', 'For this vachana')}">${meanings ? tool(`data-meanings="${Number(v.id)}" aria-expanded="false"`, 'book', 'ಅರ್ಥ', 'Meaning') : ''}${script ? scriptMenu(c, 'tool', SCRIPTS) : ''}${tool(`data-save="${Number(v.id)}" aria-pressed="false"`, 'bookmark', 'ಉಳಿಸು', 'Save', false)}${tool('data-speak aria-pressed="false"', 'speaker', 'ಕೇಳಿ', 'Listen')}${tool('data-copy-verse', 'copy', 'ನಕಲಿಸು', 'Copy')}${tool('data-share', 'share', 'ಹಂಚಿ', 'Share')}<a class="tool" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}">${icon('quote')}<span>${c.t('ಉಲ್ಲೇಖ', 'Cite')}</span></a></div>`;
+  return html`<div class="tools" role="group" aria-label="${c.t('ಈ ವಚನಕ್ಕೆ', 'For this vachana')}">${meanings ? tool(`data-meanings="${Number(v.id)}" aria-expanded="false"`, 'book', 'ಅರ್ಥ', 'Meaning') : ''}${script ? scriptMenu(c, 'tool', SCRIPTS) : ''}${tool(`data-save="${Number(v.id)}" aria-pressed="false"`, 'bookmark', 'ಉಳಿಸು', 'Save', false)}${tool('data-speak aria-pressed="false"', 'speaker', 'ಕೇಳಿ', 'Listen')}${tool('data-copy-verse', 'copy', 'ನಕಲಿಸು', 'Copy')}${tool('data-share', 'share', 'ಹಂಚಿ', 'Share')}<a class="tool" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}">${icon('quote')}<span>${c.t('ಉಲ್ಲೇಖ', 'Cite')}</span></a>${suggest ? html`<a class="tool" rel="nofollow" href="${c.href(`${vachanaPath(v)}/suggest`)}">${icon('edit')}<span>${c.t('ತಿದ್ದುಪಡಿ', 'Correct')}</span></a>` : ''}</div>`;
 }
 
 /** Shares the page with its settings. Shown by app.js. */
@@ -104,7 +109,7 @@ export function bars(caption, heads, rows, lang) {
 }
 
 export const roman = (word) => html`<span class="roman" lang="kn-Latn">${romanize(word)}</span>`;
-export const wordPath = (word) => `/researches/${encodeURIComponent(word)}`;
+export const wordPath = (word) => `/research/${encodeURIComponent(word)}`;
 export const csv = (rows) => `\ufeff${rows.map((r) => r.map((v) => {
   let s = String(v ?? '');
   if (/^[=+\-@\t\r]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`; // spreadsheets would run it as a formula
