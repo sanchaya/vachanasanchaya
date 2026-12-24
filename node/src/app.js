@@ -120,7 +120,7 @@ export async function buildApp({ db, config, mailer, literature }) {
       return list.map((g) => (g.entry ? { ...g, meanings: text.get(g.entry) ?? '' } : g));
     },
     /** Vachanas by "volume:number", as printed books refer to them. Null where a number is not unique. */
-    numbers: () => (numbers ??= db.all('SELECT v.id, v.vachanaid AS n, b.book_volume AS volume FROM vachanas v JOIN vachanakaaras p ON p.id = v.vachanakaara_id JOIN reference_books b ON b.id = p.reference_book_id WHERE v.vachanaid IS NOT NULL').then((rows) => {
+    numbers: () => (numbers ??= db.all('SELECT v.id, v.vachanaid AS n, b.book_volume AS volume FROM vachanas v JOIN vachanakaaras p ON p.id = v.vachanakaara_id JOIN reference_books b ON b.id = COALESCE(v.source_book_id, p.reference_book_id) WHERE v.vachanaid IS NOT NULL').then((rows) => {
       const m = new Map();
       for (const r of rows) {
         const volume = r.volume?.match(/[೦-೯]+\s*$/)?.[0].trim();
@@ -174,12 +174,14 @@ export async function buildApp({ db, config, mailer, literature }) {
     });
   }
 
-  const cspScripts = ["'self'", 'https://checkout.razorpay.com', ...(config.analyticsId ? ['https://www.googletagmanager.com'] : [])];
-  const CSP = [
-    "default-src 'self'", `script-src ${cspScripts.join(' ')}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https:",
-    "font-src 'self'", "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://archive.org",
-    'frame-src https://*.razorpay.com https://archive.org', "object-src 'none'", "base-uri 'self'", "form-action 'self' https://*.razorpay.com", "frame-ancestors 'self'",
+  const cspScripts = ["'self'", ...(config.analyticsId ? ['https://www.googletagmanager.com'] : [])];
+  /** Only the donation page may run Razorpay's button, which needs eval. */
+  const csp = (pay) => [
+    "default-src 'self'", `script-src ${cspScripts.join(' ')}${pay ? " https://checkout.razorpay.com 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https:",
+    "font-src 'self'", `connect-src 'self'${pay ? ' https://*.razorpay.com' : ''} https://*.google-analytics.com https://*.analytics.google.com https://archive.org`,
+    `frame-src ${pay ? 'https://razorpay.com https://*.razorpay.com' : 'https://archive.org'}`, "object-src 'none'", "base-uri 'self'", `form-action 'self'${pay ? ' https://*.razorpay.com' : ''}`, "frame-ancestors 'self'",
   ].join('; ');
+  const CSP = csp(false); const PAY_CSP = csp(true);
 
   const home = new URL(config.siteUrl);
   const PATHS = { vachanas: ['vachana', vachanaPath], vachanakaaras: ['name', vachanakaaraPath] };
@@ -208,7 +210,7 @@ export async function buildApp({ db, config, mailer, literature }) {
 
   let day = istDate();
   app.addHook('onRequest', async (req, reply) => {
-    reply.header('content-security-policy', CSP).header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin');
+    reply.header('content-security-policy', req.routeOptions.url === '/support' ? PAY_CSP : CSP).header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin');
     if (config.production) reply.header('strict-transport-security', 'max-age=31536000');
     if (config.noindex) reply.header('x-robots-tag', 'noindex, nofollow');
     if (BLOCKED_BOTS.test(req.headers['user-agent'] ?? '')) return reply.code(403).type('text/plain').send('Forbidden');

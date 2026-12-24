@@ -44,7 +44,7 @@ browser ── nginx ── Node.js (Fastify) ── SQLite file, or MySQL / Mar
 ## Security
 
 - Passwords are bcrypt, as before. A password change ends all other sessions.
-- Forms are accepted only from the site itself. Scripts are allowed only from the site, Razorpay and Google Analytics.
+- Forms are accepted only from the site itself. Scripts are allowed only from the site and Google Analytics, and on the donation page also from Razorpay, whose button needs `unsafe-eval` there.
 - Everything written into a page is escaped by the `html` helper. There is no way around it except `raw`, which only ever receives the app's own markup.
 - Sign-in, sign-up, password links, reports, exports and donations have limits.
 - A donation is complete only when Razorpay's signed message arrives. The browser cannot claim it.

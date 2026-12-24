@@ -3,7 +3,7 @@ import { html, icon, raw } from '../html.js';
 import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { headKey } from '../lexicon.js';
 import { layout } from '../views/layout.js';
-import { askMeaning, MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
+import { askMeaning, MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, sourceNote, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { choices, filterNames, narrow, amazonSearch, archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
@@ -251,7 +251,7 @@ export default async function publicRoutes(app, site) {
 
   // ---- One vachana
 
-  const find = (req) => db.get(`${VACHANAS.replace('SELECT', 'SELECT b.book_name, b.publisher AS book_publisher, p.time_period, v.book_id, v.section, v.position, w.book_name AS work,').replace(' WHERE', ' LEFT JOIN reference_books b ON b.id = p.reference_book_id LEFT JOIN reference_books w ON w.id = v.book_id WHERE')} = ?`, parseInt(req.params.id, 10) || 0);
+  const find = (req) => db.get(`${VACHANAS.replace('SELECT', 'SELECT COALESCE(s.book_name, b.book_name) AS book_name, p.time_period, v.book_id, v.section, v.position, w.book_name AS work,').replace(' WHERE', ' LEFT JOIN reference_books b ON b.id = p.reference_book_id LEFT JOIN reference_books w ON w.id = v.book_id WHERE')} = ?`, parseInt(req.params.id, 10) || 0);
 
   app.get('/vachanas/:id', async (req, reply) => {
     const { c } = req;
@@ -273,7 +273,7 @@ export default async function publicRoutes(app, site) {
     // Opened over a list, without leaving it.
     if (req.query.part) return reply.page(html`<header class="reader-head"><h2><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a></h2><p class="quiet">${v.vachanaid ? `${c.t('ವಚನದ ಸಂಖ್ಯೆ', 'Vachana number')}: ${c.n(v.vachanaid)}` : ''}${v.book_name ? html` <span lang="kn">${v.book_name}</span>` : ''}</p></header>
       <div class="verse verse-main" lang="kn" data-verse data-url="${site.url(vachanaPath(v))}" data-poet="${v.poet}">${marked}</div>
-      ${v.meaning?.trim() ? html`<p>${v.meaning}</p>` : ''}
+      ${v.meaning?.trim() ? html`<p>${v.meaning}</p>` : ''}${sourceNote(c, v)}
       <div class="actions"><a class="button" href="${c.href(vachanaPath(v))}${q ? `?${new URLSearchParams({ q, m: req.query.m ?? '' })}` : ''}">${c.t('ಅಧ್ಯಯನ ಮಾಡಿ', 'Study')}</a>${verseTools(c, v, { script: true })}</div>
       <p><a class="backlink" rel="nofollow" href="${c.href(`${vachanaPath(v)}/suggest`)}">${icon('edit')}&nbsp;${c.t('ತಪ್ಪು ಕಂಡಿತೇ? ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ', 'Found a mistake? Suggest a correction')}</a></p>`);
     // Inside a longer work the neighbours follow its order, otherwise the author's texts.
@@ -301,6 +301,7 @@ export default async function publicRoutes(app, site) {
         <p class="hint quiet" data-hint hidden>${c.t('ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ನೋಡಲು ಪದವನ್ನು ಒತ್ತಿ. ಟಿಪ್ಪಣಿ ಬರೆಯಲು ಸಾಲನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.', 'Press a word for its meaning and use. Select a passage to write a note.')}</p>
         <div class="actions">${verseTools(c, v, { suggest: true })}${c.isAdmin ? html`<a class="button button-plain" href="${c.href(`/admin/vachanas/${v.id}/edit`)}">${icon('edit')}${c.t('ತಿದ್ದು', 'Edit')}</a>` : ''}</div>
         ${v.meaning?.trim() ? html`<section><h2>${c.t('ಅರ್ಥ', 'Meaning')}</h2><p>${v.meaning}</p></section>` : ''}
+        ${sourceNote(c, v)}
         ${credits.length ? html`<p class="quiet">${c.t('ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿದವರು:', 'Corrections suggested by:')} ${credits.map(byline).join('; ')}</p>` : ''}
       </article>
       <section id="notes" data-notes><h2>${c.t('ಟಿಪ್ಪಣಿಗಳು', 'Notes')}</h2><div data-notes-list><p class="quiet">${c.t('ಟಿಪ್ಪಣಿ ಬರೆಯಲು ವಚನದ ಭಾಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.', 'Select part of the vachana to write a note.')} ${c.user ? '' : html`<a href="${c.href(`/login?next=${encodeURIComponent(vachanaPath(v))}`)}">${c.t('ಪ್ರವೇಶಿಸಿ', 'Sign in')}</a>`}</p></div></section>

@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS vachanas (
   reviewed INTEGER DEFAULT 0, meaning TEXT, vachana_first_letter VARCHAR(8),
   -- For longer works: the book, its chapter and the place of the text in it. Empty for vachanas.
   book_id INTEGER, section VARCHAR(255), position INTEGER,
+  -- For a text added from a printed book: the book, the page as printed, and the address of the scanned page.
+  source_book_id INTEGER, source_page VARCHAR(20), source_url TEXT,
   created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_vachanas_letter ON vachanas(vachana_first_letter, substr(vachana, 1, 40), id);
 CREATE INDEX IF NOT EXISTS ix_vachanas_number ON vachanas(vachanaid);

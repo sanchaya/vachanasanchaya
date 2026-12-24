@@ -8,6 +8,7 @@ const SCHEMA = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8').re
 const ADDED = [
   ['users', 'status', "VARCHAR(20) NOT NULL DEFAULT 'active'"], ['users', 'about', 'TEXT'],
   ['vachanas', 'book_id', 'INTEGER'], ['vachanas', 'section', 'VARCHAR(255)'], ['vachanas', 'position', 'INTEGER'], ['dictionary', 'page', 'INTEGER'],
+  ['vachanas', 'source_book_id', 'INTEGER'], ['vachanas', 'source_page', 'VARCHAR(20)'], ['vachanas', 'source_url', 'TEXT'],
   ['books', 'category', 'VARCHAR(40)'], ['books', 'hidden', 'INTEGER'], ['books', 'list_key', 'TEXT'], ['books', 'kept', 'TEXT'],
 ];
 

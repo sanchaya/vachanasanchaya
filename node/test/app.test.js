@@ -520,6 +520,11 @@ test('hidden meanings are labelled and come after the ordinary ones', async () =
     assert.deepEqual((await fresh.ask('/words/ಎಮ್ಮೆ')).json().meanings.map((m) => m.meaning), ['ಹಾಲು ಕೊಡುವ ಪ್ರಾಣಿ', 'ಮಾಯೆ']);
   } finally { await fresh.stop(); }
 });
+test('only the donation page lets Razorpay run', async () => {
+  const rule = async (p) => (await ask(p)).headers['content-security-policy'];
+  for (let i = 0; i < 2; i++) assert.match(await rule('/en/support'), /script-src [^;]*checkout\.razorpay\.com 'unsafe-eval'.*frame-src https:\/\/razorpay\.com/);
+  assert.doesNotMatch(await rule('/en'), /razorpay|unsafe-eval/);
+});
 test('links that leave the site open in a new tab', async () => {
   const page = (await ask('/en/about_us')).body;
   const links = page.match(/<a [^>]*>/g);
