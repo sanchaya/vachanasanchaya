@@ -18,14 +18,5 @@ capfile
 config/deploy.rb
 db/vachana_db.sqlite
 .rvmrc
-log/sunspot-solr-*.log*
-solr/data
-solr/test
-solr/development
-solr/default/data
-solr/default/core.properties
-solr/pids/
-solr/solr.in.sh
-solr/solr_wrapper.sh
 
 
