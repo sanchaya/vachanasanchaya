@@ -78,6 +78,8 @@ mark { font-weight: 600; background: var(--found); color: var(--on-found); borde
 /* What does not fit in the bar is in the menu. */
 @media (max-width: 1240px) { .bar-more { display: none; } }
 @media (max-width: 1000px) { .bar-nav { display: none; } }
+@media (min-width: 1131px) { .bar .bar-in { gap: 12px; } .bar .bar-nav a { padding: 0 7px; } .bar .bar-end .round { width: 40px; } .bar-end .themes.themes label span { width: 31px; } }
+@media (max-width: 1130px) and (min-width: 1001px), (max-width: 600px) { .bar-end .themes.themes { display: none; } .menu .themes:not([hidden]) { display: flex; width: auto; margin-bottom: 8px; } .menu .themes label { flex: 1; } .themes.themes.themes label span { width: auto; min-height: 40px; } }
 .bar-nav a { display: flex; align-items: center; min-height: var(--tap); padding: 0 10px; white-space: nowrap; border-radius: 10px; color: var(--ink); text-decoration: none; }
 .bar-nav a[aria-current] { color: var(--accent); font-weight: 600; }
 .bar-end { display: flex; align-items: center; gap: 2px; margin-left: auto; }
@@ -85,6 +87,18 @@ mark { font-weight: 600; background: var(--found); color: var(--on-found); borde
 .round { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); flex: none; border: 0; border-radius: 50%; background: none; color: var(--accent); text-decoration: none; }
 .page { max-width: 760px; margin: auto; padding: 32px 20px 64px; display: flow-root; }
 .page-wide { max-width: 1180px; }
+/* The research section, laid out like the admin: a menu at the left, in a row above on narrower screens, and white cards on a tinted page. */
+:root:has(.research, .admin) { --ground: light-dark(#f6f4f0, #121316); --surface: light-dark(#fff, #1c1d21); --fill: light-dark(#eae7e1, #2d2f34); }
+.research > .page { padding-top: 18px; }
+@media screen and (min-width: 1100px) {
+  .research { max-width: 1240px; margin: auto; padding: 32px 20px 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .research > .page.page { width: 100%; max-width: none; margin: 0; padding: 0 0 48px; } .research > .page.page:has(> .pane) { min-height: calc(100dvh - var(--bar) - 32px); padding-bottom: 16px; }
+  .research .data :is(th, td) { padding-inline: 11px; } .research .data thead th { white-space: normal; } .research .num .track { width: 60px; }
+}
+@media (max-width: 1099px) {
+  .research .side { position: static; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0; padding: 0; } .research > :first-child { margin: 14px 20px 2px; }
+  .research .side a { flex: none; min-height: var(--tap); background: var(--surface); } .research .side a[aria-current] { background: var(--accent); }
+}
 .page > * + *, .admin-main > * + * { margin-top: 20px; }
 .page > section, .admin-main > section, .page > * + h2, .admin-main > * + h2 { margin-top: 44px; }
 section > * + *, .prose > * + * { margin-top: 12px; }
@@ -150,6 +164,8 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .segmented label { position: relative; }
 .segmented input { position: absolute; inset: 0; opacity: 0; margin: 0; }
 .segmented input:focus-visible + span { outline: 3px solid var(--accent); }
+.themes[hidden] { display: none; } .themes.themes label span { min-height: 32px; width: 34px; padding: 0; border-radius: 8px; color: var(--quiet); } .themes.themes :checked + span { color: var(--accent); } .themes .icon { width: 19px; height: 19px; }
+.bar-end .themes { margin-right: 6px; } .menu .themes { display: none; }
 .field { display: grid; gap: 4px; min-width: 0; }
 .field > span { font-size: .9375rem; color: var(--quiet); }
 .field input, .field select, .field textarea { width: 100%; min-height: var(--tap); padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--quiet) 70%, transparent); border-radius: 10px; background: var(--surface); }
@@ -231,6 +247,7 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .poets td { padding: 7px 12px; vertical-align: top; }
 .poets a { color: inherit; text-decoration: none; }
 .poets a::after { content: ""; position: absolute; inset: 0; }
+.poets .wider { position: relative; z-index: 1; color: var(--accent); text-decoration: underline; } .poets .wider::after { inset: -7px -12px; } .poets-wide.poets-wide thead th { white-space: normal; line-height: 1.3; font-size: .8125rem; vertical-align: bottom; } .poets-wide.poets-wide tr > * + * { padding-inline: 5px; } .poets-wide.poets-wide tr > :last-child { padding-right: 12px; } .concord:has(.poets-wide) { --index: 350px; } .totals .wider { margin-left: 6px; }
 .poets .track { height: 3px; margin-top: 4px; }
 .poets tr:hover, .poets .on { background: var(--fill); }
 .poets .on { font-weight: 650; } .poets .on th { font-weight: inherit; }
@@ -238,7 +255,7 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .concord > div > h2 { margin-bottom: 12px; } .concord > div > section + section { margin-top: 28px; }
 @media (min-width: 861px) {
   .poets thead th, .poets tbody th, .poets td { padding-inline: 8px; } .poets tr > :first-child { padding-left: 12px; } .poets tr > :last-child { padding-right: 12px; }
-  .concord { grid-template-columns: 320px minmax(0, 1fr); gap: 24px; }
+  .concord { grid-template-columns: var(--index, 320px) minmax(0, 1fr); gap: 24px; }
   .concord-index { position: sticky; top: 76px; align-self: start; max-height: calc(100dvh - 92px); grid-template-rows: minmax(180px, 1fr) auto; gap: 16px; }
   .concord-index .scroll { max-height: none; }
   .index-short { grid-template-rows: auto; overflow-y: auto; }
@@ -251,6 +268,32 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .results-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .empty { padding: 48px 20px; text-align: center; display: grid; gap: 12px; justify-items: center; color: var(--quiet); }
 .empty h1, .empty h2 { color: var(--ink); }
+
+/* A long list scrolls in its own frame, so the page stays about one screen high and the search stays in reach. */
+.pane, .concord > div { position: relative; } .pane > :first-child { margin-top: 0; }
+.short > li:nth-child(n+6) { display: none; }
+.stack > * + * { margin-top: 20px; }
+@media screen and (min-width: 861px) and (min-height: 560px) {
+  .page:has(> .pane, > .concord) { display: flex; flex-direction: column; min-height: calc(100dvh - var(--bar)); padding: 20px 20px 16px; }
+  .page:has(> .pane, > .concord) > * { flex: none; }
+  .page:has(> .pane, > .concord) > * + * { margin-top: 14px; }
+  .page > .pane.pane, .page > .concord.concord { flex: 1 0 340px; container-type: size; }
+  .page > .pane, .concord > div, .split.pane > * { overflow-y: auto; overscroll-behavior: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
+  .split.pane { overflow: visible; grid-template-rows: minmax(0, 1fr); }
+  .concord { height: calc(100dvh - var(--bar) - 150px); min-height: 340px; grid-template-rows: minmax(0, 1fr); }
+  .page > .concord { height: auto; }
+  .concord-index { position: static; align-self: stretch; max-height: none; min-height: 0; }
+  .concord > div { padding-right: 6px; } .concord > div > .pager, .pane > .pager { margin-block: 16px; }
+  .pane > .scroll, .pane > .slide > .scroll { overflow: visible; }
+  .pane .data thead > tr > * { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+  .pane .beside { margin-top: 0; } .pane .beside aside { top: 0; max-height: 100cqh; }
+  .prose.pane { max-height: 15rem; } .page > section > .pane { max-height: 22rem; overflow-y: auto; scrollbar-width: thin; }
+}
+@media screen and (max-width: 860px) {
+  .pane:not(.split), .split.pane > *, .poets-list { max-height: 72dvh; overflow-y: auto; }
+  .pane .data thead > tr > * { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+  .prose.pane { max-height: 18rem; }
+}
 
 /* Verse */
 .verse { font-family: var(--verse); white-space: pre-line; }
@@ -286,13 +329,14 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 /* Home */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 0 4px; }
 .hero h1 { font-size: clamp(2rem, 1.4rem + 3vw, 3rem); font-family: var(--verse); font-weight: 600; }
-@media (min-width: 1000px) { .front { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 14px 40px; padding-top: 20px; }
-  /* Both halves share their rows, so the vachana of the day starts level with the search field. */
-  .front > section { display: grid; grid-template-rows: subgrid; grid-row: span 4; align-items: start; padding-top: 0; }
-  .front .hero-form { margin: 0; }
-  .front > section + section > h2 { align-self: end; margin: 0; } .front .today { grid-row: 2 / -1; margin: 0; } }
-@media (max-width: 999.98px) { .front > section + section { margin-top: 32px; } }
-.tabbed { margin-top: 8px; }
+.front > section + section { margin-top: 24px; } .front > section + section > h2 { margin-bottom: 12px; }
+.front .hero { padding-top: 0; } .front .hero h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.375rem); } .front .hero-form { margin: 0; } .front .filters { align-items: end; } .front .filters > .quiet { flex: 1 1 16rem; padding-bottom: 8px; }
+@media (min-width: 861px) {
+  .hero-form .filters .field { flex: 0 0 210px; }
+  /* The vachana of the day beside its author and tools, so that the card stays low. */
+  .front .today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); grid-template-rows: auto auto 1fr; gap: 16px 40px; } .front .today > * { margin: 0; grid-column: 2; align-self: start; } .front .today blockquote { grid-column: 1; grid-row: 1 / -1; }
+}
+.tabbed { margin-top: 0; }
 .tabbed:has(label:nth-of-type(1) :checked) > section:not(:nth-of-type(1)), .tabbed:has(label:nth-of-type(2) :checked) > section:not(:nth-of-type(2)), .tabbed:has(label:nth-of-type(3) :checked) > section:not(:nth-of-type(3)) { display: none; }
 .tabbed .segmented { margin: 0 0 14px; }
 .tabbed .group a { min-height: 44px; padding-block: 5px; }
@@ -413,7 +457,12 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .book-frame iframe { width: 100%; height: 100%; border: 0; display: block; } .book-frame [data-frame] { height: 100%; }
 .book-frame > .empty { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; justify-items: center; padding: 20px; border: 0; background: var(--surface); } .book-frame > .empty.aside { inset: auto 0 0; padding: 8px; } .aside h2 { font-size: 1rem; } .book-frame > .empty[hidden] { display: none; } .book-frame .actions { justify-content: center; }
 .books p { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; } .books .chip { margin: 0; padding: 0 11px; font-size: .875rem; color: var(--accent); }
+.books .chip-logo { max-width: 100%; padding: 5px 9px; border: 1px solid var(--line); border-radius: 10px; background: #fff; } .chip-logo img { height: 26px; width: auto; max-width: 100%; object-fit: contain; }
 .books .nocover { display: grid; place-items: center; height: var(--cover); aspect-ratio: 2 / 3; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--quiet); } .nocover .icon { width: 40px; height: 40px; }
+/* A thesis with its cover and first pages, over the shelf or on a page of its own. */
+.look { --cover: 260px; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; } .look img { height: auto; max-height: var(--cover); margin: 0; border-radius: 4px; } .look-text > * { margin: 0; } .look-text > * + * { margin-top: 10px; } .look-text :is(h1, h2) { font-size: 1.25rem; line-height: 1.45; text-wrap: pretty; } .look small { white-space: normal; } .look a.button { color: var(--on-accent); } .look a.chip { padding: 0 11px; }
+.peek { display: flex; gap: 10px; margin-top: 18px; padding-bottom: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; } .peek a { flex: none; scroll-snap-align: start; } .peek img { display: block; height: 240px; width: auto; min-width: 150px; object-fit: contain; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+@media (max-width: 560px) { .look { --cover: 170px; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; } .look-text :is(h1, h2) { font-size: 1.0625rem; } .peek img { height: 200px; min-width: 130px; } }
 .card-page { max-width: 440px; margin: 24px auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .diff .verse { padding: 16px 20px; border-radius: var(--r); background: var(--surface); font-size: 1.125rem; line-height: 1.9; }
 .diff h3 { margin-bottom: 8px; }

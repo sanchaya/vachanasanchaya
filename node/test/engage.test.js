@@ -23,6 +23,20 @@ test('the pages for taking part answer in both languages', async () => {
     assert.doesNotMatch(r.body, /undefined|\[object|null</, lang + p);
   }
 });
+test('the research section leads to the work of scholars, and those pages lead back to its tools', async () => {
+  for (const p of ['/research', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) {
+    const tabs = (await ask(p)).body.match(/<nav class="side"[\s\S]*?<\/nav>/)[0];
+    for (const to of ['/ngram', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) assert.ok(tabs.includes(`href="${to}"`), `${p} to ${to}`);
+    assert.match(tabs, new RegExp(`href="${p}"[^>]*aria-current`), p);
+  }
+  // The section stood at /researches before; each old address leads to the new one in a single step.
+  for (const [from, to] of [['/researches', '/research'], ['/en/researches?start_letter=ಕ', '/en/research?start_letter=ಕ'], ['/researches/ಕಾಯಕ?locale=en&id=5', '/en/research/ಕಾಯಕ']]) {
+    const r = await ask(encodeURI(from));
+    assert.deepEqual([r.statusCode, r.headers.location], [301, encodeURI(to)], from);
+  }
+  assert.equal((await ask('/researches', { method: 'HEAD' })).statusCode, 301); // link checkers ask this way
+  assert.match((await ask(encodeURI('/research/ಕಾಯಕ'))).body, new RegExp(`rel="canonical" href="[^"]*/research/${encodeURIComponent('ಕಾಯಕ')}"`));
+});
 test('a suggestion stays out of sight until it is accepted; then the text changes, the old one is kept and the person is named', async () => {
   const before = (await db.get('SELECT vachana FROM vachanas WHERE id = 4')).vachana;
   const form = { vachana_id: 4, text: NEW, source: 'ಸಂಪುಟ ೨, ಪುಟ ೧೦', name: 'ಸುಮಾ', affiliation: 'ಧಾರವಾಡ', email: 'suma@example.org', credit: '1', opened: opened(await ask('/vachanas/4/suggest')) };
@@ -140,12 +154,17 @@ test('theses are listed by subject, in either script, and open in the reader', a
   assert.equal(new Set(theses.map((t) => t.read_url)).size, theses.length, 'each thesis is listed once');
   const one = theses.find((t) => t.topics === 'ಅಮುಗೆ ರಾಯಮ್ಮ, ವಚನಕಾರ್ತಿಯರು');
   const scan = one.read_url.split('/').pop();
-  const listed = async (query) => (await ask(`/theses?${new URLSearchParams(query)}`)).body.match(/<li><h3>/g)?.length ?? 0;
+  const listed = async (query) => (await ask(`/theses?${new URLSearchParams(query)}`)).body.match(/data-look/g)?.length ?? 0;
   assert.equal(await listed({}), theses.length);
   assert.equal(await listed({ topic: 'ಅಮುಗೆ ರಾಯಮ್ಮ' }), 1);
-  assert.equal(await listed({ degree: 'PhD' }), theses.filter((t) => t.degree === 'PhD').length);
-  assert.ok((await ask('/en/theses?q=amuge')).body.includes(`/books/read/${scan}`), 'Latin letters find a Kannada title');
+  assert.equal(await listed({ degree: 'PhD', about: '0' }), theses.filter((t) => t.degree === 'PhD' && !t.about).length);
   assert.equal(await listed({ q: 'ಇಲ್ಲದಪದ' }), 0);
+  const found = (await ask('/en/theses?q=amuge')).body;
+  assert.ok(found.includes(one.title), 'Latin letters find a Kannada title');
+  const look = found.match(/href="(\/en\/theses\/\d+)"/)[1];
+  for (const r of [await ask(look), await ask(`${look}?part=1`)]) assert.ok(r.body.includes(`/books/read/${scan}`) && r.body.includes(`${scan}/page/n1_`) && r.body.includes(one.title));
+  assert.doesNotMatch((await ask(`${look}?part=1`)).body, /<html/);
+  for (const id of ['0', '99999', 'x']) assert.equal((await ask(`/theses/${id}`)).statusCode, 404);
   const reader = (await ask(`/books/read/${scan}`)).body;
   assert.ok(reader.includes(one.title) && reader.includes('href="/theses"') && reader.includes('data-listed'));
   assert.match((await ask(vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }))).body, /\/theses\?topic=/);

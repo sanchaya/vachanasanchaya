@@ -52,5 +52,7 @@ test('the foot says the project is non-commercial, asks for a citation and does 
     const foot = body.slice(body.indexOf('<footer'));
     assert.match(foot, /non-commercial project[^]*please cite[^]*\/en\/removal-request/);
     assert.doesNotMatch(foot + (await shop.ask('/en/terms')).body, /commission/i);
+    assert.match((await shop.ask('/terms')).body, /As an Amazon Associate I earn from qualifying purchases\./);
+    assert.doesNotMatch((await ask('/terms')).body, /Amazon Associate/);
   } finally { await shop.stop(); }
 });

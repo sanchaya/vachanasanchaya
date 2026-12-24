@@ -1,8 +1,8 @@
 import { addDays, byline, guard, listIds, monday, seed, sender, senderFields, suspicion, weeklyWord } from '../engage.js';
-import { html, icon } from '../html.js';
+import { html, icon, raw } from '../html.js';
 import { shareAddress } from '../share.js';
 import { fold, istDate, latin, squish, tokens } from '../text.js';
-import { archiveName } from '../books.js';
+import { archiveName, cover, readAddress } from '../books.js';
 import { layout } from '../views/layout.js';
 import { VACHANAS, empty, firstLine, roman, searchField, select, shareButton, shareRows, shareUses, shorten, vachanaItem, vachanaPath, verse, wordPath } from '../views/ui.js';
 import { lineItem, meanings } from './research.js';
@@ -37,14 +37,14 @@ export default async function engageRoutes(app, site) {
       await accepted('voices') && ['/reviews', 'ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners', 'ವಿದ್ವಾಂಸರ ಮಾತು, ಜೊತೆಗಿರುವ ಸಂಸ್ಥೆಗಳು', 'What scholars say, and institutions that work with us', 'heart'],
       app.hasRoute({ method: 'GET', url: '/feedback' }) && ['/feedback', 'ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ', 'Give feedback', 'ಏನು ಚೆನ್ನಾಗಿದೆ, ಏನು ಅಡ್ಡಿಯಾಯಿತು', 'What works and what got in your way', 'note'],
     ].filter(Boolean);
-    return reply.page(layout(c, { title: c.t('ಭಾಗವಹಿಸಿ', 'Take part'), description: c.t('ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ, ತರಗತಿಗೆ ಓದುವ ಪಟ್ಟಿ ಮಾಡಿ, ವಾರದ ಪದ ಹಂಚಿಕೊಳ್ಳಿ.', 'Suggest corrections, make reading lists for a class, share the word of the week.'), active: '/take-part', body: html`<h1>${c.t('ಭಾಗವಹಿಸಿ', 'Take part')}</h1>
+    return reply.page(layout(c, { title: c.t('ಭಾಗವಹಿಸಿ', 'Take part'), description: c.t('ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ, ತರಗತಿಗೆ ಓದುವ ಪಟ್ಟಿ ಮಾಡಿ, ವಾರದ ಪದ ಹಂಚಿಕೊಳ್ಳಿ.', 'Suggest corrections, make reading lists for a class, share the word of the week.'), tab: '/take-part', body: html`<h1>${c.t('ಭಾಗವಹಿಸಿ', 'Take part')}</h1>
       <p class="lead">${c.t('ಈ ಸಂಗ್ರಹ ಓದುಗರು, ಶಿಕ್ಷಕರು ಮತ್ತು ಸಂಶೋಧಕರ ನೆರವಿನಿಂದ ಉತ್ತಮವಾಗುತ್ತದೆ.', 'Readers, teachers and researchers make this collection better.')}</p>
       <ul class="group group-tall ways">${rows.map(([p, kn, en, dk, de, i]) => html`<li><a href="${c.href(p)}">${icon(i)}<span>${c.t(kn, en)}<small>${c.t(dk, de)}</small></span>${icon('chevron')}</a></li>`)}</ul>` }));
   });
   app.get('/contributors', async (req, reply) => {
     const { c } = req;
     const rows = await people();
-    return reply.page(layout(c, { title: c.t('ನೆರವಾದವರು', 'Contributors'), active: '/take-part', body: html`<h1>${c.t('ನೆರವಾದವರು', 'Contributors')}</h1><p class="lead">${c.t('ಹೆಸರು ತೋರಿಸಲು ಒಪ್ಪಿದವರು ಮಾತ್ರ ಇಲ್ಲಿದ್ದಾರೆ.', 'Only people who agreed to be named are listed here.')}</p>
+    return reply.page(layout(c, { title: c.t('ನೆರವಾದವರು', 'Contributors'), tab: '/take-part', body: html`<h1>${c.t('ನೆರವಾದವರು', 'Contributors')}</h1><p class="lead">${c.t('ಹೆಸರು ತೋರಿಸಲು ಒಪ್ಪಿದವರು ಮಾತ್ರ ಇಲ್ಲಿದ್ದಾರೆ.', 'Only people who agreed to be named are listed here.')}</p>
       ${rows.length ? html`<ul class="group">${rows.map((p) => html`<li><div><span class="grow">${p.name}${p.affiliation ? html`<small>${p.affiliation}</small>` : ''}</span><span class="quiet">${[Number(p.fixes) && c.t(`${c.n(p.fixes)} ತಿದ್ದುಪಡಿ`, `${p.fixes} ${Number(p.fixes) === 1 ? 'correction' : 'corrections'}`), Number(p.lists) && c.t(`${c.n(p.lists)} ಪಟ್ಟಿ`, `${p.lists} ${Number(p.lists) === 1 ? 'list' : 'lists'}`)].filter(Boolean).join(', ')}</span></div></li>`)}</ul>`
         : empty(c.t('ಇನ್ನೂ ಯಾರ ಹೆಸರೂ ಇಲ್ಲ', 'No names yet'), c.t('ಮೊದಲ ತಿದ್ದುಪಡಿ ನಿಮ್ಮದಾಗಬಹುದು. ವಚನವೊಂದನ್ನು ತೆರೆದು ಪೆನ್ಸಿಲ್ ಚಿಹ್ನೆ ಒತ್ತಿ.', 'The first correction could be yours. Open a vachana and press the pencil.'), html`<p><a class="button" href="${c.href('/vachanas')}">${c.t('ವಚನಗಳು', 'Vachanas')}</a></p>`)}` }));
   });
@@ -122,14 +122,14 @@ ${b.comment}</textarea></label>
     const share = { t: c.en ? `${w.word}  ${latin(w.word)}` : w.word, s: about[0] ? shorten(squish(about[0].meaning), 90) : label, f: shareUses(c, found.hits.length, corpus.byVachana(found).length, poets.length), r: shareRows(c, poets, 3), n: label };
     const picture = shareAddress(share, site.config.secret);
     const text = `${label}: ${w.word}`;
-    return reply.page(layout(c, { title: `${label}: ${w.word}`, description: c.t(`"${c.u(w.word)}" ಪದವನ್ನು ${c.n(poets.length)} ವಚನಕಾರರು ಹೇಗೆ ಬಳಸಿದ್ದಾರೆ`, `How ${c.n(poets.length)} vachanakaras used ${c.u(w.word)} (${c.u(latin(w.word))})`), active: '/word-of-the-week', canonical: path, share, wide: true, body: html`<div class="week"><div>
+    return reply.page(layout(c, { title: `${label}: ${w.word}`, description: c.t(`"${c.u(w.word)}" ಪದವನ್ನು ${c.n(poets.length)} ವಚನಕಾರರು ಹೇಗೆ ಬಳಸಿದ್ದಾರೆ`, `How ${c.n(poets.length)} vachanakaras used ${c.u(w.word)} (${c.u(latin(w.word))})`), tab: '/word-of-the-week', canonical: path, share, wide: true, body: html`<div class="week"><div>
         <p class="quiet">${label}, ${c.date(`${week} 00:00:00`)}</p><h1 lang="kn">${w.word}</h1><p>${roman(w.word)}</p>
         ${note ? html`<div class="prose">${paragraphs(note)}</div>` : ''}
         ${about.length ? html`<dl class="glossary" lang="kn">${about.map((m) => html`<div><dt>${m.word}</dt><dd>${shorten(squish(m.meaning), 400)}${m.source ? html`<p class="quiet">${m.source}</p>` : ''}</dd></div>`)}</dl>` : ''}
         <p class="actions"><a class="button" href="${c.href(wordPath(w.word))}">${c.t('ಪದದ ಪೂರ್ಣ ವಿವರ', 'All about this word')}</a><a class="button button-plain" href="${c.href(`/vachanas?vachana=${encodeURIComponent(w.word)}&view=kwic`)}">${c.t('ಎಲ್ಲ ಬಳಕೆಗಳು', 'Every use')}</a></p></div>
       <figure class="share-card"><img src="${picture}" width="1200" height="630" alt="${c.t(`"${c.u(w.word)}": ಒಟ್ಟು ${c.n(found.hits.length)} ಬಳಕೆ, ${c.n(poets.length)} ವಚನಕಾರರಲ್ಲಿ`, `${c.u(w.word)}: ${c.n(found.hits.length)} uses by ${c.n(poets.length)} vachanakaras`)}">
         <figcaption class="actions">${whatsapp(c, text, path)}<button type="button" class="button button-plain" data-share-picture="${picture}" data-text="${text}" data-url="${site.config.siteUrl}${c.href(path)}" hidden>${icon('share')}${c.t('ಚಿತ್ರ ಹಂಚಿ', 'Share picture')}</button><a class="button button-plain" href="${picture}" download="${week}.png">${icon('download')}${c.t('ಚಿತ್ರ', 'Picture')}</a></figcaption></figure></div>
-      <section><h2>${c.t('ಬೇರೆ ಬೇರೆ ವಚನಕಾರರಲ್ಲಿ', 'In the words of different vachanakaras')}</h2><ol class="lines" lang="kn">${lines.filter(Boolean).map(([v, l]) => lineItem(c, v, l, new URLSearchParams({ q: w.word })))}</ol></section>
+      <section><h2>${c.t('ಬೇರೆ ಬೇರೆ ವಚನಕಾರರಲ್ಲಿ', 'In the words of different vachanakaras')}</h2><div class="pane"><ol class="lines" lang="kn">${lines.filter(Boolean).map(([v, l]) => lineItem(c, v, l, new URLSearchParams({ q: w.word })))}</ol></div></section>
       ${earlier.length ? html`<section><h2>${c.t('ಹಿಂದಿನ ವಾರಗಳು', 'Earlier weeks')}</h2><p lang="kn">${earlier.map((e) => html`<a class="chip" href="${c.href(`/word-of-the-week/${e.week}`)}">${e.word}</a> `)}</p></section>` : ''}` }));
   }
 
@@ -145,7 +145,7 @@ ${b.comment}</textarea></label>
   app.get('/reading-lists', async (req, reply) => {
     const { c } = req;
     const rows = await db.all(`${LISTS} ORDER BY id DESC LIMIT 200`);
-    return reply.page(layout(c, { title: c.t('ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists'), description: c.t('ತರಗತಿಗಾಗಿ ಆರಿಸಿದ ವಚನಗಳ ಪಟ್ಟಿಗಳು.', 'Vachanas chosen for reading together in class.'), active: '/take-part', body: html`<h1>${c.t('ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists')}</h1>
+    return reply.page(layout(c, { title: c.t('ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists'), description: c.t('ತರಗತಿಗಾಗಿ ಆರಿಸಿದ ವಚನಗಳ ಪಟ್ಟಿಗಳು.', 'Vachanas chosen for reading together in class.'), tab: '/reading-lists', body: html`<h1>${c.t('ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists')}</h1>
       ${rows.length ? html`<ul class="group group-tall">${rows.map((l) => html`<li><a href="${c.href(`/reading-lists/${l.id}`)}"><span>${l.title}${l.credit && l.name ? html`<small>${byline(l)}</small>` : ''}</span><span class="quiet">${c.n(listIds(l.vachana_ids).length)}</span>${icon('chevron')}</a></li>`)}</ul>` : ''}
       <section><h2>${c.t('ನಿಮ್ಮ ಪಟ್ಟಿ ಮಾಡಿ', 'Make your own')}</h2>${howTo(c)}</section>` }));
   });
@@ -153,7 +153,7 @@ ${b.comment}</textarea></label>
     const rows = await texts(ids);
     const path = `/reading-lists/view?v=${rows.map((v) => v.id).join(',')}`;
     const title = c.t('ಓದುವ ಪಟ್ಟಿ', 'Reading list');
-    return rows.length && layout(c, { title, active: '/take-part', noindex: true, canonical: path, share: listShare(c, title, rows), body: html`${problemNote(problem)}${listBody(c, rows, { title, path })}
+    return rows.length && layout(c, { title, tab: '/reading-lists', noindex: true, canonical: path, share: listShare(c, title, rows), body: html`${problemNote(problem)}${listBody(c, rows, { title, path })}
       <details class="disclosure"${problem ? html` open` : ''}><summary>${c.t('ಶೀರ್ಷಿಕೆ ಕೊಟ್ಟು ಎಲ್ಲರಿಗೂ ತೋರಿಸಿ', 'Give it a title and offer it to everyone')}</summary><p class="quiet">${c.t('ಪರಿಶೀಲಕರು ಒಪ್ಪಿದ ನಂತರ ಪಟ್ಟಿ "ಓದುವ ಪಟ್ಟಿಗಳು" ಪುಟದಲ್ಲಿ ಕಾಣುತ್ತದೆ. ಮೇಲಿನ ಕೊಂಡಿ ಈಗಲೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ.', 'It appears among the reading lists once a reviewer agrees. The link above works right away.')}</p>
       <form method="post" action="${c.href('/reading-lists')}" class="stack" data-busy><input type="hidden" name="v" value="${rows.map((v) => v.id).join(',')}">${guard(site)}
         <label class="field"><span>${c.t('ಶೀರ್ಷಿಕೆ', 'Title')}</span><input name="title" required maxlength="250" value="${b.title}" data-ime></label>
@@ -184,7 +184,7 @@ ${b.note}</textarea></label>${senderFields(c, b, c.t('ಪಟ್ಟಿಯ ಜೊ�
     if (!l || (l.status !== 'accepted' && !c.isAdmin)) return reply.callNotFound();
     const rows = await texts(listIds(l.vachana_ids));
     const path = `/reading-lists/${l.id}`;
-    return reply.page(layout(c, { title: l.title, description: l.note ? shorten(squish(l.note), 160) : undefined, active: '/take-part', canonical: path, share: listShare(c, l.title, rows), noindex: l.status !== 'accepted', body: html`<p><a class="backlink" href="${c.href('/reading-lists')}">${icon('back')}${c.t('ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists')}</a></p>
+    return reply.page(layout(c, { title: l.title, description: l.note ? shorten(squish(l.note), 160) : undefined, tab: '/reading-lists', canonical: path, share: listShare(c, l.title, rows), noindex: l.status !== 'accepted', body: html`<p><a class="backlink" href="${c.href('/reading-lists')}">${icon('back')}${c.t('ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists')}</a></p>
       ${l.status !== 'accepted' ? html`<p class="notice">${c.t('ಇದು ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ ಕಾಣುತ್ತಿದೆ.', 'Only administrators can see this.')}</p>` : ''}${listBody(c, rows, { title: l.title, note: l.note, by: l.credit && l.name ? byline(l) : '', path })}` }));
   });
 
@@ -193,42 +193,64 @@ ${b.note}</textarea></label>${senderFields(c, b, c.t('ಪಟ್ಟಿಯ ಜೊ�
   app.get('/cited-by', async (req, reply) => {
     const { c } = req;
     const rows = await db.all("SELECT * FROM citing_works WHERE status = 'accepted' ORDER BY published_year DESC, id DESC");
-    return reply.page(layout(c, { title: c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site'), active: '/take-part', body: html`<h1>${c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site')}</h1><p class="lead">${c.t(`${c.u(site.literature.name[0])} ತಾಣವನ್ನು ಆಕರವಾಗಿ ಹೆಸರಿಸಿದ ಕೃತಿಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ನೋಡಿ ಖಚಿತಪಡಿಸಿ ಸೇರಿಸಲಾಗಿದೆ.`, `Works that name ${site.literature.name[1]} as a source. Each was checked before it was added.`)}</p>
+    return reply.page(layout(c, { title: c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site'), tab: '/cited-by', body: html`<h1>${c.t('ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site')}</h1><p class="lead">${c.t(`${c.u(site.literature.name[0])} ತಾಣವನ್ನು ಆಕರವಾಗಿ ಹೆಸರಿಸಿದ ಕೃತಿಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ನೋಡಿ ಖಚಿತಪಡಿಸಿ ಸೇರಿಸಲಾಗಿದೆ.`, `Works that name ${site.literature.name[1]} as a source. Each was checked before it was added.`)}</p>
       ${rows.length ? html`<ul class="works">${rows.map((w) => html`<li><h2>${w.url ? html`<a href="${w.url}">${w.title}</a>` : w.title}</h2><p>${[w.authors?.replace(/\.$/, ''), w.venue, w.published_year].filter(Boolean).join('. ')}</p>${w.note || w.note_en ? html`<p class="quiet">${(c.en ? w.note_en : w.note) || w.note || w.note_en}</p>` : ''}</li>`)}</ul>` : empty(c.t('ಇನ್ನೂ ಏನೂ ಸೇರಿಸಿಲ್ಲ', 'Nothing here yet'), '')}
       <p class="quiet">${c.t('ನಿಮ್ಮ ಸಂಶೋಧನೆಯಲ್ಲಿ ವಚನವನ್ನು ಉಲ್ಲೇಖಿಸಲು, ಅದರ ಪುಟದ "ಉಲ್ಲೇಖ" ಗುಂಡಿ ಬಳಸಿ.', 'To cite a vachana in your own work, use the Cite button on its page.')}</p>` }));
   });
-  // The list is short enough to search in memory, in either script.
-  if (site.literature.theses) app.get('/theses', async (req, reply) => {
-    const { c } = req;
-    const q = squish(req.query.q).slice(0, 100);
-    const topic = squish(req.query.topic).slice(0, 100);
-    const degree = ['PhD', 'MPhil'].includes(req.query.degree) ? req.query.degree : '';
-    const all = (await db.all('SELECT * FROM theses')).map((t) => ({ ...t, topics: String(t.topics ?? '').split(',').map((x) => x.trim()).filter(Boolean) }));
-    const counts = new Map();
-    for (const t of all) for (const x of t.topics) counts.set(x, (counts.get(x) ?? 0) + 1);
-    const known = counts.has(topic) ? topic : '';
-    const rows = all.filter((t) => (!known || t.topics.includes(known)) && (!degree || t.degree === degree) && (!q || fold(`${t.title} ${t.title_en ?? ''} ${t.author ?? ''} ${t.topics.join(' ')} ${t.published_year ?? ''}`).includes(fold(q))))
-      .sort((a, b) => (Number(b.published_year) || 0) - (Number(a.published_year) || 0) || a.id - b.id);
-    const degrees = { PhD: c.t('ಪಿಎಚ್.ಡಿ', 'PhD'), MPhil: c.t('ಎಂ.ಫಿಲ್', 'MPhil') };
-    const item = (t) => {
+  if (site.literature.theses) {
+    const theses = async () => (await db.all('SELECT * FROM theses')).map((t) => ({ ...t, topics: String(t.topics ?? '').split(',').map((x) => x.trim()).filter(Boolean) }));
+    const degrees = (c) => ({ PhD: c.t('ಪಿಎಚ್.ಡಿ', 'PhD'), MPhil: c.t('ಎಂ.ಫಿಲ್', 'MPhil') });
+    const lang = (s) => (/[\u0c80-\u0cff]/.test(s) ? 'kn' : 'en');
+    const year = (c, t) => t.published_year && c.n(t.published_year).replace(/,/g, '');
+    const face = (t) => { const picture = cover(t); return picture ? html`<img src="${picture}" alt="" loading="lazy" referrerpolicy="no-referrer" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`; };
+
+    // The list is short enough to search in memory, in either script.
+    app.get('/theses', async (req, reply) => {
+      const { c } = req;
+      const q = squish(req.query.q).slice(0, 100);
+      const all = await theses();
+      const kinds = { 1: c.t('ವಚನ ಸಾಹಿತ್ಯ ಮತ್ತು ಶರಣರು', 'Vachana literature and the sharanas'), 0: c.t('ಸಂಬಂಧಿಸಿದ ವಿಷಯಗಳು', 'Related subjects') };
+      const FILTERS = { about: (t) => [String(t.about)], topic: (t) => t.topics, degree: (t) => [t.degree] };
+      const chosen = {};
+      for (const f of Object.keys(FILTERS)) { const v = squish(req.query[f]); if (all.some((t) => FILTERS[f](t).includes(v))) chosen[f] = v; }
+      const some = Object.keys(chosen).length;
+      const before = all.filter((t) => !q || fold(`${t.title} ${t.title_en ?? ''} ${t.author ?? ''} ${t.topics.join(' ')} ${t.published_year ?? ''}`).includes(fold(q)));
+      const narrowed = (but) => before.filter((t) => Object.entries(chosen).every(([f, v]) => f === but || FILTERS[f](t).includes(v)));
+      const filter = (f, label, any, names = {}) => {
+        const counts = new Map(chosen[f] ? [[chosen[f], 0]] : []);
+        for (const v of narrowed(f).flatMap(FILTERS[f])) counts.set(v, (counts.get(v) ?? 0) + 1);
+        return select(f, label, [['', any], ...[...counts].sort((a, b) => b[1] - a[1]).map(([v, n]) => [v, `${names[v] ?? v} (${c.n(n)})`])], chosen[f], true);
+      };
+      const rows = narrowed().sort((a, b) => b.about - a.about || (Number(b.published_year) || 0) - (Number(a.published_year) || 0) || a.id - b.id);
+      const kept = (o) => Object.entries(o).filter(([, v]) => v).map(([name, v]) => html`<input type="hidden" name="${name}" value="${v}">`);
+      const title = c.t('ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses');
+      const known = chosen.topic;
+      return reply.page(layout(c, { title: known ? `${title}: ${known}` : title, description: c.t('ವಚನ ಸಾಹಿತ್ಯ ಮತ್ತು ವಚನಕಾರರ ಬಗ್ಗೆ ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ಸಿದ್ಧವಾದ ಪ್ರಬಂಧಗಳು, ಉಚಿತವಾಗಿ ಓದಲು.', 'University theses on the vachanas and their authors, free to read.'), tab: '/theses', noindex: Boolean(q || some), wide: true, body: html`<div class="shelf-head"><h1>${title}</h1>${site.literature.bookSearch ? html`<a class="button button-plain" href="${c.href('/books')}">${c.t('ಪುಸ್ತಕಗಳು', 'Books')}</a>` : ''}<form class="searchform">${kept(chosen)}${searchField(c, { name: 'q', value: q, label: c.t('ಶೀರ್ಷಿಕೆ, ಸಂಶೋಧಕ ಅಥವಾ ವಿಷಯ', 'Title, researcher or subject'), suggest: false })}</form></div>
+        <div class="shelf-tools"><p class="totals" role="status"><span><b>${c.n(rows.length)}</b> ${c.t('ಪ್ರಬಂಧಗಳು', rows.length === 1 ? 'thesis' : 'theses')}</span><span>${c.t('ಕನ್ನಡ ವಿಶ್ವವಿದ್ಯಾಲಯ, ಹಂಪಿ', 'Kannada University, Hampi')}</span></p>
+        <button type="button" class="button button-plain shelf-open" popovertarget="book-filters">${c.t('ಸೋಸು', 'Filters')}${some ? ` (${c.n(some)})` : ''}</button><form id="book-filters" class="filters shelf-filters" popover>${kept({ q })}${filter('about', c.t('ಗುಂಪು', 'Group'), c.t('ಎಲ್ಲ ಗುಂಪುಗಳು', 'All groups'), kinds)}${filter('topic', c.t('ವಿಷಯ', 'Subject'), c.t('ಎಲ್ಲ ವಿಷಯಗಳು', 'All subjects'))}${filter('degree', c.t('ಪದವಿ', 'Degree'), c.t('ಎಲ್ಲ ಪದವಿಗಳು', 'All degrees'), degrees(c))}
+          ${some ? html`<a class="button button-plain" href="${c.href('/theses')}">${c.t('ತೆರವುಗೊಳಿಸಿ', 'Clear')}</a>` : ''}<noscript><button class="button">${c.t('ತೋರಿಸು', 'Show')}</button></noscript></form></div>
+        ${rows.length ? html`<ul class="books shelf theses" tabindex="0">${rows.map((t) => html`<li><a href="${c.href(`/theses/${t.id}`)}" data-look>${face(t)}<span class="book-title" title="${t.title}" lang="${lang(t.title)}">${t.title}</span><small>${[t.author, year(c, t)].filter(Boolean).join(', ')}</small></a></li>`)}</ul>` : empty(c.t('ಪ್ರಬಂಧ ಸಿಗಲಿಲ್ಲ', 'No theses found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
+        <p class="hint quiet">${c.t('ಸರ್ವಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ ಡಿಜಿಟಲೀಕರಿಸಿದ ಪ್ರತಿಗಳು, ಇಂಟರ್ನೆಟ್ ಆರ್ಕೈವ್‌ನಿಂದ.', 'Digitised by Servants of Knowledge, from the Internet Archive.')}</p>` }));
+    });
+    /** One thesis: what it is about and its first pages. It opens over the shelf, and has an address of its own. */
+    app.get('/theses/:id', async (req, reply) => {
+      const { c } = req;
+      const t = /^\d{1,9}$/.test(req.params.id) && (await theses()).find((x) => x.id === Number(req.params.id));
+      if (!t) return reply.callNotFound();
       const scan = archiveName(t);
-      const title = html`<span lang="${/[\u0c80-\u0cff]/.test(t.title) ? 'kn' : 'en'}">${t.title}</span>`;
-      const inLatin = c.en && (t.title_en || latin(t.title));
-      const href = scan && site.literature.bookSearch ? c.href(`/books/read/${scan}`) : t.read_url;
-      return html`<li><h3>${href ? html`<a href="${href}">${title}</a>` : title}</h3>${inLatin && inLatin !== t.title ? html`<p class="quiet">${inLatin}</p>` : ''}<p>${[t.author, degrees[t.degree], t.university, t.published_year && c.n(t.published_year).replace(/,/g, '')].filter(Boolean).join(', ')}</p>
-        ${t.topics.length || t.uses ? html`<p class="quiet">${t.topics.join(', ')}${t.topics.length && t.uses ? ' · ' : ''}${t.uses ? c.t(`"ವಚನ" ಸುಮಾರು ${c.n(t.uses)} ಬಾರಿ`, `ವಚನ about ${c.n(t.uses)} times`) : ''}</p>` : ''}</li>`;
-    };
-    const part = (title, list) => (list.length ? html`<section><h2>${title} <span class="quiet">${c.n(list.length)}</span></h2><ul class="works">${list.map(item)}</ul></section>` : '');
-    const title = c.t('ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses');
-    const field = (name, label, options, value) => select(name, label, [['', c.t('ಎಲ್ಲ', 'All')], ...options], value, true);
-    return reply.page(layout(c, { title: known ? `${title}: ${known}` : title, description: c.t('ವಚನ ಸಾಹಿತ್ಯ ಮತ್ತು ವಚನಕಾರರ ಬಗ್ಗೆ ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ಸಿದ್ಧವಾದ ಪ್ರಬಂಧಗಳು, ಉಚಿತವಾಗಿ ಓದಲು.', 'University theses on the vachanas and their authors, free to read.'), active: '/theses', noindex: Boolean(q || degree || known), body: html`<h1>${title}</h1>
-      <p class="lead">${c.t('ಕನ್ನಡ ವಿಶ್ವವಿದ್ಯಾಲಯ, ಹಂಪಿಯ ಪಿಎಚ್.ಡಿ ಮತ್ತು ಎಂ.ಫಿಲ್ ಪ್ರಬಂಧಗಳಲ್ಲಿ ವಚನ ಸಾಹಿತ್ಯಕ್ಕೆ ಸಂಬಂಧಿಸಿದವು. ಸರ್ವಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ ಇವನ್ನು ಡಿಜಿಟಲೀಕರಿಸಿದೆ.', 'PhD and MPhil theses of Kannada University, Hampi that concern vachana literature, digitised by Servants of Knowledge.')}</p>
-      <form class="searchform">${searchField(c, { name: 'q', value: q, label: c.t('ಶೀರ್ಷಿಕೆ, ಸಂಶೋಧಕ ಅಥವಾ ವಿಷಯ', 'Title, researcher or subject'), suggest: false })}
-      <div class="filters">${field('topic', c.t('ವಿಷಯ', 'Subject'), [...counts].sort((a, b) => b[1] - a[1]).map(([x, n]) => [x, `${x} (${c.n(n)})`]), known)}${field('degree', c.t('ಪದವಿ', 'Degree'), Object.entries(degrees), degree)}</div></form>
-      ${rows.length ? '' : empty(c.t('ಪ್ರಬಂಧ ಸಿಗಲಿಲ್ಲ', 'No theses found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
-      ${part(c.t('ವಚನ ಸಾಹಿತ್ಯ ಮತ್ತು ಶರಣರ ಬಗ್ಗೆ', 'About vachana literature and the sharanas'), rows.filter((t) => t.about))}
-      ${part(c.t('ಸಂಬಂಧಿಸಿದ ಇತರ ಪ್ರಬಂಧಗಳು', 'Other related theses'), rows.filter((t) => !t.about))}` }));
-  });
+      const read = scan && site.literature.bookSearch ? c.href(`/books/read/${scan}`) : readAddress(t);
+      const other = c.en && (t.title_en || latin(t.title));
+      const h = req.query.part ? 'h2' : 'h1';
+      const body = html`<div class="look books"><div class="look-cover">${face(t)}</div><div class="look-text">${raw(`<${h} lang="${lang(t.title)}">`)}${t.title}${raw(`</${h}>`)}${other && other !== t.title ? html`<small>${other}</small>` : ''}
+          <p>${[t.author, degrees(c)[t.degree], t.university, year(c, t)].filter(Boolean).join(', ')}</p>
+          ${t.uses ? html`<p class="quiet">${c.t(`"ವಚನ" ಎಂಬ ಪದ ಸುಮಾರು ${c.n(t.uses)} ಬಾರಿ ಬರುತ್ತದೆ`, `The word ವಚನ appears about ${c.n(t.uses)} times`)}</p>` : ''}
+          ${t.topics.length ? html`<p>${t.topics.map((x) => html`<a class="chip" href="${c.href(`/theses?topic=${encodeURIComponent(x)}`)}">${x}</a>`)}</p>` : ''}
+          ${read ? html`<p><a class="button" href="${read}">${c.t('ಓದಿ', 'Read')}</a></p>` : ''}</div></div>
+        ${scan ? html`<div class="peek" tabindex="0" role="group" aria-label="${c.t('ಮೊದಲ ಪುಟಗಳು', 'First pages')}">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => html`<a href="${read}" tabindex="-1" aria-hidden="true"><img src="https://archive.org/download/${scan}/page/n${n}_w400.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" width="200" height="290"></a>`)}</div>` : ''}`;
+      if (req.query.part) return reply.page(body);
+      return reply.page(layout(c, { title: t.title, description: [t.title, t.author, t.university, t.published_year].filter(Boolean).join(', '), tab: '/theses', body: html`${body}<p><a href="${c.href('/theses')}">${c.t('ಎಲ್ಲ ಪ್ರಬಂಧಗಳು', 'All theses')}</a></p>` }));
+    });
+  }
   app.get('/reviews', async (req, reply) => {
     const { c } = req;
     const rows = await db.all("SELECT * FROM voices WHERE status = 'accepted' ORDER BY position IS NULL, position, id");
@@ -237,7 +259,7 @@ ${b.note}</textarea></label>${senderFields(c, b, c.t('ಪಟ್ಟಿಯ ಜೊ�
     const who = (w) => (w.url ? html`<a href="${w.url}">${own(w, 'name')}</a>` : own(w, 'name'));
     const logo = (w) => (w.logo_url ? html`<img src="${w.logo_url}" alt="" loading="lazy">` : '');
     const of = (kind) => rows.filter((w) => w.kind === kind);
-    return reply.page(layout(c, { title: c.t('ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners'), active: '/take-part', body: html`<h1>${c.t('ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners')}</h1>
+    return reply.page(layout(c, { title: c.t('ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners'), tab: '/take-part', body: html`<h1>${c.t('ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners')}</h1>
       ${of('review').length ? html`<section><h2 class="sr">${c.t('ಅಭಿಪ್ರಾಯಗಳು', 'Reviews')}</h2>${of('review').map((w) => html`<figure class="voice"><blockquote>${paragraphs(own(w, 'text') ?? '')}</blockquote><figcaption>${logo(w)}<span>${who(w)}<small>${own(w, 'role')}</small></span></figcaption></figure>`)}</section>` : ''}
       ${of('partner').length ? html`<section><h2>${c.t('ಸಹಭಾಗಿಗಳು', 'Partners')}</h2><ul class="partners">${of('partner').map((w) => html`<li>${logo(w)}<span>${who(w)}<small>${own(w, 'role')}</small></span>${own(w, 'text') ? html`<p>${own(w, 'text')}</p>` : ''}</li>`)}</ul></section>` : ''}` }));
   });

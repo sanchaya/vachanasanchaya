@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { html, icon, raw } from '../html.js';
 import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { layout } from '../views/layout.js';
-import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, researchTabs, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
+import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { choices, filterNames, narrow, amazonSearch, archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
@@ -58,17 +58,18 @@ export default async function publicRoutes(app, site) {
         potentialAction: { '@type': 'SearchAction', target: site.url(`/vachanas?vachana={q}`), 'query-input': 'required name=q' } },
       body: html`<div class="front"><section class="hero"><h1>${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ', 'Search the vachanas')}</h1>
         <form action="${c.href('/vachanas')}" class="hero-form">${searchField(c, { label: c.t('ಪದ ಅಥವಾ ಸಾಲು', 'A word or a phrase'), placeholder: `${c.t('ಉದಾ:', 'For example')} ${site.literature.hint}`, big: true })}
-          <div class="filters">${matchSelect(c, 'like_search')}${poetSelect(c)}</div>${poetTags(c)}</form>
-        <p class="quiet">${c.t(`${c.n(size.poets)} ವಚನಕಾರರ ${c.n(size.docs)} ವಚನಗಳು, ${c.n(size.tokens)} ಪದಗಳು. ಕನ್ನಡದಲ್ಲಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `${c.n(size.docs)} vachanas by ${c.n(size.poets)} poets, ${c.n(size.tokens)} words in all. Type in Kannada or in Latin letters.`)}${week ? html` <a href="${c.href('/word-of-the-week')}">${c.t('ವಾರದ ಪದ', 'Word of the week')}: <span lang="kn">${week.word}</span></a>` : ''}</p>
+          <div class="filters">${matchSelect(c, 'like_search')}${poetSelect(c)}<p class="quiet">${c.t(`${c.n(size.poets)} ವಚನಕಾರರ ${c.n(size.docs)} ವಚನಗಳು, ${c.n(size.tokens)} ಪದಗಳು. ಕನ್ನಡದಲ್ಲಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `${c.n(size.docs)} vachanas by ${c.n(size.poets)} poets, ${c.n(size.tokens)} words in all. Type in Kannada or in Latin letters.`)}${week ? html` <a href="${c.href('/word-of-the-week')}">${c.t('ವಾರದ ಪದ', 'Word of the week')}: <span lang="kn">${week.word}</span></a>` : ''}</p></div>${poetTags(c)}</form>
         <div class="tabbed"><fieldset class="segmented"><legend class="sr">${c.t('ಏನನ್ನು ತೋರಿಸಬೇಕು', 'What to show')}</legend>${[c.t('ಮೊದಲ ಅಕ್ಷರ', 'First letter'), c.t('ವಚನಕಾರರು', 'Vachanakaras'), c.t('ಸಂಶೋಧನೆಗೆ', 'For research')].map((name, i) => html`<label><input type="radio" name="tab"${i ? '' : html` checked`}><span>${name}</span></label>`)}</fieldset>
         <section><h2 class="sr">${c.t('ಮೊದಲ ಅಕ್ಷರದಿಂದ ಓದಿ', 'Browse by first letter')}</h2>${letters(c, null, (l) => c.href(`/vachanas?start_letter=${l}`), site.corpus.vachanaLetters())}</section>
         <section><h2 class="sr">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</h2><ul class="group group-two">${poets.map((p) => html`<li><a href="${c.href(vachanakaaraPath(p))}"><span>${p.name}</span><span class="quiet">${c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}<li><a href="${c.href('/vachanakaaras')}"><span>${c.t('ಎಲ್ಲ ವಚನಕಾರರು', 'All vachanakaras')}</span>${icon('chevron')}</a></li></ul></section>
         <section><h2 class="sr">${c.t('ಸಂಶೋಧನೆಗೆ', 'For research')}</h2><ul class="group group-tall">
-          ${[['/researches', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಆರಂಭ ಅಥವಾ ಕೊನೆಯ ಪ್ರಕಾರ', 'Counts for every word, by beginning or ending'],
+          ${[['/research', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಆರಂಭ ಅಥವಾ ಕೊನೆಯ ಪ್ರಕಾರ', 'Counts for every word, by beginning or ending'],
             ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'ಪದದ ಪ್ರತಿ ಬಳಕೆಯನ್ನು ಅದರ ಸುತ್ತಲಿನ ಪದಗಳೊಂದಿಗೆ ನೋಡಿ', 'Every use of a word with the words around it'],
             ['/phrases', 'ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'Repeated phrases', 'ಎರಡರಿಂದ ಐದು ಪದಗಳ ಗುಚ್ಛಗಳು', 'Runs of two to five words that recur'],
             ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare vachanakaras', 'ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರಿಗಿಂತ ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು', 'Words one poet uses more than another'],
             ['/ngram', 'ಪದಗಳ ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Compare words', 'ಶತಮಾನ ಮತ್ತು ವಚನಕಾರರ ಪ್ರಕಾರ', 'By century and by poet'],
+            ...(site.literature.theses ? [['/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses', 'ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ನಡೆದ ಸಂಶೋಧನೆ, ಉಚಿತವಾಗಿ ಓದಲು', 'University research, free to read']] : []),
+            ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part', 'ತಿದ್ದುಪಡಿ, ಓದುವ ಪಟ್ಟಿಗಳು ಮತ್ತು ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Corrections, reading lists and research that cites this site'],
           ].map(([p, kn, en, dk, de]) => html`<li><a href="${c.href(p)}"><span>${c.t(kn, en)}<small>${c.t(dk, de)}</small></span>${icon('chevron')}</a></li>`)}</ul></section></div></section>
       ${v ? html`<section><h2>${c.t('ಇಂದಿನ ವಚನ', 'Vachana of the day')}</h2>${todayCard(c, v)}</section>` : ''}</div>
       ${site.literature.seo ? html`<section class="intro">${site.literature.seo.intro(c)}</section>` : ''}`,
@@ -96,7 +97,7 @@ export default async function publicRoutes(app, site) {
       ${q && view === 'list' ? '' : select('start_letter', c.t('ವಚನದ ಮೊದಲ ಅಕ್ಷರ', 'Vachana begins with'), [['', c.t('ಯಾವುದಾದರೂ', 'Any letter')], ...[...new Set([...(letter ? [letter] : []), ...site.corpus.letters])].map((l) => [l, l])], letter)}</div>${poetTags(c, poet)}</form>`;
 
     if (!q) {
-      if (kwic) return reply.page(layout(c, { title: c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'), active: '/researches', body: html`<h1>${c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance')}</h1>${researchTabs(c, '/vachanas?view=kwic')}
+      if (kwic) return reply.page(layout(c, { title: c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'), tab: '/vachanas?view=kwic', body: html`<h1>${c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance')}</h1>
         <p class="lead">${c.t('ಒಂದು ಪದದ ಪ್ರತಿ ಬಳಕೆಯನ್ನು ಒಂದರ ಕೆಳಗೊಂದು ಸಾಲಾಗಿ ನೋಡಿ. ಎಡ ಅಥವಾ ಬಲಗಡೆಯ ಪದದ ಪ್ರಕಾರ ಜೋಡಿಸಿದರೆ ಬಳಕೆಯ ಮಾದರಿಗಳು ಕಾಣುತ್ತವೆ.', 'See every use of a word lined up in a column. Sort by the word to its left or right and patterns of use become visible.')}</p>${form}
         <p>${c.t('ಆರಂಭಿಸಲು:', 'Start with:')} ${site.literature.examples.map((w) => html`<a class="chip" lang="kn" href="${c.href(`/vachanas?view=kwic&vachana=${w}`)}">${w}</a> `)}</p>` }));
       const where = `${poet.length ? `AND v.vachanakaara_id IN (${poet.map(() => '?')})` : ''} ${letter ? 'AND v.vachana_first_letter = ?' : ''}`;
@@ -122,10 +123,14 @@ export default async function publicRoutes(app, site) {
     if (query.format === 'bib') return download(reply, 'vachanas-search.bib', 'text/plain', (await db.byIds(VACHANAS, hits.slice(0, 500).map((h) => h.id))).map((v) => bibtex(site, v)).join('\n'));
 
     const poetsHit = corpus.distribution(found);
+    // The whole word is often a small part of its use: its inflected and compound forms are counted beside it.
+    const anyPart = (narrow) => corpus.search(q, engineMode('like_search'), { century: cent, letter, ...narrow });
+    const wider = type === 'exact_search' && found.hits.length ? anyPart({ poet }) : null;
+    const more = wider && wider.hits.length > found.hits.length ? corpus.byVachana(wider).length : 0;
     const chosen = poet.map((id) => corpus.poets.get(id)?.name ?? '').map((name) => (c.en ? latin(name) : name)).join(', ');
     // Figures stand out as they did on the old site; c.t words them for each literature.
     const totals = c.t(`ಒಟ್ಟು ${c.n(found.hits.length)} ಕಡೆ, ${c.n(poetsHit.poets.length)} ವಚನಕಾರರ ${c.n(hits.length)} ವಚನಗಳಲ್ಲಿ`, `${c.n(found.hits.length)} times in ${c.n(hits.length)} ${hits.length === 1 ? 'vachana' : 'vachanas'} by ${c.n(poetsHit.poets.length)} ${poetsHit.poets.length === 1 ? 'vachanakara' : 'vachanakaras'}`);
-    const summary = html`<p class="count totals" role="status">${totals.split(/([\d,೦-೯]*[\d೦-೯])/).map((x, i) => (i % 2 ? html`<b>${x}</b>` : x))}${!isKannada(q) && found.hits.length ? html` <span class="quiet">${c.t('ಹೊಂದಿದ ಪದಗಳು:', 'Matched:')} ${[...new Set(found.matched)].slice(0, 5).map((i, k) => html`${k ? ', ' : ''}<span lang="kn">${corpus.words[i]}</span>`)}</span>` : ''}</p>`;
+    const summary = html`<p class="count totals" role="status">${totals.split(/([\d,೦-೯]*[\d೦-೯])/).map((x, i) => (i % 2 ? html`<b>${x}</b>` : x))}${!isKannada(q) && found.hits.length ? html` <span class="quiet">${c.t('ಹೊಂದಿದ ಪದಗಳು:', 'Matched:')} ${[...new Set(found.matched)].slice(0, 5).map((i, k) => html`${k ? ', ' : ''}<span lang="kn">${corpus.words[i]}</span>`)}</span>` : ''}${more ? html` <a class="wider" href="${c.with({ search_type: 'like_search', page: null })}">${c.t(`ಪದದ ಯಾವುದೇ ಭಾಗದಲ್ಲಿ: ${c.n(wider.hits.length)} ಕಡೆ, ${c.n(more)} ವಚನಗಳು`, `Any part of a word: ${c.n(wider.hits.length)} times in ${c.n(more)} vachanas`)}</a>` : ''}</p>`;
     const views = segmented(c.t('ನೋಟ', 'View'), [['list', 'ವಚನಗಳು', 'Vachanas'], ['kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['spread', 'ಹರಡಿಕೆ', 'Spread'], ['near', 'ಜೊತೆಯ ಪದಗಳು', 'Nearby words']]
       .map(([v, kn, en]) => [c.t(kn, en), c.with({ view: v === 'list' ? null : v, page: null, sort: null, format: null }), v === view]));
     const link = new URLSearchParams({ q, m: type }).toString();
@@ -142,18 +147,18 @@ export default async function publicRoutes(app, site) {
       const aligned = query.lines === 'aligned';
       result = html`<div class="actions">${segmented(c.t('ಜೋಡಣೆ', 'Sort'), [['text', 'ಪಠ್ಯದ ಕ್ರಮ', 'Text order'], ['left', 'ಎಡದ ಪದ', 'Word before'], ['right', 'ಬಲದ ಪದ', 'Word after'], ['poet', 'ವಚನಕಾರ', 'Vachanakara']].map(([v, kn, en]) => [c.t(kn, en), c.with({ sort: v === 'text' ? null : v, page: null }), v === sort]))}
         ${segmented(c.t('ಸಾಲುಗಳು', 'Lines'), [[c.t('ಪೂರ್ಣ ಸಾಲು', 'Whole lines'), c.with({ lines: null }), !aligned], [c.t('ಪದ ನಡುವೆ', 'Word in the middle'), c.with({ lines: 'aligned' }), aligned]])}</div>
-        ${aligned ? html`<div class="scroll" tabindex="0" role="region" aria-label="${c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance')}"><table class="kwic"><thead class="sr"><tr><th>${c.t('ಮೊದಲು', 'Before')}</th><th>${c.t('ಪದ', 'Word')}</th><th>${c.t('ನಂತರ', 'After')}</th><th>${c.t('ವಚನಕಾರ', 'Vachanakara')}</th></tr></thead>
+        <div class="pane">${aligned ? html`<div class="scroll" tabindex="0" role="region" aria-label="${c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance')}"><table class="kwic"><thead class="sr"><tr><th>${c.t('ಮೊದಲು', 'Before')}</th><th>${c.t('ಪದ', 'Word')}</th><th>${c.t('ನಂತರ', 'After')}</th><th>${c.t('ವಚನಕಾರ', 'Vachanakara')}</th></tr></thead>
         <tbody lang="kn">${lines.map((l) => lineRow(c, text.get(l.id), l, link))}</tbody></table></div>`
-          : html`<div class="beside"><ol class="lines" lang="kn">${lines.map((l) => lineItem(c, text.get(l.id), l, link))}</ol><aside class="reading" hidden></aside></div>`}${pager(c, page, found.hits.length, 50)}`;
+          : html`<div class="beside"><ol class="lines" lang="kn">${lines.map((l) => lineItem(c, text.get(l.id), l, link))}</ol><aside class="reading" hidden></aside></div>`}${pager(c, page, found.hits.length, 50)}</div>`;
     } else if (view === 'spread') {
       const { poets, centuries, dated } = poetsHit;
       const byRate = query.sort === 'rate';
       const shown = (byRate ? poets.filter((p) => corpus.poets.get(p.id).tokens >= 1000).sort((a, b) => b.rate - a.rate) : poets).slice(0, 40);
       result = html`${segmented(c.t('ಅಳತೆ', 'Measure'), [[c.t('ಒಟ್ಟು ಬಳಕೆ', 'Total uses'), c.with({ sort: null }), !byRate], [c.t('೧೦,೦೦೦ ಪದಗಳಿಗೆ', 'Per 10,000 words'), c.with({ sort: 'rate' }), byRate]])}
-        ${bars(c.t('ವಚನಕಾರರ ಪ್ರಕಾರ', 'By vachanakara'), [c.t('ವಚನಕಾರ', 'Vachanakara'), c.t('ಪಟ್ಟಿ', 'Bar'), c.t('ಸಂಖ್ಯೆ', 'Number')], shown.map((p) => ({ label: p.name, href: c.with({ vachanakaara: p.id, view: null, sort: null, page: null }), value: byRate ? p.rate : p.count, text: byRate ? c.d(p.rate) : c.n(p.count), note: c.t(`${c.n(p.count)} ಬಾರಿ, ${c.n(p.docs)} ವಚನಗಳಲ್ಲಿ, ೧೦,೦೦೦ ಪದಗಳಿಗೆ ${c.d(p.rate)}`, `${c.n(p.count)} times in ${c.n(p.docs)} vachanas, ${c.d(p.rate)} per 10,000 words`) })), 'kn')}
+        <div class="pane stack">${bars(c.t('ವಚನಕಾರರ ಪ್ರಕಾರ', 'By vachanakara'), [c.t('ವಚನಕಾರ', 'Vachanakara'), c.t('ಪಟ್ಟಿ', 'Bar'), c.t('ಸಂಖ್ಯೆ', 'Number')], shown.map((p) => ({ label: p.name, href: c.with({ vachanakaara: p.id, view: null, sort: null, page: null }), value: byRate ? p.rate : p.count, text: byRate ? c.d(p.rate) : c.n(p.count), note: c.t(`${c.n(p.count)} ಬಾರಿ, ${c.n(p.docs)} ವಚನಗಳಲ್ಲಿ, ೧೦,೦೦೦ ಪದಗಳಿಗೆ ${c.d(p.rate)}`, `${c.n(p.count)} times in ${c.n(p.docs)} vachanas, ${c.d(p.rate)} per 10,000 words`) })), 'kn')}
         ${byRate ? html`<p class="quiet">${c.t('೧,೦೦೦ ಪದಗಳಿಗಿಂತ ಕಡಿಮೆ ಪಠ್ಯವಿರುವ ವಚನಕಾರರನ್ನು ಸೇರಿಸಿಲ್ಲ.', 'Vachanakaras with fewer than 1,000 words of text are left out.')}</p>` : ''}
         ${bars(c.t('ಶತಮಾನದ ಪ್ರಕಾರ, ೧೦,೦೦೦ ಪದಗಳಿಗೆ', 'By century, per 10,000 words'), [c.t('ಶತಮಾನ', 'Century'), c.t('ಪಟ್ಟಿ', 'Bar'), c.t('ದರ', 'Rate')], centuries.filter((x) => x.tokens >= 1000).map((x) => ({ label: c.t(`${c.n(x.century)}ನೇ ಶತಮಾನ`, `${x.century}th century`), value: x.rate, text: c.d(x.rate), note: c.t(`${c.n(x.tokens)} ಪದಗಳಲ್ಲಿ ${c.n(x.count)} ಬಾರಿ`, `${c.n(x.count)} times in ${c.n(x.tokens)} words`) })))}
-        <p class="quiet">${c.t(`${c.n(found.hits.length)} ಬಳಕೆಗಳಲ್ಲಿ ${c.n(dated)} ಮಾತ್ರ ಕಾಲ ದಾಖಲಾದ ವಚನಕಾರರವು. ಹಾಗಾಗಿ ಶತಮಾನದ ಹೋಲಿಕೆ ಸೂಚಕ ಮಾತ್ರ.`, `Only ${c.n(dated)} of these ${c.n(found.hits.length)} uses come from vachanakaras with a recorded date, so read the comparison by century as a hint, not as evidence.`)}</p>`;
+        <p class="quiet">${c.t(`${c.n(found.hits.length)} ಬಳಕೆಗಳಲ್ಲಿ ${c.n(dated)} ಮಾತ್ರ ಕಾಲ ದಾಖಲಾದ ವಚನಕಾರರವು. ಹಾಗಾಗಿ ಶತಮಾನದ ಹೋಲಿಕೆ ಸೂಚಕ ಮಾತ್ರ.`, `Only ${c.n(dated)} of these ${c.n(found.hits.length)} uses come from vachanakaras with a recorded date, so read the comparison by century as a hint, not as evidence.`)}</p></div>`;
     } else if (view === 'near') {
       const span = [2, 4, 8].includes(Number(query.span)) ? Number(query.span) : 4;
       const sort = ['count', 'mi', 'll'].includes(query.sort) ? query.sort : 'logDice';
@@ -161,8 +166,8 @@ export default async function publicRoutes(app, site) {
       const max = Math.max(...rows.map((r) => r.count), 1);
       const head = (key, text, title) => html`<th scope="col"${sort === key ? html` aria-sort="descending"` : ''}><a href="${c.with({ sort: key === 'logDice' ? null : key })}" title="${title}">${text}</a></th>`;
       result = html`${segmented(c.t('ವ್ಯಾಪ್ತಿ', 'Distance'), [2, 4, 8].map((s) => [c.t(`${c.n(s)} ಪದಗಳೊಳಗೆ`, `Within ${s} words`), c.with({ span: s === 4 ? null : s }), s === span]))}
-        ${rows.length ? html`<div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದ', 'Word')}</th>${head('count', c.t('ಜೊತೆಯಾಗಿ', 'Together'), c.t('ಎಷ್ಟು ಬಾರಿ ಹತ್ತಿರ ಬಂದಿದೆ', 'How often it occurs nearby'))}<th scope="col">${c.t('ಮೊದಲು / ನಂತರ', 'Before / after')}</th><th scope="col">${c.t('ಒಟ್ಟು ಬಳಕೆ', 'All uses')}</th>${head('logDice', 'logDice', c.t('ಸಂಬಂಧದ ಬಲ, ಗರಿಷ್ಠ ೧೪', 'Strength of the link, at most 14'))}${head('mi', 'MI', c.t('ಆಕಸ್ಮಿಕಕ್ಕಿಂತ ಎಷ್ಟು ಹೆಚ್ಚು', 'How far above chance'))}${head('ll', 'G²', c.t('ಸಾಂಖ್ಯಿಕ ಖಚಿತತೆ', 'Statistical confidence'))}</tr></thead><tbody>
-        ${rows.map((r) => html`<tr><th scope="row" lang="kn"><a href="${c.href(wordPath(r.word))}">${r.word}</a></th><td class="num"><span class="track"><i style="width:${((r.count / max) * 100).toFixed(0)}%"></i></span>${c.n(r.count)}</td><td class="num">${c.n(r.left)} / ${c.n(r.right)}</td><td class="num">${c.n(r.freq)}</td><td class="num">${c.d(r.logDice)}</td><td class="num">${c.d(r.mi)}</td><td class="num">${c.d(r.ll)}</td></tr>`)}</tbody></table></div>` : empty(c.t('ಸಾಕಷ್ಟು ಬಳಕೆ ಇಲ್ಲ', 'Not enough uses'), c.t('ಜೊತೆಯ ಪದಗಳನ್ನು ಲೆಕ್ಕ ಹಾಕಲು ಹೆಚ್ಚು ಬಳಕೆಯ ಪದ ಆರಿಸಿ.', 'Choose a more frequent word to see its neighbours.'))}`;
+        ${rows.length ? html`<div class="pane"><div class="scroll"><table class="data"><thead><tr><th scope="col">${c.t('ಪದ', 'Word')}</th>${head('count', c.t('ಜೊತೆಯಾಗಿ', 'Together'), c.t('ಎಷ್ಟು ಬಾರಿ ಹತ್ತಿರ ಬಂದಿದೆ', 'How often it occurs nearby'))}<th scope="col">${c.t('ಮೊದಲು / ನಂತರ', 'Before / after')}</th><th scope="col">${c.t('ಒಟ್ಟು ಬಳಕೆ', 'All uses')}</th>${head('logDice', 'logDice', c.t('ಸಂಬಂಧದ ಬಲ, ಗರಿಷ್ಠ ೧೪', 'Strength of the link, at most 14'))}${head('mi', 'MI', c.t('ಆಕಸ್ಮಿಕಕ್ಕಿಂತ ಎಷ್ಟು ಹೆಚ್ಚು', 'How far above chance'))}${head('ll', 'G²', c.t('ಸಾಂಖ್ಯಿಕ ಖಚಿತತೆ', 'Statistical confidence'))}</tr></thead><tbody>
+        ${rows.map((r) => html`<tr><th scope="row" lang="kn"><a href="${c.href(wordPath(r.word))}">${r.word}</a></th><td class="num"><span class="track"><i style="width:${((r.count / max) * 100).toFixed(0)}%"></i></span>${c.n(r.count)}</td><td class="num">${c.n(r.left)} / ${c.n(r.right)}</td><td class="num">${c.n(r.freq)}</td><td class="num">${c.d(r.logDice)}</td><td class="num">${c.d(r.mi)}</td><td class="num">${c.d(r.ll)}</td></tr>`)}</tbody></table></div></div>` : empty(c.t('ಸಾಕಷ್ಟು ಬಳಕೆ ಇಲ್ಲ', 'Not enough uses'), c.t('ಜೊತೆಯ ಪದಗಳನ್ನು ಲೆಕ್ಕ ಹಾಕಲು ಹೆಚ್ಚು ಬಳಕೆಯ ಪದ ಆರಿಸಿ.', 'Choose a more frequent word to see its neighbours.'))}`;
     } else {
       const shown = hits.slice((page - 1) * PER_PAGE, page * PER_PAGE);
       const rows = await db.byIds(VACHANAS, shown.map((h) => h.id));
@@ -172,17 +177,18 @@ export default async function publicRoutes(app, site) {
       // Everyone stays in the list when some are chosen, so that a reader can go from one to the next. The chosen stand first, together.
       const { poets } = poet.length ? corpus.distribution(corpus.search(q, engineMode(type), { letter, century: cent })) : poetsHit;
       const most = Math.max(...poets.map((p) => p.docs));
+      const wide = more ? new Map(corpus.distribution(poet.length ? anyPart({}) : wider).poets.map((p) => [p.id, p.docs])) : null;
       const on = (id) => (id ? poet.includes(id) : !poet.length);
-      const row = (id, name, docs, uses) => html`<tr${on(id) ? html` class="on"` : ''}><th scope="row"><a href="${c.with({ vachanakaara: id, page: null })}"${on(id) ? html` aria-current="true"` : ''}${id ? html` lang="kn"` : ''}>${name}</a>${id ? html`<span class="track"><i style="width:${((docs / most) * 100).toFixed(1)}%"></i></span>` : ''}</th><td class="num">${c.n(docs)}</td><td class="num">${c.n(uses)}</td></tr>`;
+      const row = (id, name, docs, uses) => html`<tr${on(id) ? html` class="on"` : ''}><th scope="row"><a href="${c.with({ vachanakaara: id, page: null })}"${on(id) ? html` aria-current="true"` : ''}${id ? html` lang="kn"` : ''}>${name}</a>${id ? html`<span class="track"><i style="width:${((docs / most) * 100).toFixed(1)}%"></i></span>` : ''}</th><td class="num">${c.n(docs)}</td><td class="num">${c.n(uses)}</td>${wide ? html`<td class="num"><a class="wider" href="${c.with({ vachanakaara: id, search_type: 'like_search', page: null })}">${c.n(id ? wide.get(id) : [...wide.values()].reduce((n, x) => n + x, 0))}</a></td>` : ''}</tr>`;
       const sum = (key) => poets.reduce((n, p) => n + p[key], 0);
       result = html`<div class="concord"><aside class="concord-index">
-        <div class="scroll" tabindex="0" role="region" aria-label="${c.t('ವಚನಕಾರರು', 'Vachanakaras')}"><table class="poets"><thead><tr><th scope="col">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</th><th scope="col">${c.t('ವಚನಗಳು', 'Vachanas')}</th><th scope="col">${c.t('ಬಳಕೆ', 'Uses')}</th></tr></thead>
+        <div class="scroll" tabindex="0" role="region" aria-label="${c.t('ವಚನಕಾರರು', 'Vachanakaras')}"><table class="poets${wide ? ' poets-wide' : ''}"><thead><tr><th scope="col">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</th><th scope="col">${c.t('ವಚನಗಳು', 'Vachanas')}</th><th scope="col">${c.t('ಬಳಕೆ', 'Uses')}</th>${wide ? html`<th scope="col" title="${c.t('ಪದದ ಭಾಗವಾಗಿ ಬರುವ ವಚನಗಳೂ ಸೇರಿ', 'Vachanas, counting longer words that contain it')}">${c.t('ಯಾವುದೇ ಭಾಗ', 'Any part')}</th>` : ''}</tr></thead>
         <tbody>${row(null, c.t('ಎಲ್ಲರೂ', 'Everyone'), sum('docs'), sum('count'))}${poets.sort((x, y) => (poet.length > 1 ? on(y.id) - on(x.id) : 0) || y.docs - x.docs || y.count - x.count).map((p) => row(p.id, p.name, p.docs, p.count))}</tbody></table></div>
         <section><h2>${c.t('ವಚನದ ಮೊದಲ ಅಕ್ಷರ', 'Vachana begins with')}</h2>${letters(c, letter, (l) => c.with({ start_letter: l === letter ? null : l, page: null }), byLetter)}</section></aside>
         <div>${letter ? html`<h2>${c.t(`"${c.u(letter)}" ಅಕ್ಷರದಿಂದ ಆರಂಭವಾಗುವ ವಚನಗಳು`, `Vachanas beginning with ${c.u(letter)}`)}</h2>` : ''}<ul class="verses">${rows.map((v) => vachanaItem(c, v, { at: by.get(v.id).at, length: found.length, count: by.get(v.id).count, query: link }))}</ul>${pager(c, page, hits.length, PER_PAGE)}</div></div>`;
     }
     return reply.page(layout(c, {
-      title: c.t(`"${c.u(q)}" ಪದವಿರುವ ವಚನಗಳು`, `Vachanas with ${c.u(q)}`), active: kwic ? '/researches' : '/vachanas', ...(known && !poet.length && !letter && !cent && view === 'list' ? { canonical: wordPath(wordKey(q)) } : { noindex: true }), wide: found.hits.length > 0,
+      title: c.t(`"${c.u(q)}" ಪದವಿರುವ ವಚನಗಳು`, `Vachanas with ${c.u(q)}`), active: kwic ? '/research' : '/vachanas', ...(known && !poet.length && !letter && !cent && view === 'list' ? { canonical: wordPath(wordKey(q)) } : { noindex: true }), wide: found.hits.length > 0,
       ...(found.hits.length ? { description: `${chosen ? `${chosen}: ` : ''}${totals}`,
         share: { t: q, s: chosen || c.t(...{ list: ['ವಚನಗಳಲ್ಲಿ ಬಳಕೆ', 'Use in the vachanas'], kwic: ['ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], spread: ['ವಚನಕಾರರಲ್ಲಿ ಹರಡಿಕೆ', 'Spread among the vachanakaras'], near: ['ಜೊತೆಯ ಪದಗಳು', 'Nearby words'] }[view]),
           f: shareUses(c, found.hits.length, hits.length, poetsHit.poets.length), r: view === 'near' ? shareRows(c, corpus.collocates(found, { limit: 3, min: found.hits.length < 40 ? 2 : 3 }), 3, false) : poetsHit.poets.length > 1 ? shareRows(c, poetsHit.poets, 3) : [] } } : {}),
@@ -299,7 +305,7 @@ export default async function publicRoutes(app, site) {
       <section id="notes" data-notes><h2>${c.t('ಟಿಪ್ಪಣಿಗಳು', 'Notes')}</h2><div data-notes-list><p class="quiet">${c.t('ಟಿಪ್ಪಣಿ ಬರೆಯಲು ವಚನದ ಭಾಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.', 'Select part of the vachana to write a note.')} ${c.user ? '' : html`<a href="${c.href(`/login?next=${encodeURIComponent(vachanaPath(v))}`)}">${c.t('ಪ್ರವೇಶಿಸಿ', 'Sign in')}</a>`}</p></div></section>
       <details class="disclosure"><summary>${c.t('ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ', 'In Latin letters')}</summary><p class="verse" lang="kn-Latn">${latin(text)}</p></details>
       <details class="disclosure"><summary>${c.t(`ಈ ವಚನದ ಪದಗಳು (${c.n(words.length)})`, `Words in this vachana (${words.length})`)}</summary><p class="wordlist" lang="kn">${words.map((w) => html`<a href="${c.href(wordPath(w))}">${w}</a> `)}</p></details>
-      ${related.length ? html`<section><h2>${c.t('ಹೋಲುವ ವಚನಗಳು', 'Similar vachanas')}</h2><p class="quiet">${c.t('ಒಂದೇ ರೀತಿಯ ಅಪರೂಪದ ಪದಗಳನ್ನು ಬಳಸುವ ವಚನಗಳು.', 'Vachanas that share uncommon words with this one.')}</p><ul class="verses">${related.map((r) => vachanaItem(c, r))}</ul></section>` : ''}
+      ${related.length ? html`<details class="disclosure"><summary>${c.t('ಹೋಲುವ ವಚನಗಳು', 'Similar vachanas')}</summary><p class="quiet">${c.t('ಒಂದೇ ರೀತಿಯ ಅಪರೂಪದ ಪದಗಳನ್ನು ಬಳಸುವ ವಚನಗಳು.', 'Vachanas that share uncommon words with this one.')}</p><ul class="verses">${related.map((r) => vachanaItem(c, r))}</ul></details>` : ''}
       <nav class="turn" aria-label="${c.t('ಇದೇ ವಚನಕಾರರ ಇತರ ವಚನಗಳು', 'More by this vachanakara')}">${prev ? html`<a rel="prev" href="${c.href(vachanaPath(prev))}">${icon('back')}<span><small>${c.t('ಹಿಂದಿನದು', 'Previous')}</small><span lang="kn">${shorten(firstLine(prev.vachana), 34)}</span></span></a>` : html`<span></span>`}${next ? html`<a rel="next" href="${c.href(vachanaPath(next))}"><span><small>${c.t('ಮುಂದಿನದು', 'Next')}</small><span lang="kn">${shorten(firstLine(next.vachana), 34)}</span></span>${icon('chevron')}</a>` : ''}</nav>
       <p><a class="backlink" rel="nofollow" href="${c.href(`${vachanaPath(v)}/suggest`)}">${icon('edit')}&nbsp;${c.t('ತಪ್ಪು ಕಂಡಿತೇ? ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ', 'Found a mistake? Suggest a correction')}</a></p>`,
     }));
@@ -346,7 +352,7 @@ export default async function publicRoutes(app, site) {
       <div class="filters">${select('sort', c.t('ಜೋಡಣೆ', 'Sort'), [['name', c.t('ಹೆಸರು', 'Name')], ['count', c.t('ವಚನಗಳ ಸಂಖ್ಯೆ', 'Number of vachanas')], ['period', c.t('ಕಾಲ', 'Period')]], sort, true)}
       ${select('start_letter', c.t('ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರ', 'Name begins with'), [['', c.t('ಯಾವುದಾದರೂ', 'Any letter')], ...[...poetLetters().keys()].sort().map((l) => [l, l])], letter, true)}</div></form>
       ${poets.length ? indexed(c, c.t('ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರ', 'Name begins with'), letters(c, letter, (l) => c.with({ start_letter: l === letter ? null : l, q: null }), poetLetters()), c.t(`${c.n(poets.length)} ವಚನಕಾರರು`, `${c.n(poets.length)} vachanakaras`),
-        [...groups].map(([g, list]) => html`<section>${g ? html`<h2 class="group-title">${g}</h2>` : ''}<ul class="group group-two">${list.map((p) => html`<li><a href="${c.href(vachanakaaraPath(p))}"><span lang="kn">${p.name}${p.ankitha_naama ? html`<small>${p.ankitha_naama}</small>` : ''}</span><span class="quiet">${c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}</ul></section>`)) : empty(c.t('ಯಾರೂ ಸಿಗಲಿಲ್ಲ', 'No one matches'), c.t('ಹೆಸರಿನ ಒಂದು ಭಾಗ ಮಾತ್ರ ಬರೆದು ನೋಡಿ.', 'Try only part of the name.'))}` }));
+        html`<div class="poets-list">${[...groups].map(([g, list]) => html`<section>${g ? html`<h2 class="group-title">${g}</h2>` : ''}<ul class="group group-two">${list.map((p) => html`<li><a href="${c.href(vachanakaaraPath(p))}"><span lang="kn">${p.name}${p.ankitha_naama ? html`<small>${p.ankitha_naama}</small>` : ''}</span><span class="quiet">${c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}</ul></section>`)}</div>`) : empty(c.t('ಯಾರೂ ಸಿಗಲಿಲ್ಲ', 'No one matches'), c.t('ಹೆಸರಿನ ಒಂದು ಭಾಗ ಮಾತ್ರ ಬರೆದು ನೋಡಿ.', 'Try only part of the name.'))}` }));
   });
   // The old site offered its texts as CSV and ZIP files. Only administrators have them now.
   for (const p of ['/vachanas/download_vachana_csv', '/vachanakaaras/download_vachanakaara_csv', '/vachanakaaras/download_all_vachana_csv', '/word_lists/download_keyword_csv', '/word_lists/download_vachanakaara_keyword_csv']) {
@@ -367,7 +373,7 @@ export default async function publicRoutes(app, site) {
     const args = [p.id, letter].filter(Boolean);
     const all = await db.value("SELECT COUNT(*) FROM vachanas WHERE vachanakaara_id = ? AND vachana > ''", p.id);
     const total = letter ? await db.value(`SELECT COUNT(*) FROM vachanas WHERE ${mine}`, ...args) : all;
-    const rows = await db.all(`${VACHANAS} > 0 AND ${mine} ORDER BY v.vachanaid, v.id LIMIT 20 OFFSET ?`, ...args, (page - 1) * 20);
+    const rows = await db.all(`${VACHANAS} > 0 AND ${mine} ORDER BY v.vachanaid, v.id LIMIT ${PER_PAGE} OFFSET ?`, ...args, (page - 1) * PER_PAGE);
     const voc = corpus.vocabulary(p.id);
     const theses = page > 1 || letter ? 0 : (await db.all('SELECT topics FROM theses')).filter((t) => String(t.topics ?? '').split(',').some((x) => x.trim() === p.name.trim())).length;
     const facts = [['ಅಂಕಿತನಾಮ', 'Signature name', p.ankitha_naama], ['ಕಾಲ', 'Period', p.time_period], ['ಊರು', 'Birth place', p.birth_place], ['ತಂದೆ ತಾಯಿ', 'Parents', p.parents], ['ಸಂಗಾತಿ', 'Spouse', p.spouse], ['ಆಧಾರ ಗ್ರಂಥ', 'Source', p.book_name]].filter(([, , v]) => v?.trim());
@@ -377,14 +383,14 @@ export default async function publicRoutes(app, site) {
       data: linked(c, [[c.t('ವಚನಕಾರರು', 'Vachanakaras'), '/vachanakaaras'], [c.en ? latin(p.name) : p.name, vachanakaaraPath(p)]], { ...person(p), description: p.information?.trim() || undefined, birthPlace: p.birth_place?.trim() || undefined }),
       body: html`<header class="reader-head with-share"><h1 lang="kn">${p.name}</h1><p>${latin(p.name)} ${roman(p.name)}</p>${shareButton(c)}${c.isAdmin ? html`<p><a class="button button-plain" href="${c.href(`/admin/vachanakaaras/${p.id}/edit`)}">${icon('edit')}${c.t('ತಿದ್ದು', 'Edit')}</a></p>` : ''}</header>
       ${page === 1 && !letter ? html`<div class="${p.information?.trim() ? 'about-poet' : ''}"><dl class="facts">${facts.map(([kn, en, v]) => html`<div><dt>${c.t(kn, en)}</dt><dd lang="kn">${v}</dd></div>`)}</dl>
-      ${p.information?.trim() ? html`<div class="prose" lang="kn">${unwrap(p.information).map((x) => html`<p>${x}</p>`)}</div>` : ''}</div>
+      ${p.information?.trim() ? html`<div class="prose pane" lang="kn" tabindex="0" role="region" aria-label="${c.t('ಪರಿಚಯ', 'About')}">${unwrap(p.information).map((x) => html`<p>${x}</p>`)}</div>` : ''}</div>
       ${voc.tokens > 200 ? html`<details class="disclosure"><summary>${c.t('ಭಾಷೆ ಮತ್ತು ವಿಶಿಷ್ಟ ಪದಗಳು', 'Language and characteristic words')}</summary><p>${c.t(`${c.n(voc.docs)} ವಚನಗಳಲ್ಲಿ ${c.n(voc.tokens)} ಪದಗಳು. ಅವುಗಳಲ್ಲಿ ${c.n(voc.types)} ಬೇರೆ ಬೇರೆ ಪದರೂಪಗಳು. ವಚನವೊಂದರಲ್ಲಿ ಸರಾಸರಿ ${c.n(Math.round(voc.average))} ಪದಗಳು.`, `${c.n(voc.tokens)} words in ${c.n(voc.docs)} vachanas, with ${c.n(voc.types)} different word forms. A vachana has ${c.n(Math.round(voc.average))} words on average.`)}</p>
         <h2>${c.t('ಇತರರಿಗಿಂತ ಹೆಚ್ಚು ಬಳಸುವ ಪದಗಳು', 'Words used more than by others')}</h2><p class="chips" lang="kn">${corpus.keyness(p.id, null, 16).more.map((w) => html`<a class="chip" href="${c.href(`/vachanas?vachana=${encodeURIComponent(w.word)}&vachanakaara=${p.id}`)}">${w.word} <span class="quiet">${c.n(w.a)}</span></a> `)}</p>
-        <p><a href="${c.href(`/researches?vachanakaara=${p.id}`)}">${c.t('ಎಲ್ಲ ಪದಗಳು', 'All words')}</a>, <a href="${c.href(`/phrases?vachanakaara=${p.id}`)}">${c.t('ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'repeated phrases')}</a>, <a href="${c.href(`/compare?a=${p.id}`)}">${c.t('ಇನ್ನೊಬ್ಬರೊಂದಿಗೆ ಹೋಲಿಸಿ', 'compare with another')}</a></p></details>` : ''}` : ''}
+        <p><a href="${c.href(`/research?vachanakaara=${p.id}`)}">${c.t('ಎಲ್ಲ ಪದಗಳು', 'All words')}</a>, <a href="${c.href(`/phrases?vachanakaara=${p.id}`)}">${c.t('ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'repeated phrases')}</a>, <a href="${c.href(`/compare?a=${p.id}`)}">${c.t('ಇನ್ನೊಬ್ಬರೊಂದಿಗೆ ಹೋಲಿಸಿ', 'compare with another')}</a></p></details>` : ''}` : ''}
       ${theses ? html`<p><a href="${c.href(`/theses?topic=${encodeURIComponent(p.name.trim())}`)}">${c.t(`ಇವರ ಬಗ್ಗೆ ${c.n(theses)} ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು`, `${c.n(theses)} ${theses === 1 ? 'thesis' : 'theses'} on this vachanakara`)}</a></p>` : ''}
       <section id="vachanas"><div class="poet-search"><h2>${c.t(`${c.n(all)} ವಚನಗಳು`, `${c.n(all)} vachanas`)}</h2>
       <form action="${c.href('/vachanas')}"><input type="hidden" name="vachanakaara" value="${p.id}"><input type="hidden" name="search_type" value="like_search">${searchField(c, { label: c.t('ಇವರ ವಚನಗಳಲ್ಲಿ ಪದ', 'A word in these vachanas') })}</form></div>
-      ${byIndex(c, letter, byLetter, letter ? all : null, html`<ul class="verses">${rows.map((v) => vachanaItem(c, v))}</ul>${pager(c, page, total, 20)}`, (l) => `${c.with({ letter: l, page: null })}#vachanas`)}</section>${feedbackForm(c, 'Vachanakaara', p.id)}` }));
+      ${byIndex(c, letter, byLetter, letter ? all : null, html`<ul class="verses">${rows.map((v) => vachanaItem(c, v))}</ul>${pager(c, page, total, PER_PAGE)}`, (l) => `${c.with({ letter: l, page: null })}#vachanas`)}</section>${feedbackForm(c, 'Vachanakaara', p.id)}` }));
   });
 
   // ---- Feedback
@@ -431,7 +437,7 @@ export default async function publicRoutes(app, site) {
     const start = () => html`<p class="lead">${c.t(`${c.n(all.length)} ಪದಗಳ ಅರ್ಥ ಇಲ್ಲಿದೆ. ಪದವನ್ನು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `The meanings of ${c.n(all.length)} words. Type a word in Kannada or Latin letters.`)}</p>
       <p>${c.t('ಆರಂಭಿಸಲು:', 'Start with:')} ${common().map((w) => html`<a class="chip" lang="kn" href="${c.href(`/glossaries?q=${encodeURIComponent(w)}`)}">${w}</a> `)}</p>`;
     const list = () => html`<p class="count" role="status">${found.length > rows.length ? c.t(`${c.n(found.length)} ಪದಗಳಲ್ಲಿ ಮೊದಲ ${c.n(rows.length)}. ಇನ್ನಷ್ಟು ಅಕ್ಷರಗಳನ್ನು ಬರೆದರೆ ಪಟ್ಟಿ ಚಿಕ್ಕದಾಗುತ್ತದೆ.`, `The first ${rows.length} of ${c.n(found.length)} words. Type more letters to narrow them.`) : c.t(`${c.n(found.length)} ಪದಗಳು`, `${c.n(found.length)} ${found.length === 1 ? 'word' : 'words'}`)}</p>
-      <dl class="glossary" lang="kn">${rows.map((g) => html`<div><dt><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(g.word)}`)}">${g.word}</a> ${roman(g.word)}</dt><dd>${hiddenLabel(c, g)}${g.page ? termText(c, g.meanings, numbers) : g.meanings}${g.source ? html`<p class="quiet">${sourceLine(c, g)}</p>` : ''}</dd></div>`)}</dl>`;
+      <dl class="glossary pane" lang="kn">${rows.map((g) => html`<div><dt><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(g.word)}`)}">${g.word}</a> ${roman(g.word)}</dt><dd>${hiddenLabel(c, g)}${g.page ? termText(c, g.meanings, numbers) : g.meanings}${g.source ? html`<p class="quiet">${sourceLine(c, g)}</p>` : ''}</dd></div>`)}</dl>`;
     const none = () => empty(c.t('ಈ ಪದ ಪದಕೋಶದಲ್ಲಿಲ್ಲ', 'This word is not in the glossary'), c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ, ಸಂದರ್ಭದಿಂದ ಅರ್ಥ ತಿಳಿಯಬಹುದು.', 'Search the vachanas: the context may show its meaning.'), html`<p><a class="button" href="${c.href(`/vachanas?vachana=${encodeURIComponent(q)}`)}">${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕು', 'Search the vachanas')}</a></p>`);
     return reply.page(layout(c, { title: c.t('ಪದಕೋಶ', 'Glossary'), description: c.t('ವಚನ ಸಾಹಿತ್ಯದ ಪದಗಳ ಅರ್ಥ.', 'Meanings of words in the vachana literature.'), noindex: Boolean(q), canonical: '/glossaries', active: '/glossaries', ...(rows[0]?.key === key && rows[0] ? { share: { t: rows[0].word, s: shorten(squish(rows[0].meanings), 200) }, description: `${rows[0].word}: ${shorten(squish(rows[0].meanings), 150)}` } : {}), body: html`<h1>${c.t('ಪದಕೋಶ', 'Glossary')}</h1>
       <form class="searchform" action="${c.href('/glossaries')}">${searchField(c, { name: 'q', value: q, label: c.t('ಪದ ಅಥವಾ ಅರ್ಥ', 'Word or meaning'), suggest: false })}</form>
@@ -487,7 +493,8 @@ export default async function publicRoutes(app, site) {
         const face = html`${picture ? html`<img src="${picture}" alt="" loading="lazy" referrerpolicy="no-referrer" width="120" height="180">` : html`<span class="nocover">${icon('book')}</span>`}<span class="book-title" title="${b.title}">${b.title}</span><small>${b.author?.replaceAll(';', ',')}${b.published_year ? ` (${b.published_year})` : ''}</small>`;
         return html`<li>${read ? html`<a href="${read}">${face}</a>` : html`<div>${face}</div>`}${b.stores.length ? html`<p>${view === 'buy' ? b.stores.map((s) => {
           const name = s.search ? c.t('ಅಮೆಜಾನ್‌ನಲ್ಲಿ ಹುಡುಕಿ', 'Search Amazon') : s.name;
-          return html`<a class="chip" data-store rel="sponsored noopener" href="${s.href}" aria-label="${name}: ${b.title}">${name}</a>`;
+          const logo = site.icons.get(`store-${new URL(s.href).hostname.replace(/^www\./, '')}.png`);
+          return html`<a class="chip${logo ? ' chip-logo' : ''}" data-store rel="sponsored noopener" href="${s.href}" title="${name}" aria-label="${name}: ${b.title}">${logo ? html`<img src="${logo}" alt="" height="26">` : name}</a>`;
         }) : html`<a class="chip" href="${c.href('/books')}?buy=1&q=${encodeURIComponent(b.title)}" aria-label="${c.t('ಕೊಳ್ಳಿ', 'Buy')}: ${b.title}">${c.t('ಕೊಳ್ಳಿ', 'Buy')}</a>`}</p>` : ''}</li>`;
       };
       return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q) || some, wide: true, body: html`${head(kept({ ...here, ...chosen }))}<div class="shelf-tools"><p class="totals" role="status">${totals}</p>${filters}</div>
@@ -594,7 +601,7 @@ export default async function publicRoutes(app, site) {
       id: '/', name: site.literature.name.join(' '), short_name: c.name, description: site.literature.seo && c.t(...site.literature.seo.description), lang: c.locale,
       start_url: c.href('/'), scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', categories: ['books', 'education'],
       icons: [...image('180.png', 180, 'any'), ...image('512.png', 512, 'any'), ...image('maskable.png', 512, 'maskable')],
-      shortcuts: [shortcut('ಹುಡುಕು', 'Search', '/vachanas?focus=1'), shortcut('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas', '/vachanas/saved'), shortcut('ಸಂಶೋಧನೆ', 'Research', '/researches')],
+      shortcuts: [shortcut('ಹುಡುಕು', 'Search', '/vachanas?focus=1'), shortcut('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas', '/vachanas/saved'), shortcut('ಸಂಶೋಧನೆ', 'Research', '/research')],
     }));
   });
   // What the app shows where there is no connection and nothing was kept. The list is filled in by app.js.
@@ -636,7 +643,7 @@ Sitemap: ${site.config.siteUrl}/sitemap-index.xml
   app.get('/sitemaps/:part', async (req, reply) => {
     const [, kind, n] = req.params.part.match(/^([a-z]+)(?:-(\d{1,4}))?\.xml$/) ?? [];
     let urls;
-    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', ...(site.literature.terms ? ['/terms'] : []), '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.theses ? ['/theses'] : []), ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
+    if (kind === 'pages') urls = ['/', '/vachanas', '/vachanakaaras', '/research', '/ngram', '/phrases', '/compare', '/glossaries', '/reference_books', '/about_us', ...(site.literature.terms ? ['/terms'] : []), '/help', '/take-part', '/reading-lists', '/cited-by', ...(site.literature.theses ? ['/theses'] : []), ...(site.literature.weeklyWords ? ['/word-of-the-week'] : [])].map((p) => [p]);
     else if (kind === 'vachanakaaras') urls = (await db.all('SELECT id, name, updated_at FROM vachanakaaras ORDER BY id')).map((p) => [vachanakaaraPath(p), p.updated_at]);
     else if (kind === 'vachanas' && n > 0) urls = (await db.all("SELECT id, vachana, updated_at FROM vachanas WHERE vachana > '' ORDER BY id LIMIT ? OFFSET ?", SITEMAP, (n - 1) * SITEMAP)).map((v) => [vachanaPath(v), v.updated_at]);
     if (!urls?.length) return reply.callNotFound();

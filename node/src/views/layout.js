@@ -1,5 +1,6 @@
 import { html, icon, json } from '../html.js';
 import { shareAddress } from '../share.js';
+import { researchTabs } from './ui.js';
 
 /** What apps and mail programs add to an address to follow people. Never part of a page's own address. */
 const TRACKERS = /^(utm_|mc_|fbclid|gclid|igsh|si$|part$|focus$)/;
@@ -14,15 +15,18 @@ function ownAddress(url) {
 const NAV = [
   ['/vachanas', 'ವಚನಗಳು', 'Vachanas', 'book'],
   ['/vachanakaaras', 'ವಚನಕಾರರು', 'Vachanakaras', 'people'],
-  ['/researches', 'ಸಂಶೋಧನೆ', 'Research', 'chart'],
+  ['/research', 'ಸಂಶೋಧನೆ', 'Research', 'chart'],
   ['/glossaries', 'ಪದಕೋಶ', 'Glossary', 'text'],
 ];
 
 /** The page around every public view. */
-export function layout(c, { title, description, active, body, data, noindex, wide, canonical, share }) {
+/** `tab` names the page's place in the research section, whose pages share one width and stand beside its tabs. */
+export function layout(c, { title, description, tab, active = tab && '/research', body, data, noindex, wide, canonical, share }) {
   const { t, href, asset, site } = c;
   const { name } = c;
   const { literature } = site;
+  // In the bar. On phones, where the bar is full, at the top of the menu.
+  const themes = (group) => html`<fieldset class="segmented themes" data-theme-choice hidden><legend class="sr">${t('ಬಣ್ಣ', 'Appearance')}</legend>${[['light', 'sun', 'ಬೆಳಕು', 'Light'], ['auto', 'half', 'ಸಾಧನದಂತೆ', 'Automatic'], ['dark', 'moon', 'ಕತ್ತಲು', 'Dark']].map(([v, mark, kn, en]) => html`<label title="${t(kn, en)}"><input type="radio" name="${group}" value="${v}" aria-label="${t(kn, en)}"><span>${icon(mark)}</span></label>`)}</fieldset>`;
   const canonicalPath = canonical ?? c.path;
   // A shared link opens what the sender saw, with the words and choices they made.
   const here = c.url.startsWith('/') && (share || !noindex) ? ownAddress(c.url) : canonicalPath;
@@ -78,6 +82,7 @@ ${data && html`<script type="application/ld+json">${json(data)}</script>`}
     <a class="brand" href="${href('/')}">${logo ? html`<img class="logo" src="${c.iconFile('logo.png')}" alt="" width="${logo[0]}" height="${logo[1]}">` : html`<span class="mark" aria-hidden="true">${literature.mark}</span>`}${wordmark ? html`<img class="wordmark" src="${c.iconFile('wordmark.png')}" alt="${name}" width="${wordmark[0]}" height="${wordmark[1]}">` : html`<span>${name}</span>`}</a>
     <nav class="bar-nav" aria-label="${t('ಮುಖ್ಯ', 'Main')}">${NAV.map(item)}<span class="bar-more">${more.filter((m) => m[3]).map(item)}</span></nav>
     <div class="bar-end">
+      ${themes('theme')}
       <a class="round" href="${href('/vachanas?focus=1')}" aria-label="${t('ಹುಡುಕು', 'Search')}" data-search>${icon('search')}</a>
       <a class="round wide-only" href="${href('/vachanas/saved')}" aria-label="${t('ಉಳಿಸಿದ ವಚನಗಳು', 'Saved vachanas')}">${icon('bookmark')}</a>
       <a class="round wide-only" href="${c.user ? href(home(c.user)) : href('/login')}" aria-label="${c.user ? t('ನನ್ನ ಖಾತೆ', 'My account') : t('ಪ್ರವೇಶ', 'Sign in')}">${icon('person')}</a>
@@ -85,20 +90,18 @@ ${data && html`<script type="application/ld+json">${json(data)}</script>`}
       <button type="button" class="round" popovertarget="menu" aria-label="${t('ಮೆನು', 'Menu')}">${icon('text')}</button>
     </div>
   </div>
-  <nav id="menu" class="menu" popover aria-label="${t('ಎಲ್ಲ ಪುಟಗಳು', 'All pages')}"><div class="menu-main">${NAV.map(item)}${more.filter((m) => m[3]).map(item)}</div><button type="button" class="menu-item" data-install hidden>${icon('download')}${t('ಆ್ಯಪ್ ಆಗಿ ಹಾಕಿಕೊಳ್ಳಿ', 'Install the app')}</button>${more.filter((m) => !m[3]).map(item)}${item(c.user ? [home(c.user), 'ನನ್ನ ಖಾತೆ', 'My account'] : ['/login', 'ಪ್ರವೇಶ', 'Sign in'])}<template data-icons>${['share', 'addbox', 'check', 'more', 'close'].map((n) => html`<span data-icon="${n}">${icon(n)}</span>`)}</template></nav>
+  <nav id="menu" class="menu" popover aria-label="${t('ಎಲ್ಲ ಪುಟಗಳು', 'All pages')}">${themes('theme-menu')}<div class="menu-main">${NAV.map(item)}${more.filter((m) => m[3]).map(item)}</div><button type="button" class="menu-item" data-install hidden>${icon('download')}${t('ಆ್ಯಪ್ ಆಗಿ ಹಾಕಿಕೊಳ್ಳಿ', 'Install the app')}</button>${more.filter((m) => !m[3]).map(item)}${item(c.user ? [home(c.user), 'ನನ್ನ ಖಾತೆ', 'My account'] : ['/login', 'ಪ್ರವೇಶ', 'Sign in'])}<template data-icons>${['share', 'addbox', 'check', 'more', 'close'].map((n) => html`<span data-icon="${n}">${icon(n)}</span>`)}</template></nav>
 </header>
+${tab ? html`<div class="research">${researchTabs(c, tab)}` : ''}
 <main id="main" class="page${wide ? ' page-wide' : ''}" tabindex="-1">
 ${c.flash && html`<p class="notice ${c.flash.kind === 'error' ? 'notice-bad' : ''}" role="status">${c.flash.text}</p>`}
 ${body}
-</main>
+</main>${tab ? html`</div>` : ''}
 <footer class="foot">
   <div class="foot-in">
     <nav aria-label="${t('ಇತರ ಪುಟಗಳು', 'More pages')}">
       ${more.map(item)}
     </nav>
-    <fieldset class="segmented" data-theme-choice hidden><legend class="sr">${t('ಬಣ್ಣ', 'Appearance')}</legend>
-      ${[['auto', 'ಸಾಧನದಂತೆ', 'Auto'], ['light', 'ಬೆಳಕು', 'Light'], ['dark', 'ಕತ್ತಲು', 'Dark']].map(([v, kn, en]) => html`<label><input type="radio" name="theme" value="${v}"><span>${t(kn, en)}</span></label>`)}
-    </fieldset>
     <div class="foot-about">
       <p><a href="https://sanchaya.org">${t('ಸಂಚಯ', 'Sanchaya')}</a><a href="https://sanchi.org">${t('ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನ', 'Sanchi Foundation')}</a>${(literature.social ?? []).map(([to, kn, en, mark]) => html`<a class="social" href="${to}" aria-label="${t(kn, en)}" title="${t(kn, en)}">${icon(mark)}</a>`)}</p>
       <p>${literature.licence?.(c)}${t('ತಂತ್ರಾಂಶ:', 'Software:')} <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="license">GPLv3</a>.</p>

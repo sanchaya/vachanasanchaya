@@ -9,7 +9,7 @@ export default {
   examples: ['ಹರಿ', 'ಭಕ್ತಿ', 'ವಿಠಲ'],
   hint: 'ಹರಿ, ಪುರಂದರ, vithala',
   // Addresses the old site used.
-  paths: { '/vachanas': '/poems', '/vachanakaaras': '/authors', '/researches': '/key_words' },
+  paths: { '/vachanas': '/poems', '/vachanakaaras': '/authors', '/research': '/key_words' },
   // The app is written for vachanas; these words take their place. Longest first.
   words: [
     ['ವಚನ ಸಾಹಿತ್ಯ', 'ದಾಸ ಸಾಹಿತ್ಯ'], ['ವಚನ ಸಂಚಯ', 'ದಾಸ ಸಂಚಯ'], ['ವಚನಕಾರ', 'ದಾಸ'], ['ವಚನಗಳ', 'ಕೀರ್ತನೆಗಳ'], ['ವಚನವನ್ನು', 'ಕೀರ್ತನೆಯನ್ನು'], ['ವಚನವೊಂದ', 'ಕೀರ್ತನೆಯೊಂದ'],
