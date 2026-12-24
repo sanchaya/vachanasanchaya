@@ -17,7 +17,7 @@ const opened = (r) => r.body.match(/name="opened" value="([^"]+)"/)[1];
 const NEW = 'ಕಾಯಕ ಸತ್ಯ ಶುದ್ಧವು\nಭಕ್ತನ ತೋರಾ ಗುಹೇಶ್ವರಾ.';
 
 test('the pages for taking part answer in both languages', async () => {
-  for (const p of ['/take-part', '/contributors', '/word-of-the-week', '/reading-lists', '/reading-lists/view?v=1,2', '/cited-by', '/theses', '/vachanas/1/suggest']) for (const lang of ['', '/en']) {
+  for (const p of ['/take-part', '/contributors', '/word-of-the-week', '/reading-lists', '/reading-lists/view?v=1,2', '/cited-by', '/theses', '/vachanas/1/suggest', '/glossaries/suggest', '/glossaries/suggest?word=ತೋರಾ']) for (const lang of ['', '/en']) {
     const r = await ask(lang + p);
     assert.equal(r.statusCode, 200, lang + p);
     assert.doesNotMatch(r.body, /undefined|\[object|null</, lang + p);
@@ -74,6 +74,37 @@ test('someone who did not agree is never named, and declining changes nothing', 
   assert.doesNotMatch((await ask(await path(2))).body, /ಗುಟ್ಟು/);
   await ask(`/admin/suggestions/${b.id}`, { as: 'admin', form: { to: 'declined' } });
   assert.equal((await db.get('SELECT vachana FROM vachanas WHERE id = 2')).vachana, 'ಉಳ್ಳವರು');
+});
+test('readers are asked for a missing meaning, and it shows only once accepted, marked as theirs', async () => {
+  const word = 'ಉಳ್ಳವರು';
+  const q = encodeURIComponent(word);
+  const link = `/glossaries/suggest?word=${q}`;
+  const places = [`/en/glossaries?q=${q}`, `/en/research/${q}`, `/en/words/${q}`];
+  const all = async () => (await Promise.all(places.map(async (p) => (await ask(p)).body)));
+  assert.ok((await all()).slice(0, 2).every((b) => b.includes(link)));
+  assert.deepEqual((await ask(places[2])).json().meanings, []);
+  assert.ok(!(await ask(`/glossaries?q=${encodeURIComponent('ಕಾಯಕ')}`)).body.includes('/glossaries/suggest'), 'a word with a meaning needs none');
+  const form = { word, meaning: 'ಸಿರಿವಂತರು <b>', note: 'ಅಜ್ಜಿಯ ಮಾತು', name: 'ರಮ್ಯಾ', affiliation: 'ಬೀದರ', email: 'ramya@example.org', credit: '1', opened: opened(await ask(link)) };
+  for (const bad of [{ word: 'ullavaru' }, { word: '' }, { meaning: ' ' }, { opened: '' }]) assert.equal((await ask('/word-meanings', { form: { ...form, ...bad } })).statusCode, 422);
+  assert.equal((await ask('/word-meanings', { form: { ...form, gotcha: 'x' } })).statusCode, 303);
+  assert.equal(await db.value('SELECT COUNT(*) FROM word_meanings'), 0);
+  for (let i = 0; i < 2; i++) assert.equal((await ask('/word-meanings', { form })).statusCode, 303);
+  assert.equal(await db.value('SELECT COUNT(*) FROM word_meanings'), 1, 'the same meaning counts once');
+  assert.doesNotMatch((await all()).join(''), /ಸಿರಿವಂತರು|ರಮ್ಯಾ/);
+  const at = `/admin/word_meanings/${await db.value('SELECT id FROM word_meanings')}`;
+  for (const as of [undefined, 'scholar', 'reviewer']) assert.notEqual((await ask(`${at}/edit`, { as })).statusCode, 200, as);
+  const set = async (more) => ask(at, { as: 'admin', form: { ...form, status: 'accepted', ...more, seen: seen(await ask(`${at}/edit`, { as: 'admin' })) } });
+  await set({});
+  const [glossary, profile, popup] = await all();
+  for (const b of [glossary, profile]) assert.match(b, /ಸಿರಿವಂತರು &lt;b&gt;[\s\S]*Meaning suggested by a reader: ರಮ್ಯಾ, ಬೀದರ/);
+  assert.deepEqual(JSON.parse(popup).meanings, [{ word, meaning: 'ಸಿರಿವಂತರು <b>', source: 'Meaning suggested by a reader: ರಮ್ಯಾ, ಬೀದರ' }]);
+  assert.match((await ask('/en/contributors')).body, /ರಮ್ಯಾ[\s\S]*1 meaning</);
+  assert.doesNotMatch((await all()).join(''), /ramya@|ಅಜ್ಜಿಯ/);
+  assert.doesNotMatch((await ask('/admin/glossaries.csv', { as: 'admin' })).body, /ಸಿರಿವಂತರು/);
+  await set({ credit: '0' });
+  assert.doesNotMatch((await all()).join(''), /ರಮ್ಯಾ/);
+  await set({ status: 'declined' });
+  assert.doesNotMatch((await all()).join(''), /ಸಿರಿವಂತರು/);
 });
 test('robots are refused, and nothing a person typed is lost', async () => {
   const count = () => db.value('SELECT COUNT(*) FROM suggestions');
@@ -179,15 +210,16 @@ test('a preview keeps suggestions in a file of its own, and a script brings them
     const o = opened(await other.ask('/vachanas/1/suggest'));
     assert.equal((await other.ask('/suggestions', { form: { vachana_id: 1, comment: 'ತಪ್ಪಿದೆ', opened: o } })).statusCode, 303);
     assert.equal((await other.ask('/reading-lists', { form: { v: '1', title: 'x', opened: o } })).statusCode, 303);
+    assert.equal((await other.ask('/word-meanings', { form: { word: 'ತೋರಾ', meaning: 'ತೋರಿಸು', opened: o } })).statusCode, 303);
     assert.equal((await other.ask('/removal-request', { form: { item: 'x', reason: 'other', details: 'x', name: 'x', email: 'x@example.org', opened: o } })).statusCode, 303);
-    for (const t of ['suggestions', 'removal_requests']) assert.equal(await other.db.value(`SELECT COUNT(*) FROM ${t}`), 0, t);
+    for (const t of ['suggestions', 'word_meanings', 'removal_requests']) assert.equal(await other.db.value(`SELECT COUNT(*) FROM ${t}`), 0, t);
   } finally { await other.stop(); }
   const target = join(dir, 'real.sqlite3');
   const script = (...args) => execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/suggestions.js', ...args], { encoding: 'utf8', cwd: new URL('..', import.meta.url) });
   assert.match(script(inbox), /ತಪ್ಪಿದೆ/);
   for (let i = 0; i < 2; i++) script(inbox, target);
   const real = await openDb(target);
-  for (const t of ['suggestions', 'reading_lists', 'removal_requests']) assert.equal(await real.value(`SELECT COUNT(*) FROM ${t} WHERE status = 'pending'`), 1, t);
+  for (const t of ['suggestions', 'word_meanings', 'reading_lists', 'removal_requests']) assert.equal(await real.value(`SELECT COUNT(*) FROM ${t} WHERE status = 'pending'`), 1, t);
   await real.close();
   rmSync(dir, { recursive: true });
 });

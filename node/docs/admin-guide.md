@@ -48,7 +48,15 @@ Every vachana has a pencil that opens a form with its text. What a reader sends 
 - **Names** appear with the vachana and on the Contributors page only if the person ticked the box for it. You can correct or take down a name, but not add one for somebody who did not agree. Email addresses are never public.
 - **Delete** removes the suggestion with the details of its sender. The text stays as it is.
 
-The form refuses robots, forms sent within three seconds, more than three links, and floods of messages.
+### Meanings suggested by readers
+
+Where a word has no meaning, in the pop-up of a vachana, on the page of the word or in a search of the glossary, readers are asked whether they know it. What they send waits under **Suggested meanings** and is shown to nobody else.
+
+- To accept one, open it, change the text if needed and set the status to **Shown to everyone**. **View page** leads to the vachanas that use the word.
+- An accepted meaning appears in the glossary and with the vachanas, marked as suggested by a reader. The person's name stands beside it only if they agreed.
+- To take it down, set the status to **Not shown**, or delete it together with the details of its sender. It is kept apart from the glossary itself and is not in its CSV file.
+
+These forms refuse robots, forms sent within three seconds, more than three links, and floods of messages.
 
 On a preview, set `INBOX` to the path of a small file of its own. `npm run suggestions -- INBOX` prints what has arrived. `npm run suggestions -- INBOX DATABASE` moves it into the database of the real site, each entry once, where it waits for a reviewer.
 
@@ -74,7 +82,7 @@ The foot of every page links to `/removal-request`, where anyone can ask for som
 
 `/terms` says that nobody owns the text of the vachanas and that the printed volumes are used under CC BY-SA 3.0, and that meanings from printed glossaries are credited to their books. Change it under Pages.
 
-The foot of every page says that the project is non-commercial. It describes how the site is run and puts no limit on others, because CC0 and GPLv3 both allow commercial use. It also asks people who use the content to cite the site. That is a request, not a condition.
+The foot of every page says that the project is non-commercial. It describes how the site is run and puts no limit on others, because CC0 and GPLv3 both allow commercial use. It also asks people who use the content to cite the site. That is a request, not a condition. With `AMAZON_TAG` set, `/terms` carries the sentence that Amazon requires, word for word. Keep it if you write your own text for that page.
 
 ### Reading lists, word of the week, research and reviews
 

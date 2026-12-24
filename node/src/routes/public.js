@@ -3,7 +3,7 @@ import { html, icon, raw } from '../html.js';
 import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { headKey } from '../lexicon.js';
 import { layout } from '../views/layout.js';
-import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
+import { askMeaning, MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { choices, filterNames, narrow, amazonSearch, archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
@@ -443,8 +443,8 @@ export default async function publicRoutes(app, site) {
     const start = () => html`<p class="lead">${c.t(`${c.n(size())} ಪದಗಳ ಅರ್ಥ ಇಲ್ಲಿದೆ. ಪದವನ್ನು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `The meanings of ${c.n(size())} words. Type a word in Kannada or Latin letters.`)}</p>
       <p>${c.t('ಆರಂಭಿಸಲು:', 'Start with:')} ${common().map((w) => html`<a class="chip" lang="kn" href="${c.href(`/glossaries?q=${encodeURIComponent(w)}`)}">${w}</a> `)}</p>`;
     const list = () => html`<p class="count" role="status">${found.length > rows.length ? c.t(`${c.n(found.length)} ಪದಗಳಲ್ಲಿ ಮೊದಲ ${c.n(rows.length)}. ಇನ್ನಷ್ಟು ಅಕ್ಷರಗಳನ್ನು ಬರೆದರೆ ಪಟ್ಟಿ ಚಿಕ್ಕದಾಗುತ್ತದೆ.`, `The first ${rows.length} of ${c.n(found.length)} words. Type more letters to narrow them.`) : c.t(`${c.n(found.length)} ಪದಗಳು`, `${c.n(found.length)} ${found.length === 1 ? 'word' : 'words'}`)}</p>
-      <dl class="glossary pane" lang="kn">${rows.map((g) => html`<div><dt><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(g.entry ? g.key : g.word)}`)}">${g.word}</a> ${roman(g.word)}</dt><dd>${hiddenLabel(c, g)}${g.page || g.entry ? termText(c, g.meanings, numbers) : g.meanings}${g.source ? html`<p class="quiet">${sourceLine(c, g)}</p>` : ''}</dd></div>`)}</dl>`;
-    const none = () => empty(c.t('ಈ ಪದ ಪದಕೋಶದಲ್ಲಿಲ್ಲ', 'This word is not in the glossary'), c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ, ಸಂದರ್ಭದಿಂದ ಅರ್ಥ ತಿಳಿಯಬಹುದು.', 'Search the vachanas: the context may show its meaning.'), html`<p><a class="button" href="${c.href(`/vachanas?vachana=${encodeURIComponent(q)}`)}">${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕು', 'Search the vachanas')}</a></p>`);
+      <dl class="glossary pane" lang="kn">${rows.map((g) => html`<div><dt><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(g.entry ? g.key : g.word)}`)}">${g.word}</a> ${roman(g.word)}</dt><dd>${hiddenLabel(c, g)}${g.page || g.entry ? termText(c, g.meanings, numbers) : g.meanings}${g.source ? html`<p class="quiet">${sourceLine(c, g)}</p>` : ''}</dd></div>`)}</dl>${kannada && !found.some((g) => g.key === asked(g)) ? html`<p>${c.t(`"${c.u(q)}" ಎಂಬ ಪದವೇ ಇಲ್ಲಿಲ್ಲ.`, `"${c.u(q)}" itself is not here.`)} ${askMeaning(c, q)}</p>` : ''}`;
+    const none = () => empty(c.t('ಈ ಪದ ಪದಕೋಶದಲ್ಲಿಲ್ಲ', 'This word is not in the glossary'), c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ, ಸಂದರ್ಭದಿಂದ ಅರ್ಥ ತಿಳಿಯಬಹುದು.', 'Search the vachanas: the context may show its meaning.'), html`<p><a class="button" href="${c.href(`/vachanas?vachana=${encodeURIComponent(q)}`)}">${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕು', 'Search the vachanas')}</a></p><p>${askMeaning(c, q)}</p>`);
     return reply.page(layout(c, { title: c.t('ಪದಕೋಶ', 'Glossary'), description: c.t('ವಚನ ಸಾಹಿತ್ಯದ ಪದಗಳ ಅರ್ಥ.', 'Meanings of words in the vachana literature.'), noindex: Boolean(q), canonical: '/glossaries', active: '/glossaries', ...(rows[0]?.key === key && rows[0] ? { share: { t: rows[0].word, s: shorten(squish(rows[0].meanings), 200) }, description: `${rows[0].word}: ${shorten(squish(rows[0].meanings), 150)}` } : {}), body: html`<h1>${c.t('ಪದಕೋಶ', 'Glossary')}</h1>
       <form class="searchform" action="${c.href('/glossaries')}">${searchField(c, { name: 'q', value: q, label: c.t('ಪದ ಅಥವಾ ಅರ್ಥ', 'Word or meaning'), suggest: false })}</form>
       ${!q ? start() : rows.length ? list() : none()}` }));
@@ -504,8 +504,7 @@ export default async function publicRoutes(app, site) {
         }) : html`<a class="chip" href="${c.href('/books')}?buy=1&q=${encodeURIComponent(b.title)}" aria-label="${c.t('ಕೊಳ್ಳಿ', 'Buy')}: ${b.title}">${c.t('ಕೊಳ್ಳಿ', 'Buy')}</a>`}</p>` : ''}</li>`;
       };
       return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q) || some, wide: true, body: html`${head(kept({ ...here, ...chosen }))}<div class="shelf-tools"><p class="totals" role="status">${totals}</p>${filters}</div>
-        ${found.length ? html`<ul class="books shelf${view === 'buy' ? ' stores' : ''}" tabindex="0">${shown.map(card)}</ul>${pager(c, page, found.length, SHELF)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
-        ${view === 'buy' && shown.some((b) => b.stores.some((s) => s.paid)) ? html`<p class="hint quiet">${c.en ? '' : 'ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳು ಜಾಹೀರಾತು ಕೊಂಡಿಗಳು. ಅಲ್ಲಿ ಕೊಂಡರೆ ಈ ತಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಹಣ ಬರುತ್ತದೆ, ನಿಮಗೆ ಬೆಲೆ ಹೆಚ್ಚಾಗುವುದಿಲ್ಲ. '}<span lang="en">${c.en ? 'Amazon links are paid links. ' : ''}As an Amazon Associate I earn from qualifying purchases.</span></p>` : ''}` }));
+        ${found.length ? html`<ul class="books shelf${view === 'buy' ? ' stores' : ''}" tabindex="0">${shown.map(card)}</ul>${pager(c, page, found.length, SHELF)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
     }
     booksCache ??= new Map();
     let data = booksCache.get(q);
@@ -577,16 +576,26 @@ export default async function publicRoutes(app, site) {
   if (site.literature.terms) app.get('/terms', staticPage('terms', site.literature.terms, ['ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use']));
   app.get('/help', staticPage('help', HELP, ['ಸಹಾಯ', 'Help']));
 
-  // ---- Support
+  // ---- Donations
 
   if (site.literature.razorpayButton) app.get('/support', async (req, reply) => {
     const { c } = req;
-    return reply.page(layout(c, { title: c.t('ಬೆಂಬಲಿಸಿ', 'Support us'), body: html`<h1>${c.t('ವಚನ ಸಂಚಯವನ್ನು ಬೆಂಬಲಿಸಿ', 'Support Vachana Sanchaya')}</h1>
-      <p class="lead">${c.t('ಈ ತಾಣ ಎಲ್ಲರಿಗೂ ಉಚಿತ. ಸರ್ವರ್ ಮತ್ತು ಅಭಿವೃದ್ಧಿಯ ವೆಚ್ಚಕ್ಕೆ ನಿಮ್ಮ ಕೊಡುಗೆ ನೆರವಾಗುತ್ತದೆ.', 'This site is free for everyone. Your gift helps pay for the server and for development.')}</p>
-      <div class="donate"><form data-razorpay="${site.literature.razorpayButton}"></form><noscript>${c.t('ಕೊಡುಗೆ ನೀಡಲು ಜಾವಾಸ್ಕ್ರಿಪ್ಟ್ ಬೇಕು.', 'Giving needs JavaScript.')}</noscript></div>
-      <h2>${c.t('ನಂತರ ನೆನಪಿಸಬೇಕೇ?', 'Would you like a reminder?')}</h2><form class="stack narrow" method="post" action="${c.href('/donations/reminder')}">
+    // For browsers that do not run the script of the button.
+    const there = html`<a class="button" href="https://pages.razorpay.com/${site.literature.razorpayButton}/view">${c.t('ರೇಜರ್‌ಪೇ ಪುಟದಲ್ಲಿ ದೇಣಿಗೆ ನೀಡಿ', 'Donate on the Razorpay page')}</a>`;
+    return reply.page(layout(c, { title: c.t('ದೇಣಿಗೆ ನೀಡಿ', 'Donate'), description: c.t(`${c.name} ಎಲ್ಲರಿಗೂ ಉಚಿತವಾಗಿ ಉಳಿಯಲು ದೇಣಿಗೆ ನೀಡಿ.`, `Give to keep ${c.name} free for everyone.`), wide: true, body: html`<div class="donate"><header>
+      <h1>${c.t(`${c.name} ಉಳಿಯಲು ಕೈಜೋಡಿಸಿ`, `Help keep ${c.name} going`)}</h1>
+      <p class="opening">${c.t('ಈ ತಾಣ ಎಲ್ಲರಿಗೂ ಉಚಿತ, ತಂತ್ರಾಂಶ ಮುಕ್ತ. ಅದು ಹಾಗೆಯೇ ಉಳಿಯಲು ನಿಮ್ಮ ದೇಣಿಗೆ ನೆರವಾಗುತ್ತದೆ.', 'This site is free for everyone, and its software is open. Your donation helps keep it that way.')}</p></header>
+      <aside class="give"><h2>${c.t('ದೇಣಿಗೆ ನೀಡಿ', 'Donate')}</h2>
+        <p>${c.t('ದೇಣಿಗೆ ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನಕ್ಕೆ ಸೇರುತ್ತದೆ. ಗುಂಡಿ ಒತ್ತಿದಾಗ ರೇಜರ್‌ಪೇ ತೆರೆಯುತ್ತದೆ, ಮೊತ್ತ ನಿಮ್ಮ ಆಯ್ಕೆ.', 'Donations go to Sanchi Foundation. The button opens Razorpay, and you choose the amount.')}</p>
+        <form data-razorpay="${site.literature.razorpayButton}"></form><p hidden data-late>${there}</p><noscript><p>${there}</p></noscript>
+        <p class="quiet">${c.t('ಕಾರ್ಡ್ ಮತ್ತು ಬ್ಯಾಂಕ್ ವಿವರಗಳು ರೇಜರ್‌ಪೇಗೆ ಮಾತ್ರ ತಿಳಿಯುತ್ತವೆ, ಈ ತಾಣಕ್ಕೆ ಬರುವುದಿಲ್ಲ.', 'Your card and bank details go only to Razorpay, never to this site.')}</p></aside>
+      <section><h2>${c.t('ದೇಣಿಗೆ ಯಾವುದಕ್ಕೆ ಬಳಕೆಯಾಗುತ್ತದೆ', 'What your donation pays for')}</h2>
+      <ul class="reasons"><li>${icon('chart')}<div><b>${c.t('ಸರ್ವರ್', 'The server')}</b><p>${c.t('ಓದು ಮತ್ತು ಹುಡುಕಾಟ ಎಲ್ಲರಿಗೂ, ಯಾವಾಗಲೂ ಲಭ್ಯವಿರಲು.', 'So that reading and searching stay open to everyone, at any hour.')}</p></div></li>
+        <li>${icon('edit')}<div><b>${c.t('ಅಭಿವೃದ್ಧಿ', 'Development')}</b><p>${c.t('ಸಂಶೋಧನೆಯ ಸಾಧನಗಳನ್ನು ಕಟ್ಟಲು ಮತ್ತು ಸುಧಾರಿಸಲು.', 'To build the research tools and make them better.')}</p></div></li>
+        <li>${icon('book')}<div><b>${c.t('ಮುಕ್ತ ಭಾಷಾ ಸಂಪನ್ಮೂಲಗಳು', 'Open language resources')}</b><p>${c.t('ಸಂಚಯದ ಇತರ ಯೋಜನೆಗಳೂ ಉಚಿತ ಮತ್ತು ಮುಕ್ತವಾಗಿ ಉಳಿಯಲು.', 'So that the other Sanchaya projects stay free and open too.')}</p></div></li></ul></section>
+      ${site.config.preview ? '' : html`<details><summary>${c.t('ನಂತರ ನೀಡುವಿರಾ?', 'Would you rather give later?')}</summary><p>${c.t('ವಿಳಾಸ ಕೊಟ್ಟರೆ ನೆನಪಿಸುತ್ತೇವೆ.', 'Leave your address and we will remind you.')}</p><form class="stack narrow" method="post" action="${c.href('/donations/reminder')}">
       <label class="field"><span>${c.t('ಇಮೇಲ್', 'Email')}</span><input type="email" name="email" required maxlength="200" autocomplete="email"></label><label class="field"><span>${c.t('ದೂರವಾಣಿ (ಬೇಕಿದ್ದರೆ)', 'Phone (optional)')}</span><input type="tel" name="phone" maxlength="20" autocomplete="tel"></label>
-      <label class="hp" aria-hidden="true">Leave empty <input name="gotcha" tabindex="-1" autocomplete="off"></label><button class="button">${c.t('ನೆನಪಿಸಿ', 'Remind me')}</button></form>` }));
+      <label class="hp" aria-hidden="true">Leave empty <input name="gotcha" tabindex="-1" autocomplete="off"></label><button class="button button-plain">${c.t('ನೆನಪಿಸಿ', 'Remind me')}</button></form></details>`}</div>` }));
   });
   app.post('/donations/reminder', { preHandler: app.limit('reminder', 5, 600) }, async (req, reply) => {
     const b = req.body?.donation_reminder ?? req.body ?? {};
