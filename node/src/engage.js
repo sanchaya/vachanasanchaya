@@ -23,6 +23,8 @@ export async function weeklyWord(site, date = istDate()) {
 
 /** People who agreed to be named, for one vachana. */
 export const creditsFor = (db, id) => db.all("SELECT DISTINCT name, affiliation FROM suggestions WHERE vachana_id = ? AND status = 'accepted' AND credit = 1 AND name > ''", id);
+/** The source of a meaning that a reader suggested. */
+export const READER = 'reader';
 export const byline = (p) => [p.name, p.affiliation].filter(Boolean).join(', ');
 
 // ---- Forms that anyone may send

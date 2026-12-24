@@ -1,10 +1,10 @@
 import { addDays, byline, guard, listIds, monday, seed, sender, senderFields, suspicion, weeklyWord } from '../engage.js';
 import { html, icon, raw } from '../html.js';
 import { shareAddress } from '../share.js';
-import { fold, istDate, latin, squish, tokens } from '../text.js';
+import { fold, isKannada, istDate, latin, squish, tokens, wordKey } from '../text.js';
 import { archiveName, cover, readAddress } from '../books.js';
 import { layout } from '../views/layout.js';
-import { VACHANAS, empty, firstLine, roman, searchField, select, shareButton, shareRows, shareUses, shorten, vachanaItem, vachanaPath, verse, wordPath } from '../views/ui.js';
+import { VACHANAS, empty, firstLine, roman, searchField, select, shareButton, shareRows, shareUses, shorten, sourceLine, vachanaItem, vachanaPath, verse, wordPath } from '../views/ui.js';
 import { lineItem, meanings } from './research.js';
 import { paragraphs } from './public.js';
 
@@ -18,9 +18,10 @@ export default async function engageRoutes(app, site) {
   await seed(db, 'theses', site.literature.theses);
   const problemNote = (problem) => (problem ? html`<p class="notice notice-bad" role="alert">${problem}</p>` : '');
   const accepted = async (table) => await db.value(`SELECT COUNT(*) FROM ${table} WHERE status = 'accepted'`) > 0;
-  const people = () => db.all(`SELECT name, affiliation, SUM(fixes) AS fixes, SUM(lists) AS lists FROM (
-    SELECT name, affiliation, 1 AS fixes, 0 AS lists FROM suggestions WHERE status = 'accepted' AND credit = 1 AND name > ''
-    UNION ALL SELECT name, affiliation, 0 AS fixes, 1 AS lists FROM reading_lists WHERE status = 'accepted' AND credit = 1 AND name > '') x GROUP BY name, affiliation ORDER BY fixes DESC, lists DESC, name`);
+  const people = () => db.all(`SELECT name, affiliation, SUM(fixes) AS fixes, SUM(lists) AS lists, SUM(words) AS words FROM (
+    SELECT name, affiliation, 1 AS fixes, 0 AS lists, 0 AS words FROM suggestions WHERE status = 'accepted' AND credit = 1 AND name > ''
+    UNION ALL SELECT name, affiliation, 0 AS fixes, 1 AS lists, 0 AS words FROM reading_lists WHERE status = 'accepted' AND credit = 1 AND name > ''
+    UNION ALL SELECT name, affiliation, 0 AS fixes, 0 AS lists, 1 AS words FROM word_meanings WHERE status = 'accepted' AND credit = 1 AND name > '') x GROUP BY name, affiliation ORDER BY fixes DESC, words DESC, lists DESC, name`);
 
   // ---- The way in
 
@@ -29,11 +30,12 @@ export default async function engageRoutes(app, site) {
     const word = await weeklyWord(site);
     const rows = [
       ['/vachanas', 'ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ', 'Suggest a correction', 'ವಚನವೊಂದನ್ನು ತೆರೆದು ಪೆನ್ಸಿಲ್ ಚಿಹ್ನೆ ಒತ್ತಿ. ಪರಿಶೀಲಕರು ಒಪ್ಪಿದ ನಂತರ ಪಠ್ಯ ಬದಲಾಗುತ್ತದೆ.', 'Open a vachana and press the pencil. The text changes once a reviewer agrees.', 'edit'],
+      ['/glossaries/suggest', 'ಪದದ ಅರ್ಥ ಸೂಚಿಸಿ', 'Suggest a meaning', 'ಪದಕೋಶದಲ್ಲಿ ಇಲ್ಲದ ಪದದ ಅರ್ಥ ಗೊತ್ತಿದ್ದರೆ ತಿಳಿಸಿ', 'Tell us what a word means if the glossary does not have it', 'note'],
       word && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week', 'ಒಂದೇ ಪದವನ್ನು ಬೇರೆ ಬೇರೆ ವಚನಕಾರರು ಹೇಗೆ ಬಳಸಿದ್ದಾರೆ', 'How different vachanakaras used one word', 'spark'],
       ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'ತರಗತಿಗಾಗಿ ವಚನಗಳನ್ನು ಆರಿಸಿ ಹಂಚಿಕೊಳ್ಳಿ', 'Choose vachanas and share them with a class', 'list'],
       site.literature.theses && ['/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses', 'ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ನಡೆದ ಸಂಶೋಧನೆ, ಉಚಿತವಾಗಿ ಓದಲು', 'University research, free to read', 'book'],
       ['/cited-by', 'ಈ ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites this site', 'ಪ್ರಬಂಧಗಳು, ಪುಸ್ತಕಗಳು ಮತ್ತು ದತ್ತಾಂಶಗಳು', 'Papers, books and datasets', 'quote'],
-      ['/contributors', 'ನೆರವಾದವರು', 'Contributors', 'ತಿದ್ದುಪಡಿ ಮತ್ತು ಪಟ್ಟಿಗಳನ್ನು ನೀಡಿದವರು', 'People who gave corrections and lists', 'people'],
+      ['/contributors', 'ನೆರವಾದವರು', 'Contributors', 'ತಿದ್ದುಪಡಿ, ಅರ್ಥ ಮತ್ತು ಪಟ್ಟಿಗಳನ್ನು ನೀಡಿದವರು', 'People who gave corrections, meanings and lists', 'people'],
       await accepted('voices') && ['/reviews', 'ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners', 'ವಿದ್ವಾಂಸರ ಮಾತು, ಜೊತೆಗಿರುವ ಸಂಸ್ಥೆಗಳು', 'What scholars say, and institutions that work with us', 'heart'],
       app.hasRoute({ method: 'GET', url: '/feedback' }) && ['/feedback', 'ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ', 'Give feedback', 'ಏನು ಚೆನ್ನಾಗಿದೆ, ಏನು ಅಡ್ಡಿಯಾಯಿತು', 'What works and what got in your way', 'note'],
     ].filter(Boolean);
@@ -45,7 +47,7 @@ export default async function engageRoutes(app, site) {
     const { c } = req;
     const rows = await people();
     return reply.page(layout(c, { title: c.t('ನೆರವಾದವರು', 'Contributors'), tab: '/take-part', body: html`<h1>${c.t('ನೆರವಾದವರು', 'Contributors')}</h1><p class="lead">${c.t('ಹೆಸರು ತೋರಿಸಲು ಒಪ್ಪಿದವರು ಮಾತ್ರ ಇಲ್ಲಿದ್ದಾರೆ.', 'Only people who agreed to be named are listed here.')}</p>
-      ${rows.length ? html`<ul class="group">${rows.map((p) => html`<li><div><span class="grow">${p.name}${p.affiliation ? html`<small>${p.affiliation}</small>` : ''}</span><span class="quiet">${[Number(p.fixes) && c.t(`${c.n(p.fixes)} ತಿದ್ದುಪಡಿ`, `${p.fixes} ${Number(p.fixes) === 1 ? 'correction' : 'corrections'}`), Number(p.lists) && c.t(`${c.n(p.lists)} ಪಟ್ಟಿ`, `${p.lists} ${Number(p.lists) === 1 ? 'list' : 'lists'}`)].filter(Boolean).join(', ')}</span></div></li>`)}</ul>`
+      ${rows.length ? html`<ul class="group">${rows.map((p) => html`<li><div><span class="grow">${p.name}${p.affiliation ? html`<small>${p.affiliation}</small>` : ''}</span><span class="quiet">${[Number(p.fixes) && c.t(`${c.n(p.fixes)} ತಿದ್ದುಪಡಿ`, `${p.fixes} ${Number(p.fixes) === 1 ? 'correction' : 'corrections'}`), Number(p.words) && c.t(`${c.n(p.words)} ಅರ್ಥ`, `${p.words} ${Number(p.words) === 1 ? 'meaning' : 'meanings'}`), Number(p.lists) && c.t(`${c.n(p.lists)} ಪಟ್ಟಿ`, `${p.lists} ${Number(p.lists) === 1 ? 'list' : 'lists'}`)].filter(Boolean).join(', ')}</span></div></li>`)}</ul>`
         : empty(c.t('ಇನ್ನೂ ಯಾರ ಹೆಸರೂ ಇಲ್ಲ', 'No names yet'), c.t('ಮೊದಲ ತಿದ್ದುಪಡಿ ನಿಮ್ಮದಾಗಬಹುದು. ವಚನವೊಂದನ್ನು ತೆರೆದು ಪೆನ್ಸಿಲ್ ಚಿಹ್ನೆ ಒತ್ತಿ.', 'The first correction could be yours. Open a vachana and press the pencil.'), html`<p><a class="button" href="${c.href('/vachanas')}">${c.t('ವಚನಗಳು', 'Vachanas')}</a></p>`)}` }));
   });
 
@@ -83,6 +85,39 @@ ${b.comment}</textarea></label>
     if (problem) return reply.code(422).page(form(c, v, b, problem));
     const same = await site.inbox.all("SELECT text, comment FROM suggestions WHERE vachana_id = ? AND status = 'pending'", v.id);
     if (!same.some((s) => s.text === row.text && s.comment === row.comment)) await site.inbox.insert('suggestions', { ...row, ...sender(b), user_id: c.user?.id ?? null });
+    return thanks();
+  });
+
+  // ---- Suggest a meaning
+
+  const meaningForm = (c, b = {}, problem) => layout(c, { title: c.t('ಪದದ ಅರ್ಥ ಸೂಚಿಸಿ', 'Suggest a meaning'), active: '/glossaries', noindex: true, canonical: '/glossaries/suggest', body: html`<p><a class="backlink" href="${c.href('/glossaries')}">${icon('back')}${c.t('ಪದಕೋಶ', 'Glossary')}</a></p>
+    <h1>${c.t('ಪದದ ಅರ್ಥ ಸೂಚಿಸಿ', 'Suggest a meaning')}</h1>
+    <p class="lead">${c.t('ಪರಿಶೀಲಕರು ಒಪ್ಪಿದ ನಂತರ ಅರ್ಥ ಪದಕೋಶದಲ್ಲಿ ಮತ್ತು ವಚನಗಳ ಜೊತೆ ಕಾಣುತ್ತದೆ. ಓದುಗರು ಸೂಚಿಸಿದ್ದು ಎಂದು ಅಲ್ಲಿ ತಿಳಿಸುತ್ತೇವೆ.', 'Once a reviewer agrees, the meaning appears in the glossary and with the vachanas, marked as suggested by a reader.')}</p>${problemNote(problem)}
+    ${b.word && site.corpus.wordId(wordKey(b.word)) >= 0 ? html`<p><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(b.word)}`)}">${c.t(`"${c.u(b.word)}" ಬರುವ ವಚನಗಳನ್ನು ನೋಡಿ`, `See the vachanas that use "${c.u(b.word)}"`)}</a></p>` : ''}
+    <form method="post" action="${c.href('/word-meanings')}" class="stack" data-guard data-busy>${guard(site)}
+      <label class="field"><span>${c.t('ಪದ, ಕನ್ನಡ ಅಕ್ಷರಗಳಲ್ಲಿ', 'Word, in Kannada letters')}</span><input name="word" lang="kn" maxlength="100" required value="${b.word}" data-ime></label>
+      <label class="field"><span>${c.t('ಅರ್ಥ, ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ', 'Meaning, in Kannada or English')}</span><textarea name="meaning" rows="4" maxlength="2000" required data-ime>
+${b.meaning}</textarea></label>
+      <label class="field"><span>${c.t('ಈ ಅರ್ಥ ಹೇಗೆ ಗೊತ್ತು? ಪುಸ್ತಕ, ನಿಘಂಟು, ಊರಿನ ಬಳಕೆ (ಪರಿಶೀಲಕರಿಗೆ ಮಾತ್ರ)', 'How do you know it? A book, a dictionary, local use (for the reviewers only)')}</span><textarea name="note" rows="2" maxlength="1000" data-ime>
+${b.note}</textarea></label>
+      ${senderFields(c, b, c.t('ಅರ್ಥ ಒಪ್ಪಿಗೆಯಾದರೆ ನನ್ನ ಹೆಸರು ಮತ್ತು ಸಂಸ್ಥೆಯನ್ನು ಅದರ ಜೊತೆ ತೋರಿಸಿ', 'If this is accepted, show my name and institution with the meaning'))}
+      <button class="button">${c.t('ಕಳುಹಿಸು', 'Send')}</button></form>` });
+  app.get('/glossaries/suggest', async (req, reply) => {
+    reply.private = true; // the form carries the time it was opened
+    const word = squish(req.query.word).slice(0, 100);
+    return reply.page(meaningForm(req.c, { word: isKannada(word) ? word : '' }));
+  });
+  app.post('/word-meanings', { preHandler: app.limit('meaning', 12, 600) }, async (req, reply) => {
+    const { c } = req;
+    const b = req.body ?? {};
+    const long = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').trim().slice(0, max);
+    const row = { word: squish(b.word).slice(0, 100), meaning: long(b.meaning, 2000), note: long(b.note, 1000) || null };
+    const thanks = () => reply.flash(c.t('ಧನ್ಯವಾದ. ಪರಿಶೀಲಕರು ನೋಡಿದ ನಂತರ ಅರ್ಥ ಪ್ರಕಟವಾಗುತ್ತದೆ.', 'Thank you. The meaning appears once a reviewer has checked it.')).go('/glossaries');
+    const problem = suspicion(site, c, b, [row.word, row.meaning, row.note, b.name, b.affiliation])
+      ?? (isKannada(row.word) && wordKey(row.word) && row.meaning ? null : c.t('ಪದವನ್ನು ಕನ್ನಡ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆದು, ಅದರ ಅರ್ಥವನ್ನೂ ಬರೆಯಿರಿ.', 'Please write the word in Kannada letters, and its meaning.'));
+    if (problem === 'robot') return thanks();
+    if (problem) return reply.code(422).page(meaningForm(c, { ...b, ...row }, problem));
+    if (!await site.inbox.value("SELECT id FROM word_meanings WHERE status = 'pending' AND word = ? AND meaning = ?", row.word, row.meaning)) await site.inbox.insert('word_meanings', { ...row, ...sender(b) });
     return thanks();
   });
 
@@ -125,7 +160,7 @@ ${b.comment}</textarea></label>
     return reply.page(layout(c, { title: `${label}: ${w.word}`, description: c.t(`"${c.u(w.word)}" ಪದವನ್ನು ${c.n(poets.length)} ವಚನಕಾರರು ಹೇಗೆ ಬಳಸಿದ್ದಾರೆ`, `How ${c.n(poets.length)} vachanakaras used ${c.u(w.word)} (${c.u(latin(w.word))})`), tab: '/word-of-the-week', canonical: path, share, wide: true, body: html`<div class="week"><div>
         <p class="quiet">${label}, ${c.date(`${week} 00:00:00`)}</p><h1 lang="kn">${w.word}</h1><p>${roman(w.word)}</p>
         ${note ? html`<div class="prose">${paragraphs(note)}</div>` : ''}
-        ${about.length ? html`<dl class="glossary" lang="kn">${about.map((m) => html`<div><dt>${m.word}</dt><dd>${shorten(squish(m.meaning), 400)}${m.source ? html`<p class="quiet">${m.source}</p>` : ''}</dd></div>`)}</dl>` : ''}
+        ${about.length ? html`<dl class="glossary" lang="kn">${about.map((m) => html`<div><dt>${m.word}</dt><dd>${shorten(squish(m.meaning), 400)}${m.source ? html`<p class="quiet">${sourceLine(c, m)}</p>` : ''}</dd></div>`)}</dl>` : ''}
         <p class="actions"><a class="button" href="${c.href(wordPath(w.word))}">${c.t('ಪದದ ಪೂರ್ಣ ವಿವರ', 'All about this word')}</a><a class="button button-plain" href="${c.href(`/vachanas?vachana=${encodeURIComponent(w.word)}&view=kwic`)}">${c.t('ಎಲ್ಲ ಬಳಕೆಗಳು', 'Every use')}</a></p></div>
       <figure class="share-card"><img src="${picture}" width="1200" height="630" alt="${c.t(`"${c.u(w.word)}": ಒಟ್ಟು ${c.n(found.hits.length)} ಬಳಕೆ, ${c.n(poets.length)} ವಚನಕಾರರಲ್ಲಿ`, `${c.u(w.word)}: ${c.n(found.hits.length)} uses by ${c.n(poets.length)} vachanakaras`)}">
         <figcaption class="actions">${whatsapp(c, text, path)}<button type="button" class="button button-plain" data-share-picture="${picture}" data-text="${text}" data-url="${site.config.siteUrl}${c.href(path)}" hidden>${icon('share')}${c.t('ಚಿತ್ರ ಹಂಚಿ', 'Share picture')}</button><a class="button button-plain" href="${picture}" download="${week}.png">${icon('download')}${c.t('ಚಿತ್ರ', 'Picture')}</a></figcaption></figure></div>

@@ -120,6 +120,11 @@ CREATE TABLE IF NOT EXISTS reading_lists (
   id INTEGER PRIMARY KEY, title VARCHAR(250), note TEXT, vachana_ids TEXT, name VARCHAR(120), affiliation VARCHAR(200),
   email VARCHAR(200), credit INTEGER NOT NULL DEFAULT 0, status VARCHAR(20) NOT NULL DEFAULT 'pending',
   created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+-- What a word means, from readers. note: how they know it, for the reviewers.
+CREATE TABLE IF NOT EXISTS word_meanings (
+  id INTEGER PRIMARY KEY, word VARCHAR(100) NOT NULL, meaning TEXT NOT NULL, note TEXT, name VARCHAR(120), affiliation VARCHAR(200),
+  email VARCHAR(200), credit INTEGER NOT NULL DEFAULT 0, status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
 -- week: any day of the week in which the word is shown, as 2026-12-21.
 CREATE TABLE IF NOT EXISTS weekly_words (
   id INTEGER PRIMARY KEY, week VARCHAR(10), word VARCHAR(100), note TEXT, note_en TEXT,

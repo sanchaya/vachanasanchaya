@@ -394,7 +394,8 @@ async function aboutWord(word, near = '') {
   const w = await r.json();
   return [el('h2', { lang: 'kn' }, w.word), el('p', { class: 'roman' }, w.roman),
     ...(w.meanings.length ? w.meanings.slice(0, 4).map((m) => el('div', {}, el('p', { class: 'meaning', lang: 'kn' }, m.label ? [el('span', { class: 'hidden-sense', lang: document.documentElement.lang }, m.label), ' '] : '', m.word !== w.word ? el('strong', {}, `${m.word}: `) : '', m.meaning), m.source ? el('p', { class: 'quiet' }, m.source, m.page ? `, ${m.page}. ` : m.url ? '. ' : '', m.url ? el('a', { href: m.url }, t('ಪೂರ್ಣ ಅರ್ಥ', 'Whole entry')) : '') : null))
-      : [el('p', { class: 'quiet' }, t('ಪದಕೋಶ ಮತ್ತು ನಿಘಂಟಿನಲ್ಲಿ ಈ ಪದ ಸಿಗಲಿಲ್ಲ.', 'Not found in the glossary or the dictionary.'))]),
+      : [el('p', { class: 'quiet' }, t('ಪದಕೋಶ ಮತ್ತು ನಿಘಂಟಿನಲ್ಲಿ ಈ ಪದ ಸಿಗಲಿಲ್ಲ.', 'Not found in the glossary or the dictionary.')),
+        el('p', {}, el('a', { href: `${base}/glossaries/suggest?word=${encodeURIComponent(w.word)}`, rel: 'nofollow' }, t('ಅರ್ಥ ಗೊತ್ತೇ? ಸೂಚಿಸಿ', 'Do you know its meaning? Suggest it')))]),
     el('p', {}, t(`${number.format(w.docs)} ಪಠ್ಯಗಳಲ್ಲಿ ${number.format(w.count)} ಬಾರಿ`, `${number.format(w.count)} times in ${number.format(w.docs)} texts`)),
     el('p', { class: 'actions' }, el('a', { class: 'button button-plain', href: w.url }, t('ಪೂರ್ಣ ವಿವರ', 'Full profile')),
       el('a', { class: 'button button-plain', href: `https://pada.sanchaya.net/?search=${encodeURIComponent(w.meanings[0]?.word ?? w.word)}`, target: '_blank', rel: 'noopener' }, t('ಪದ ಸಂಚಯ', 'Pada Sanchaya')))];

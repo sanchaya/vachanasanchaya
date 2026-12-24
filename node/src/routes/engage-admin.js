@@ -20,6 +20,14 @@ export const ENGAGE_ENTITIES = {
       { name: 'credit', label: ['ಹೆಸರು ತೋರಿಸಲು ಒಪ್ಪಿದ್ದಾರೆಯೇ?', 'Did they agree to be named?'], kind: 'choice', options: [['0', 'ಇಲ್ಲ', 'No'], ['1', 'ಹೌದು', 'Yes']], required: true }],
     list: `SELECT x.id, x.title, ${STATE} AS note, NULL AS number FROM reading_lists x`, find: ['x.title', 'x.name'], page: (l) => `/reading-lists/${l.id}`,
   },
+  word_meanings: {
+    type: 'WordMeaning', name: ['ಸೂಚಿಸಿದ ಅರ್ಥಗಳು', 'Suggested meanings'], one: ['ಸೂಚಿಸಿದ ಅರ್ಥ', 'Suggested meaning'], private: true,
+    fields: [status, { name: 'word', label: ['ಪದ', 'Word'], required: true, max: 100 }, { name: 'meaning', label: ['ಅರ್ಥ', 'Meaning'], kind: 'area', required: true },
+      { name: 'note', label: ['ಅರ್ಥ ಹೇಗೆ ಗೊತ್ತು (ಸಾರ್ವಜನಿಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ)', 'How they know it (never shown to visitors)'], kind: 'area' },
+      { name: 'name', label: ['ಸೂಚಿಸಿದವರು', 'Suggested by'], max: 120 }, { name: 'affiliation', label: ['ಸಂಸ್ಥೆ ಅಥವಾ ಊರು', 'Institution or place'], max: 200 }, { name: 'email', label: ['ಇಮೇಲ್ (ಸಾರ್ವಜನಿಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ)', 'Email (never shown to visitors)'], max: 200 },
+      { name: 'credit', label: ['ಹೆಸರು ತೋರಿಸಲು ಒಪ್ಪಿದ್ದಾರೆಯೇ?', 'Did they agree to be named?'], kind: 'choice', options: [['0', 'ಇಲ್ಲ', 'No'], ['1', 'ಹೌದು', 'Yes']], required: true }],
+    list: `SELECT x.id, x.word AS title, ${STATE} AS note, NULL AS number FROM word_meanings x`, find: ['x.word', 'x.name'], page: (m) => `${m.status === 'accepted' ? '/glossaries?q=' : '/vachanas?vachana='}${encodeURIComponent(m.word)}`,
+  },
   removal_requests: {
     type: 'RemovalRequest', name: ['ತೆಗೆದುಹಾಕಲು ಮನವಿಗಳು', 'Requests for removal'], one: ['ಮನವಿ', 'Request'], private: true,
     fields: [{ name: 'status', label: ['ಸ್ಥಿತಿ (ವಿಷಯವನ್ನು ಅದರ ಪುಟದಲ್ಲಿ ನೀವೇ ತೆಗೆಯಬೇಕು)', 'Status (you remove the item itself on its own page)'], kind: 'choice', options: ASKED, required: true },
@@ -59,7 +67,7 @@ export const ENGAGE_ENTITIES = {
   },
 };
 export const ENGAGE_NAV = [
-  ['/admin/suggestions', 'ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Suggested corrections', 'edit'], ['/admin/reading_lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'], ['/admin/weekly_words', 'ವಾರದ ಪದ', 'Word of the week', 'spark'], ['/admin/removal_requests', 'ತೆಗೆದುಹಾಕಲು ಮನವಿಗಳು', 'Requests for removal', 'shield'],
+  ['/admin/suggestions', 'ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Suggested corrections', 'edit'], ['/admin/word_meanings', 'ಸೂಚಿಸಿದ ಅರ್ಥಗಳು', 'Suggested meanings', 'note'], ['/admin/reading_lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'], ['/admin/weekly_words', 'ವಾರದ ಪದ', 'Word of the week', 'spark'], ['/admin/removal_requests', 'ತೆಗೆದುಹಾಕಲು ಮನವಿಗಳು', 'Requests for removal', 'shield'],
   ['/admin/voices', 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners', 'heart'], ['/admin/citing_works', 'ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites us', 'quote'], ['/admin/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses', 'book'],
 ];
 

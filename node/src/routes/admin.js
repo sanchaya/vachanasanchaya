@@ -125,6 +125,7 @@ export default async function adminRoutes(app, site) {
     const waiting = [
       [await count('SELECT COUNT(*) FROM review_vachanas WHERE published IS NULL'), 'ಪ್ರಕಟಿಸಬೇಕಾದ ಪರಿಶೀಲನೆಗಳು', 'Reviews to publish', '/admin/review'],
       [await count("SELECT COUNT(*) FROM suggestions WHERE status = 'pending'"), 'ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Suggested corrections', '/admin/suggestions'],
+      [await count("SELECT COUNT(*) FROM word_meanings WHERE status = 'pending'"), 'ಸೂಚಿಸಿದ ಅರ್ಥಗಳು', 'Suggested meanings', '/admin/word_meanings'],
       [await count("SELECT COUNT(*) FROM removal_requests WHERE status = 'pending'"), 'ತೆಗೆದುಹಾಕಲು ಮನವಿಗಳು', 'Requests for removal', '/admin/removal_requests'],
       [await count("SELECT COUNT(*) FROM reading_lists WHERE status = 'pending'"), 'ಒಪ್ಪಬೇಕಾದ ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists to approve', '/admin/reading_lists'],
       [await count("SELECT COUNT(*) FROM user_feedbacks WHERE status = 'pending'"), 'ಓದುಗರ ಸಂದೇಶಗಳು', 'Reader reports', '/admin/feedbacks'],

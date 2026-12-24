@@ -1,5 +1,6 @@
 import { html, icon, raw } from '../html.js';
 import { LETTERS, SCRIPTS, latin, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
+import { READER } from '../engage.js';
 
 /** Vachana text as it is shown and as notes count its characters. */
 export const verse = (s) => String(s ?? '').replace(/\r\n?/g, '\n').trim();
@@ -141,8 +142,11 @@ export function hiddenLabel(c, { source }) {
   const label = c.site.literature.dictionaries?.[source]?.hidden;
   return label ? html`<span class="hidden-sense" lang="${c.locale}">${c.t(...label)}</span> ` : '';
 }
+/** Asks the reader for the meaning of a word that has none here. */
+export const askMeaning = (c, word) => html`<a class="backlink" rel="nofollow" href="${c.href(`/glossaries/suggest?word=${encodeURIComponent(word)}`)}">${icon('edit')}&nbsp;${c.t('ಅರ್ಥ ಗೊತ್ತೇ? ಸೂಚಿಸಿ', 'Do you know its meaning? Suggest it')}</a>`;
 /** Where an entry comes from: the book, the printed page and the licence, each as a link. */
-export function sourceLine(c, { source, page }) {
+export function sourceLine(c, { source, page, by }) {
+  if (source === READER) return [c.t('ಓದುಗರು ಸೂಚಿಸಿದ ಅರ್ಥ', 'Meaning suggested by a reader'), by].filter(Boolean).join(': ');
   const book = c.site.literature.dictionaries?.[source];
   return html`${book ? html`<a href="${book.url ?? c.href(`/books/read/${book.read}`)}">${source}</a>` : source}${page ? html`, ${book ? html`<a href="${book.page(page)}">${c.t('ಪುಟ', 'page')} ${c.n(page)}</a>` : `${c.t('ಪುಟ', 'page')} ${c.n(page)}`}` : ''}${book?.licence ? html`, <a href="${book.licence[1]}" rel="license">${book.licence[0]}</a>` : ''}`;
 }
