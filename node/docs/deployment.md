@@ -99,8 +99,8 @@ Copy `/srv/backups` to another machine as well, and try a backup now and then wi
 3. Find out how Google Search Console proves ownership today, and keep that method working. See [Search engines](search-engines.md).
 4. On the day, ask editors to stop. Load the final data.
 5. Run `go-live.sh vachana.sanchaya.net`.
-6. In Cloudflare, note what the record of `vachana.sanchaya.net` holds today. Change it to a CNAME to `TUNNEL-ID.cfargotunnel.com`, proxied, and add the address as a route of the tunnel. It takes effect within minutes.
+6. In Cloudflare, delete the record of `vachana.sanchaya.net` and add the address as a route of the tunnel, which makes a new record. Then purge that hostname from Cloudflare's cache.
 7. In Razorpay, point the webhook for `payment.captured` to `/donations/webhook`, and make a small test payment.
 8. Submit the new sitemap in Search Console.
 
-Going back means putting the old record back in Cloudflare. Edits made on the new site in between would have to be entered again.
+If something goes wrong, send visitors to a copy that works, such as the preview, with a temporary redirect in Cloudflare while it is repaired.
