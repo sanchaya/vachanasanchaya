@@ -504,8 +504,7 @@ export default async function publicRoutes(app, site) {
         }) : html`<a class="chip" href="${c.href('/books')}?buy=1&q=${encodeURIComponent(b.title)}" aria-label="${c.t('ಕೊಳ್ಳಿ', 'Buy')}: ${b.title}">${c.t('ಕೊಳ್ಳಿ', 'Buy')}</a>`}</p>` : ''}</li>`;
       };
       return reply.page(layout(c, { title: view === 'buy' ? c.t('ಕೊಳ್ಳಬಹುದಾದ ಪುಸ್ತಕಗಳು', 'Books to buy') : c.t('ವಚನ ಪುಸ್ತಕಗಳು', 'Books'), active: '/books', noindex: Boolean(q) || some, wide: true, body: html`${head(kept({ ...here, ...chosen }))}<div class="shelf-tools"><p class="totals" role="status">${totals}</p>${filters}</div>
-        ${found.length ? html`<ul class="books shelf${view === 'buy' ? ' stores' : ''}" tabindex="0">${shown.map(card)}</ul>${pager(c, page, found.length, SHELF)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}
-        ${view === 'buy' && shown.some((b) => b.stores.some((s) => s.paid)) ? html`<p class="hint quiet">${c.en ? '' : 'ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳು ಜಾಹೀರಾತು ಕೊಂಡಿಗಳು. ಅಲ್ಲಿ ಕೊಂಡರೆ ಈ ತಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಹಣ ಬರುತ್ತದೆ, ನಿಮಗೆ ಬೆಲೆ ಹೆಚ್ಚಾಗುವುದಿಲ್ಲ. '}<span lang="en">${c.en ? 'Amazon links are paid links. ' : ''}As an Amazon Associate I earn from qualifying purchases.</span></p>` : ''}` }));
+        ${found.length ? html`<ul class="books shelf${view === 'buy' ? ' stores' : ''}" tabindex="0">${shown.map(card)}</ul>${pager(c, page, found.length, SHELF)}` : empty(c.t('ಪುಸ್ತಕ ಸಿಗಲಿಲ್ಲ', 'No books found'), c.t('ಬೇರೆ ಪದ ಬಳಸಿ ನೋಡಿ.', 'Try another word.'))}` }));
     }
     booksCache ??= new Map();
     let data = booksCache.get(q);

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { cover, stores } from '../src/books.js';
+import { newTabs } from '../src/html.js';
 import { vachanaPath, vachanakaaraPath } from '../src/text.js';
 import { PEOPLE, eventually, seen, start } from './helper.js';
 
@@ -117,7 +118,7 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
     assert.match(shops, /title="totalkannada\.com" aria-label="totalkannada\.com: ಅಂಗಡಿ"><img src="\/icons\/store-totalkannada\.com\.png/, 'a store whose logo is kept is shown by it');
     assert.equal(shops.match(/amazon\.in\/s\?/g).length, 1, 'no search beside the address of the product');
     assert.match(shops, /rel="sponsored noopener" href="https:\/\/www\.amazon\.in\/dp\/1\?tag=ours-21"/);
-    assert.match(shops, /As an Amazon Associate I earn from qualifying purchases\./);
+    assert.doesNotMatch(shops, /Amazon Associate/);
     assert.doesNotMatch(shops, /ಹಳೆಯದು/);
     assert.match(all, /href="\/books\/read\/abc"/);
     const some = (await fresh.ask('/en/books?author=a&years=2000')).body;
@@ -515,4 +516,15 @@ test('hidden meanings are labelled and come after the ordinary ones', async () =
     assert.match(body, /ಬೆಡಗಿನ ಅರ್ಥ<\/span> ಮಾಯೆ[^]*page\/n310"/);
     assert.deepEqual((await fresh.ask('/words/ಎಮ್ಮೆ')).json().meanings.map((m) => m.meaning), ['ಹಾಲು ಕೊಡುವ ಪ್ರಾಣಿ', 'ಮಾಯೆ']);
   } finally { await fresh.stop(); }
+});
+test('links that leave the site open in a new tab', async () => {
+  const page = (await ask('/en/about_us')).body;
+  const links = page.match(/<a [^>]*>/g);
+  const out = links.filter((a) => /href="https?:/.test(a) && !a.includes(`href="${s.app.site.config.siteUrl}`));
+  assert.ok(out.length > 2);
+  assert.ok(out.every((a) => a.includes('target="_blank"') && a.includes('aria-describedby="new-tab"')));
+  assert.ok(links.filter((a) => !out.includes(a)).every((a) => !a.includes('target=')));
+  assert.match(page, /<span id="new-tab" hidden>Opens in a new tab</);
+  assert.equal(newTabs('<a href="https://a.org/x"> <a class="b" href="https://b.org/x?u=https://a.org">', 'https://a.org'),
+    '<a href="https://a.org/x"> <a target="_blank" aria-describedby="new-tab" class="b" href="https://b.org/x?u=https://a.org">');
 });

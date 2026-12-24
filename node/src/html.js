@@ -14,6 +14,10 @@ export function html(parts, ...values) {
 const show = (v) => (v === null || v === undefined || v === false || v === true ? ''
   : Array.isArray(v) ? v.map(show).join('') : v instanceof Html ? v.toString() : esc(v));
 
+/** Opens every link that leaves the site in a new tab. The layout holds the note that `new-tab` points to. */
+export const newTabs = (page, siteUrl) => page.replace(/<a (?=[^>]*\bhref="(https?:\/\/[^"/?#]+))(?![^>]*\btarget=)/g,
+  (tag, origin) => (origin === siteUrl ? tag : '<a target="_blank" aria-describedby="new-tab" '));
+
 /** JSON that is safe inside a <script> element. */
 export const json = (v) => raw(JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' '));
 

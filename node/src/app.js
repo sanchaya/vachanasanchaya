@@ -13,6 +13,7 @@ import { compress, pageCache, pickEncoding } from './cache.js';
 import { BLOCKED_BOTS, ROLES, crawlLimit, parseCookies, rateLimiter, sealer } from './security.js';
 import { addresses, loadSite, wording } from './sites.js';
 import { fold, istDate, kannadaDigits, vachanaPath, vachanakaaraPath, wordKey } from './text.js';
+import { newTabs } from './html.js';
 import { errorPage } from './views/layout.js';
 import accountRoutes from './routes/account.js';
 import adminRoutes from './routes/admin.js';
@@ -143,7 +144,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   app.decorate('site', site);
   app.decorateRequest('c', null);
   app.decorateReply('private', false);
-  app.decorateReply('page', function page(view) { return this.type('text/html; charset=utf-8').send(String(view)); });
+  app.decorateReply('page', function page(view) { return this.type('text/html; charset=utf-8').send(newTabs(String(view), config.siteUrl)); });
   app.decorateReply('flash', function flash(text, kind = 'ok') { return cookie(this, 'flash', seal({ text, kind }), 60); });
   app.decorateReply('setCookie', function set(name, value, seconds) { return cookie(this, name, value, seconds); });
   app.decorateReply('signIn', function signIn(user) {
