@@ -35,6 +35,14 @@ Meanings that are not the ordinary ones, such as those of bedagu vachanas, get a
 
 `npm run repair-titles` puts right eight titles of the reference books (numbers 8 to 15), whose volume numbers did not match the printed books. `npm run repair-titles -- --undo` puts the earlier titles back. Set `DATABASE` as for the app.
 
+### Vachanas added from the printed volumes
+
+`npm run add-vachanas -- FILE DATABASE` adds vachanas that a printed volume has and the portal lacks. Copy the database first: that copy is the way back.
+
+- Every vachana in the file names its book, its number there, the page and the scan of that page. The site shows this under the text and in citations, with a note that scholars have yet to review it. The note goes when the vachana is marked as reviewed.
+- The file can also move a vachana to the vachanakaara the book names, when the portal has it under someone else.
+- Either everything in the file is saved or nothing is. Running it again skips what is already there. The file is not kept in this repository. `src/add-vachanas.js` describes its format.
+
 ### Feedback from readers
 
 With `FEEDBACK_FILE` set, every page links to a short form in Kannada and English. Each answer becomes a row in that file, which Numbers, Excel or LibreOffice can open. The file is outside the database, so replacing the database or updating the app does not touch it. No page shows its contents. It may hold names and contact details, so share it with care.

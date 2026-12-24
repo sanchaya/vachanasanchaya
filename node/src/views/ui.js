@@ -1,5 +1,5 @@
 import { html, icon, raw } from '../html.js';
-import { LETTERS, SCRIPTS, latin, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
+import { LETTERS, SCRIPTS, kannadaDigits, latin, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
 import { READER } from '../engage.js';
 
 /** Vachana text as it is shown and as notes count its characters. */
@@ -93,11 +93,16 @@ export const shareRows = (c, all, most, names = true) => { const list = [...all]
 /** How often a word is used, in how many vachanas and by how many people. */
 export const shareUses = (c, uses, docs, poets) => [[c.n(uses), c.t('ಬಳಕೆ', 'Uses')], [c.n(docs), c.t('ವಚನಗಳು', 'Vachanas')], ...(poets > 1 ? [[c.n(poets), c.t('ವಚನಕಾರರು', 'Vachanakaras')]] : [])];
 
+/** The printed book a vachana was added from, with its number and page there. Empty for the others. */
+export const sourceOf = (v) => (v.source_book ? [v.source_book, v.source_volume !== v.source_book && v.source_volume, v.vachanaid && `ವಚನ ${kannadaDigits(v.vachanaid)}`, v.source_page && `ಪುಟ ${kannadaDigits(v.source_page)}`].filter(Boolean).join(', ') : '');
+/** The same for a reader, as a link to the scanned page, saying so while no scholar has gone through the text. */
+export const sourceNote = (c, v) => (v.source_book ? html`<p class="quiet">${c.t('ಆಕರ', 'Source')}: <span lang="kn">${v.source_url ? html`<a href="${v.source_url}">${sourceOf(v)}</a>` : sourceOf(v)}</span>.${v.reviewed ? '' : c.t(' ಈ ಪುಟದ ಆಧಾರದಲ್ಲಿ ಸೇರಿಸಿದೆ. ವಿದ್ವಾಂಸರ ಪರಿಶೀಲನೆ ಬಾಕಿ ಇದೆ.', ' Placed here on the evidence of this page. Review by scholars is still to come.')}</p>` : '');
+
 /** One vachana in a list, in full. */
 export const vachanaItem = (c, v, { at = [], length, count, query } = {}) => html`<li class="verse-item"><a class="verse-link" href="${c.href(vachanaPath(v))}${query ? `?${query}` : ''}"><p class="verse-text" lang="kn">${mark(verse(v.vachana), at, length)}</p></a>
   <div class="verse-foot"><span><a href="${c.href(vachanakaaraPath({ id: v.vachanakaara_id, name: v.poet }))}">${v.poet}</a>${v.vachanaid ? html`<span class="quiet"> ${c.t('ವಚನ', 'Vachana')} ${c.n(v.vachanaid)}</span>` : ''}${count > 1 ? html`<span class="quiet"> ${c.t(`${c.n(count)} ಬಾರಿ`, `${count} times`)}</span>` : ''}</span><span class="tool-row"><a class="round" data-cite href="${c.href(`${vachanaPath(v)}/cite`)}" aria-label="${c.t('ಉಲ್ಲೇಖಿಸಿ', 'Cite')}">${icon('quote')}</a>${saveButton(c, v.id)}</span></div></li>`;
 
-export const VACHANAS = 'SELECT v.id, v.vachanaid, v.vachana, v.name, v.meaning, v.vachanakaara_id, v.updated_at, p.name AS poet, p.ankitha_naama FROM vachanas v LEFT JOIN vachanakaaras p ON p.id = v.vachanakaara_id WHERE v.id';
+export const VACHANAS = 'SELECT v.id, v.vachanaid, v.vachana, v.name, v.meaning, v.vachanakaara_id, v.updated_at, p.name AS poet, p.ankitha_naama, v.reviewed, v.source_page, v.source_url, s.book_name AS source_book, s.book_volume AS source_volume, s.publisher AS source_publisher, s.published_year AS source_year FROM vachanas v LEFT JOIN vachanakaaras p ON p.id = v.vachanakaara_id LEFT JOIN reference_books s ON s.id = v.source_book_id WHERE v.id';
 
 /**
  * Horizontal bars with their numbers: chart and table in one.

@@ -121,7 +121,7 @@ export async function buildApp({ db, config, mailer, literature }) {
       return list.map((g) => (g.entry ? { ...g, meanings: text.get(g.entry) ?? '' } : g));
     },
     /** Vachanas by "volume:number", as printed books refer to them. Null where a number is not unique. */
-    numbers: () => (numbers ??= db.all('SELECT v.id, v.vachanaid AS n, b.book_volume AS volume FROM vachanas v JOIN vachanakaaras p ON p.id = v.vachanakaara_id JOIN reference_books b ON b.id = p.reference_book_id WHERE v.vachanaid IS NOT NULL').then((rows) => {
+    numbers: () => (numbers ??= db.all('SELECT v.id, v.vachanaid AS n, b.book_volume AS volume FROM vachanas v JOIN vachanakaaras p ON p.id = v.vachanakaara_id JOIN reference_books b ON b.id = COALESCE(v.source_book_id, p.reference_book_id) WHERE v.vachanaid IS NOT NULL').then((rows) => {
       const m = new Map();
       for (const r of rows) {
         const volume = r.volume?.match(/[೦-೯]+\s*$/)?.[0].trim();
