@@ -134,7 +134,7 @@ export default {
   },
   /** Address, names, and the logo from src/html.js. */
   social: [['https://www.facebook.com/vachanasanchaya', 'ಫೇಸ್‌ಬುಕ್', 'Facebook', 'facebook'], ['https://twitter.com/vachanasanchaya', 'ಟ್ವಿಟರ್', 'Twitter', 'x']],
-  /** Public id of the payment button. Leave out to hide the support page. */
+  /** Public id of the Razorpay payment button. Leave out to hide the donation page. */
   razorpayButton: 'pl_FTB1pZqrFP6jrt',
   /** Terms of use. Text written in the admin replaces them, as for the other pages. */
   terms: (c) => html`<h1>${c.t('ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use')}</h1><div class="parts">

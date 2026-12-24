@@ -772,7 +772,7 @@ for (const f of $$('form')) {
 addEventListener('pageshow', () => $$('form[aria-busy]').forEach((f) => f.removeAttribute('aria-busy')));
 for (const input of $$('[data-into]')) input.addEventListener('change', async () => { document.getElementById(input.dataset.into).value = await input.files[0]?.text() ?? ''; });
 const pay = $('[data-razorpay]');
-if (pay) { const s = el('script', { src: 'https://checkout.razorpay.com/v1/payment-button.js', async: true, 'data-payment_button_id': pay.dataset.razorpay }); pay.append(s); }
+if (pay) { const s = el('script', { src: 'https://checkout.razorpay.com/v1/payment-button.js', async: true, 'data-payment_button_id': pay.dataset.razorpay }); s.addEventListener('error', () => { $('[data-late]').hidden = false; pay.hidden = true; }); pay.append(s); }
 const { analytics } = document.body.dataset;
 if (analytics) {
   globalThis.dataLayer = [];
