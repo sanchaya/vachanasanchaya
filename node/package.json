@@ -13,10 +13,12 @@
     "import": "node --disable-warning=ExperimentalWarning scripts/import.js",
     "repair-text": "node --disable-warning=ExperimentalWarning scripts/repair-text.js",
     "suggestions": "node --disable-warning=ExperimentalWarning scripts/suggestions.js",
+    "review-link": "node --disable-warning=ExperimentalWarning scripts/review-link.js",
     "repair-titles": "node --disable-warning=ExperimentalWarning scripts/repair-titles.js",
     "import-books": "node --disable-warning=ExperimentalWarning scripts/import-books.js",
     "import-glossary": "node --disable-warning=ExperimentalWarning scripts/import-glossary.js",
     "import-dictionary": "node --disable-warning=ExperimentalWarning scripts/import-dictionary.js",
+    "import-alar": "node --disable-warning=ExperimentalWarning scripts/import-alar.js",
     "create-admin": "node --disable-warning=ExperimentalWarning scripts/create-admin.js",
     "pretest": "npm run build",
     "test": "node --disable-warning=ExperimentalWarning --test"

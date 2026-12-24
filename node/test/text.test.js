@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { parseAlar } from '../src/alar.js';
 import { headword, phrases } from '../src/lexicon.js';
 import { load, transliterate } from '../assets/js/ime.js';
 import { century, fold, inScript, latin, romanize } from '../src/kannada.js';
@@ -88,4 +89,10 @@ test('an inflected word finds its headword', () => {
   assert.equal(find('ಎಮ್ಬನ್ತೆ'), 'ಎಂಬಂತೆ');
   assert.equal(find('ಅಱಸು'), 'ಅರಸು');
   assert.equal(find('ಗಿಡ'), null);
+});
+test('entries of the Alar dictionary file', () => {
+  const entry = (word, ...senses) => `- id: 1\n  head: ಅ\n  entry: ${word}\n  phone: a\n  origin: ""\n  info: ""\n  defs:\n${senses.map(([s, kind]) => `  - id: 2\n    entry: ${s}\n    type: ${kind}\n`).join('')}`;
+  assert.deepEqual(parseAlar(entry('ಅಜ್ಜಿ', ["'a children''s play: one'", 'noun'], ['"(fig.) old"', 'noun'], ['to age', 'verb']) + entry('ಮರ', ['a tree', 'noun'])),
+    [['ಅಜ್ಜಿ', "(noun) 1. a children's play: one 2. (fig.) old (verb) 3. to age"], ['ಮರ', '(noun) a tree']]);
+  assert.throws(() => parseAlar(`${entry('ಮರ', ['|', 'noun'])}      more\n`), /Line 11/);
 });

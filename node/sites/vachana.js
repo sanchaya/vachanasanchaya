@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { html, icon } from '../src/html.js';
 import theses from './vachana-theses.js';
 
@@ -44,7 +45,7 @@ const FEATURES = [
   ]],
   ['chart', 'ಸಂಶೋಧಿಸಿ', 'Research', [
     ['/vachanas?view=kwic&vachana=ಅನುಭಾವ', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'ಪದದ ಪ್ರತಿ ಬಳಕೆ, ಅದರ ಸಾಲಿನೊಂದಿಗೆ', 'Every use of a word, in its line'],
-    ['/researches', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಯಾರಲ್ಲಿ', 'Which words come how often, and with whom'],
+    ['/research', 'ಪದಗಳ ಬಳಕೆ', 'Word frequencies', 'ಯಾವ ಪದ ಎಷ್ಟು ಬಾರಿ, ಯಾರಲ್ಲಿ', 'Which words come how often, and with whom'],
     ['/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', 'ಪದಗಳ ಹೋಲಿಕೆ', 'Words side by side', 'ಶತಮಾನ ಮತ್ತು ವಚನಕಾರರ ಪ್ರಕಾರ ನಕ್ಷೆ', 'A chart by century or by vachanakara'],
     ['/vachanas?view=near&vachana=ಲಿಂಗ', 'ಜೊತೆಯ ಪದಗಳು', 'Nearby words', 'ಒಂದು ಪದದ ಹತ್ತಿರ ಹೆಚ್ಚಾಗಿ ಬರುವ ಪದಗಳು', 'The company a word keeps'],
     ['/phrases', 'ಮರುಕಳಿಸುವ ಪದಗುಚ್ಛಗಳು', 'Repeated phrases', 'ಎರಡರಿಂದ ಐದು ಪದಗಳ ಗುಚ್ಛಗಳು', 'Runs of two to five words that recur'],
@@ -68,6 +69,9 @@ const FEATURES = [
   ]],
 ];
 
+/** The department's certificate for its books, signed by the director. It names no edition. */
+const DECLARATION = 'https://commons.wikimedia.org/wiki/File:Kannada_and_culture_department_Govt_of_Karnataka_Declaration.pdf';
+
 export default {
   name: ['ವಚನ ಸಂಚಯ', 'Vachana Sanchaya'],
   mark: 'ವ',
@@ -87,6 +91,8 @@ export default {
       <p>${c.t('ವಚನ ಸಂಚಯ (Vachana Sanchaya) ಈ ವಚನಗಳನ್ನು ಒಂದೆಡೆ ಉಚಿತವಾಗಿ ಓದಲು, ಹುಡುಕಲು ಮತ್ತು ಸಂಶೋಧಿಸಲು ಇರುವ ಮುಕ್ತ ತಾಣ.', 'Vachana Sanchaya (ವಚನ ಸಂಚಯ) is a free and open site to read, search and research these vachanas in one place.')} <a href="${c.href('/about_us')}">${c.t('ಯೋಜನೆಯ ಬಗ್ಗೆ', 'About the project')}</a></p>`,
   },
   /** The word of the week, one after the other from 21 December 2026. Add new ones at the end: changing the order changes past weeks. */
+  /** Questions for a scholar about whose vachana it is, answered at a private address (npm run review-link). */
+  nameQuestions: JSON.parse(readFileSync(new URL('./vachana-names.json', import.meta.url))),
   weeklyWords: 'ಕಾಯಕ ದಾಸೋಹ ಅನುಭಾವ ಅರಿವು ಬಯಲು ದಯೆ ಮಳೆ ಜಂಗಮ ಬೆಳಗು ನುಡಿ ಪ್ರಸಾದ ಮೌನ ಸತ್ಯ ಕೋಗಿಲೆ ಆಚಾರ ಜ್ಯೋತಿ ನಿಷ್ಠೆ ಬೀಜ ಭಕ್ತಿ ಕನ್ನಡಿ ಶರಣ ಸಮುದ್ರ ಅಹಂಕಾರ ಪರಿಮಳ ಗುರು ಆಕಾಶ ಶೂನ್ಯ ಮುತ್ತು ವಿಭೂತಿ ನದಿ ಮಾಯೆ ದೀಪ ಧರ್ಮ ಹಂಸ ಕೈಲಾಸ ಹಾಲು ಜ್ಞಾನ ಕರ್ಪೂರ ಲಿಂಗ ಸಂಸಾರ ನಿರಾಳ ಸೂರ್ಯ ಆಸೆ ಐಕ್ಯ ದೇಗುಲ ಶಬ್ದ ಮರ ಅಮೃತ ರುದ್ರಾಕ್ಷಿ ಸುಖ ಪುಷ್ಪ ವಚನ'.split(' '),
   /** Theses for /theses, each entered into the database once. */
   theses,
@@ -101,7 +107,7 @@ export default {
   hint: 'ಕಾಯಕ, kayaka',
   /** Shown at the foot of every page. It speaks of the texts alone: introductions, meanings and book covers may belong to others. */
   licence: (c) => html`${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು:', 'The text of the vachanas is in the public domain:')} <a href="${c.t('https://creativecommons.org/publicdomain/zero/1.0/deed.kn', 'https://creativecommons.org/publicdomain/zero/1.0/')}" rel="license">CC0 1.0</a>. `,
-  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries. `read` is the book at the Internet Archive, `licence` stands beside each entry that is used under one, and `page` is where a printed page can be seen. `hidden` labels meanings that are not the ordinary ones; they come last. */
+  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries. `read` is the book at the Internet Archive, `licence` stands beside each entry that is used under one, and `page` is where a printed page can be seen. `general` marks a dictionary of the whole language, at the address `url`: only its words that occur in the texts are in ಪದಕೋಶ, after the others. `extra` marks one whose meanings come after those of the other dictionaries for a word in a text. `hidden` labels meanings that are not the ordinary ones; they come last. */
   dictionaries: {
     'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧': {
       read: 'vachana_paribhashakosha001',
@@ -110,9 +116,13 @@ export default {
     },
     'ವಿದ್ಯಾಶಂಕರ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೧೯೯೩': {
       hidden: ['ಬೆಡಗಿನ ಅರ್ಥ', 'Hidden meaning in bedagu vachanas'],
-      read: 'shn.vachanaparibhash0000drsv', // used with permission
+      read: 'shn.vachanaparibhash0000drsv',
+      // Volume 15 of the set that the Department of Kannada and Culture released in 2014: https://commons.wikimedia.org/wiki/File:Kannada_and_culture_department_Govt_of_Karnataka_Declaration.pdf
+      licence: ['CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/'],
       page: (n) => `https://archive.org/details/shn.vachanaparibhash0000drsv/page/n${n + 23}`,
     },
+    'Kittel, 1894': { general: true, url: 'https://dsal.uchicago.edu/dictionaries/kittel/' },
+    'V. Krishna, Alar': { general: true, extra: true, url: 'https://alar.ink', licence: ['ODbL', 'https://opendatacommons.org/licenses/odbl/1-0/'] },
   },
   /** Books at the Internet Archive. Leave out to hide the page. */
   bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
@@ -129,8 +139,10 @@ export default {
   /** Terms of use. Text written in the admin replaces them, as for the other pages. */
   terms: (c) => html`<h1>${c.t('ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use')}</h1><div class="parts">
     <section><h2>${c.t('ವಚನಗಳು', 'The vachanas')}</h2><p>${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು. ಅದರ ಹಕ್ಕು ಯಾರಿಗೂ ಸೇರಿಲ್ಲ. ಯಾರು ಬೇಕಾದರೂ, ಯಾವ ಉದ್ದೇಶಕ್ಕಾದರೂ ಅನುಮತಿ ಕೇಳದೆ ಬಳಸಬಹುದು.', 'The text of the vachanas is in the public domain. Nobody owns the rights to it, and anyone may use it for any purpose without asking.')}</p></section>
-    <section><h2>${c.t('ಪದಗಳ ಅರ್ಥಗಳು', 'Word meanings')}</h2><p>${c.t('ಮುದ್ರಿತ ಪದಕೋಶಗಳಿಂದ ತೆಗೆದುಕೊಂಡ ಅರ್ಥಗಳ ಜೊತೆ ಆ ಪುಸ್ತಕದ ಹೆಸರಿದೆ. ಅವನ್ನು ಮರುಬಳಸುವ ಮೊದಲು ಆ ಪುಸ್ತಕದ ಪರವಾನಗಿ ನೋಡಿ.', 'Meanings taken from printed glossaries are credited to their books. Check the licence of the book before you reuse them.')}</p></section>
-    <section><h2>${c.t('ವಾಣಿಜ್ಯೇತರ ಯೋಜನೆ', 'A non-commercial project')}</h2><p>${c.t('ಈ ತಾಣವನ್ನು ಲಾಭಕ್ಕಾಗಿ ನಡೆಸುತ್ತಿಲ್ಲ. ಪುಸ್ತಕಗಳ ಅಮೆಜಾನ್ ಕೊಂಡಿಗಳಿಂದ ಸಿಗುವ ಕಮಿಷನ್ ತಾಣದ ನಿರ್ವಹಣೆಗೆ ಬಳಕೆಯಾಗುತ್ತದೆ.', 'This site is not run for profit. Commission from Amazon links to books goes towards running it.')}</p></section>
+    <section><h2>${c.t('ಮುದ್ರಿತ ಸಂಪುಟಗಳು', 'The printed volumes')}</h2><p>${c.en ? html`We use the volumes of Samagra Vachana Samputa under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. The Department of Kannada and Culture, Government of Karnataka, released its 15 volumes under this licence (<a href="${DECLARATION}">certificate of 18 August 2014</a>). When you reuse what the editors wrote, name the volume and share it under the same licence.` : html`ಸಮಗ್ರ ವಚನ ಸಂಪುಟಗಳನ್ನು <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.kn">CC BY-SA 3.0</a> ಪರವಾನಗಿಯಡಿ ಬಳಸಿದ್ದೇವೆ. ಕರ್ನಾಟಕ ಸರ್ಕಾರದ ಕನ್ನಡ ಮತ್ತು ಸಂಸ್ಕೃತಿ ಇಲಾಖೆ ತನ್ನ ೧೫ ಸಂಪುಟಗಳನ್ನು ಈ ಪರವಾನಗಿಯಡಿ ಬಿಡುಗಡೆ ಮಾಡಿದೆ (<a href="${DECLARATION}">೧೮ ಆಗಸ್ಟ್ ೨೦೧೪ರ ಪ್ರಮಾಣಪತ್ರ</a>). ಸಂಪಾದಕರ ಬರಹವನ್ನು ಮರುಬಳಸುವಾಗ ಸಂಪುಟವನ್ನು ಹೆಸರಿಸಿ, ಅದೇ ಪರವಾನಗಿಯಡಿ ಹಂಚಿ.`}</p></section>
+    <section><h2>${c.t('ಪದಗಳ ಅರ್ಥಗಳು', 'Word meanings')}</h2><p>${c.t('ಮುದ್ರಿತ ಪದಕೋಶಗಳಿಂದ ತೆಗೆದುಕೊಂಡ ಅರ್ಥಗಳ ಜೊತೆ ಆ ಪುಸ್ತಕದ ಹೆಸರಿದೆ. ಅವನ್ನು ಮರುಬಳಸುವ ಮೊದಲು ಆ ಪುಸ್ತಕದ ಪರವಾನಗಿ ನೋಡಿ. ವಚನಗಳಲ್ಲಿ ಬರುವ ಪದಗಳಿಗೆ ಕಿಟೆಲ್ ನಿಘಂಟಿನ (೧೮೯೪) ಮತ್ತು ವಿ. ಕೃಷ್ಣ ಅವರ ಅಲರ್ ನಿಘಂಟಿನ (ODbL) ಅರ್ಥಗಳನ್ನೂ ಕೊಟ್ಟಿದ್ದೇವೆ.', 'Meanings taken from printed glossaries are credited to their books. Check the licence of the book before you reuse them. For the words of the vachanas we also give meanings from Kittel\'s dictionary (1894) and from Alar by V. Krishna (ODbL).')}</p></section>
+    <section><h2>${c.t('ನಮ್ಮನ್ನು ಉಲ್ಲೇಖಿಸಿ', 'Please cite us')}</h2><p>${c.t('ಇಲ್ಲಿನ ವಿಷಯವನ್ನು ಬಳಸಿದಾಗ ವಚನ ಸಂಚಯವನ್ನು ಉಲ್ಲೇಖಿಸಿ ಎಂದು ಕೋರುತ್ತೇವೆ. ಇದು ನಿಬಂಧನೆಯಲ್ಲ, ಆದರೆ ಈ ಯೋಜನೆಯನ್ನು ಮುಂದುವರಿಸಲು ನೆರವಾಗುತ್ತದೆ. ಪ್ರತಿ ವಚನದ "ಉಲ್ಲೇಖ" ಗುಂಡಿ ಸಿದ್ಧ ಉಲ್ಲೇಖವನ್ನು ಕೊಡುತ್ತದೆ.', 'When you use the vachanas from this site, we ask you to cite Vachana Sanchaya. It is not a condition, but it helps us keep this project active. The Cite button of each vachana gives you a ready citation.')}</p></section>
+    <section><h2>${c.t('ವಾಣಿಜ್ಯೇತರ ಯೋಜನೆ', 'A non-commercial project')}</h2><p>${c.t('ಈ ತಾಣವನ್ನು ಲಾಭಕ್ಕಾಗಿ ನಡೆಸುತ್ತಿಲ್ಲ.', 'This site is not run for profit.')}</p></section>
     <section><h2>${c.t('ಏನಾದರೂ ತೆಗೆಯಬೇಕೇ?', 'Should something be removed?')}</h2><p><a href="${c.href('/removal-request')}">${c.t('ತೆಗೆದುಹಾಕಲು ಮನವಿ', 'Ask for something to be removed')}</a></p></section></div>`,
   about: (c) => html`<h1>${c.t('ವಚನ ಸಂಚಯದ ಬಗ್ಗೆ', 'About Vachana Sanchaya')}</h1>
     <p class="opening">${c.t('ವಚನ ಸಂಚಯ ಕನ್ನಡ ಸಾಹಿತ್ಯಾಸಕ್ತರು, ಸಂಶೋಧಕರು ಮತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ರೂಪಿಸಿದ ಮುಕ್ತ ವೇದಿಕೆ. ಇದು ಕನ್ನಡ ಸಂಚಯ ಯೋಜನೆಯ ಭಾಗ, ಮತ್ತು ವಾಣಿಜ್ಯೇತರ ಯೋಜನೆ. ಲಾಭದ ಉದ್ದೇಶವಿಲ್ಲದೆ, ಶಾಸ್ತ್ರೀಯ ಕನ್ನಡ ಸಾಹಿತ್ಯದ ಸಂಶೋಧನೆಗೆ ಬೇಕಾದ ತಾಂತ್ರಿಕ ಸಾಧನಗಳನ್ನು ಎಲ್ಲರಿಗೂ ಒದಗಿಸುವುದು ನಮ್ಮ ಗುರಿ.', 'Vachana Sanchaya is an open platform for readers, researchers and students of Kannada literature. It is part of Kannada Sanchaya, a community that builds language technology together. It is a non-commercial project, not run for profit.')}</p>

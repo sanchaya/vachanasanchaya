@@ -27,6 +27,8 @@ Vachanas, vachanakaras, glossary and reference books each have a list with searc
 
 `npm run import-glossary -- FILE DATABASE` loads the entries of a printed glossary into the search of ಪದಕೋಶ and into the meanings shown while reading. Run it again with a newer file and it replaces the entries of the same source. Load only text that may be published, and give the credit under `dictionaries` in the site's settings. References such as (೮:೮೮೯) become links where volume and number belong to one vachana only. Keep the files out of the repository.
 
+`npm run import-dictionary` (Kittel, 1894) and `npm run import-alar` (Alar by V. Krishna, open licence ODbL) add dictionaries of the whole language. ಪದಕೋಶ shows only their words that occur in the vachanas, by the same matching of endings as while reading, so now and then a word is there that only looks like one of a vachana. After an import or an edit of a vachana, the words are matched again in the background.
+
 Meanings that are not the ordinary ones, such as those of bedagu vachanas, get a label with `hidden` in the same settings and come last.
 
 ### Titles of the reference books
@@ -50,6 +52,15 @@ The form refuses robots, forms sent within three seconds, more than three links,
 
 On a preview, set `INBOX` to the path of a small file of its own. `npm run suggestions -- INBOX` prints what has arrived. `npm run suggestions -- INBOX DATABASE` moves it into the database of the real site, each entry once, where it waits for a reviewer.
 
+### Questions for a scholar about names
+
+`sites/vachana-names.json` holds 68 questions about vachanas whose vachanakara differs between the portal and the printed volumes. A scholar answers them at a private address, without an account.
+
+- `npm run review-link` prints the address. Run it with the `SECRET_KEY` and `SITE_URL` of the running site. The address changes when the key changes, and that is also how to withdraw it.
+- Whoever has the address can read and change the answers, so send it only to the scholar. Every answer is kept in the table `name_answers`, and the last one to a question counts.
+- The first page lists all questions with their answers. **No answer changes a vachana.** Change the names in the admin once you have decided.
+- On a preview the answers go to the `INBOX` file, and the command above moves them too.
+
 ### Requests for removal
 
 The foot of every page links to `/removal-request`, where anyone can ask for something to be taken off the site. A request waits under **Requests for removal**, and only administrators see it. No email announces it, so look at the overview regularly. The page promises a reply in 15 to 20 days and also gives info@sanchaya.org.
@@ -61,9 +72,9 @@ The foot of every page links to `/removal-request`, where anyone can ask for som
 
 ### Terms of use and the non-commercial statement
 
-`/terms` says that nobody owns the text of the vachanas and that meanings from printed glossaries are credited to their books. Change it under Pages.
+`/terms` says that nobody owns the text of the vachanas and that the printed volumes are used under CC BY-SA 3.0, and that meanings from printed glossaries are credited to their books. Change it under Pages.
 
-The foot of every page says that the project is non-commercial. It describes how the site is run and puts no limit on others, because CC0 and GPLv3 both allow commercial use. When `AMAZON_TAG` is set, it also says that commission from book links goes towards running the site.
+The foot of every page says that the project is non-commercial. It describes how the site is run and puts no limit on others, because CC0 and GPLv3 both allow commercial use. It also asks people who use the content to cite the site. That is a request, not a condition.
 
 ### Reading lists, word of the week, research and reviews
 

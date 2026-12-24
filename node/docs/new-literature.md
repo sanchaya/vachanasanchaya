@@ -7,7 +7,7 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 ## Steps
 
 1. Copy `sites/dasa.js` to `sites/<id>.js`. The id has small letters, digits and hyphens.
-2. Add icons: `public/icons/<id>-180.png` and `public/icons/<id>-512.png`. With a logo, also add `<id>-logo.png` and a 1200 by 630 picture for shared links, `<id>-share.png`. That one stands for pages without a picture of their own; texts, authors, words and charts get theirs from `src/share.js`. Without one, the small icon in the browser tab is drawn from `mark` and `accent`.
+2. Add icons: `public/icons/<id>-180.png` and `public/icons/<id>-512.png`. With a logo, also add `<id>-logo.png` and a 1200 by 630 picture for shared links, `<id>-share.png`. That one stands for pages without a picture of their own; texts, authors, words and charts get theirs from `src/share.js`. Without one, the small icon in the browser tab is drawn from `mark` and `accent`. A store's logo on the buy buttons is `store-<address>.png`, such as `store-totalkannada.com.png`. A store without one shows its name. Amazon allows only the pictures it gives its associates, unchanged: save one of those as `store-amazon.in.png`.
 3. Import: `SITE=<id> npm run import -- mysql://... data/<id>.sqlite3`, and compare the counts.
 4. Start: `SITE=<id> SITE_URL=https://... PORT=3001 npm start`.
 5. Open the pages in both languages and read them through.
@@ -26,7 +26,7 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 | `importMap` | For a database with other tables: the query that fills each table. `null` means the source has no such data. |
 | `seo` | Title, description, keywords, other names and opening text for search engines. |
 | `about` | The About page. |
-| `dictionaries` | Printed glossaries loaded with `npm run import-glossary`: the book at the Internet Archive, the licence and page links for each source. Leave out when there are none. |
+| `dictionaries` | Printed glossaries loaded with `npm run import-glossary`: the book at the Internet Archive, the licence and page links for each source. `general` marks a dictionary of the whole language. Leave out when there are none. |
 | `bookSearch` | Search for books at the Internet Archive. Leave out to hide the page. |
 | `terms` | The terms of use at `/terms`. Without it there is no such page. |
 | `licence` | The licence of the texts, shown at the foot of every page. |

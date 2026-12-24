@@ -6,7 +6,7 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 
 | Match | Finds |
 | --- | --- |
-| Whole word | The word exactly as written. |
+| Whole word | The word exactly as written. The count for any part of a word stands beside it, in all and for each vachanakara. It includes inflected forms, and also unrelated longer words with the same letters. |
 | Part of a word | Every word that contains the letters. |
 | Beginning, Ending | Words that begin or end with the letters. |
 | All the words | Vachanas that hold all the words, in any order. |
@@ -38,9 +38,9 @@ Each vachana can be cited in MLA, APA, Chicago and BibTeX.
 
 ## Meanings while reading
 
-Press a word of an open vachana, or the Meanings button, which lists all its words; words without a known meaning are faint. The site's own glossary comes first, unless it only has a shorter beginning of the word, then Kittel's dictionary of 1894. An inflected word is looked up by its headword, with the same rules as on classicalkannada.org: ಭಕ್ತನ finds ಭಕ್ತ. The headword that was found is always shown, because the rules can hit a different word that begins the same way. A link leads on to Pada Sanchaya.
+Press a word of an open vachana, or the Meanings button, which lists all its words; words without a known meaning are faint. The site's own glossary comes first, unless it only has a shorter beginning of the word, then the printed glossaries, Kittel's dictionary of 1894 and Alar by V. Krishna. The smaller ones step aside when only Alar knows the longer word: ಅನುಭಾವ, not ಅನು. An inflected word is looked up by its headword, with the same rules as on classicalkannada.org: ಭಕ್ತನ finds ಭಕ್ತ. The headword that was found is always shown, because the rules can hit a different word that begins the same way. A link leads on to Pada Sanchaya.
 
-The glossary answers searches and does not list its words: 20 results at most. The table of words shows the first 500 of any choice; members who sign in see all of it. This keeps programs from copying the word lists.
+ಪದಕೋಶ holds the site's own glossary, the printed glossaries, and the words of Kittel and Alar that occur in the vachanas. Kittel's old spelling is found under today's: ಸಂಬಂಧ finds ಸಮ್ಬನ್ಧ. The glossary answers searches and does not list its words: 20 results at most. The table of words shows the first 500 of any choice; members who sign in see all of it. This keeps programs from copying the word lists.
 
 ## Reading in another script
 

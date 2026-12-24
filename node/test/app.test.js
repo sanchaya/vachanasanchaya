@@ -15,7 +15,7 @@ const text = async (id) => (await db.get('SELECT * FROM vachanas WHERE id = ?', 
 const path = async (id) => vachanaPath(await text(id));
 
 test('reading pages answer in both languages', async () => {
-  for (const p of ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', '/phrases?n=2', '/compare?a=1&b=2', '/glossaries', '/reference_books', '/about_us', '/help', '/word_lists', '/support', '/vachanas/ai_search', '/vachanas/saved', await path(1), `${await path(1)}/cite`, vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }), '/researches/ಕಾಯಕ']) {
+  for (const p of ['/', '/vachanas', '/vachanakaaras', '/research', '/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', '/phrases?n=2', '/compare?a=1&b=2', '/glossaries', '/reference_books', '/about_us', '/help', '/word_lists', '/support', '/vachanas/ai_search', '/vachanas/saved', await path(1), `${await path(1)}/cite`, vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }), '/research/ಕಾಯಕ']) {
     for (const lang of ['', '/en']) {
       const r = await ask(lang + (p === '/' && lang ? '' : p));
       assert.equal(r.statusCode, 200, lang + p);
@@ -28,6 +28,10 @@ test('search: whole word, part of a word, Latin letters, and views', async () =>
   const count = async (q) => Number((await ask(`/en/vachanas?${q}`)).body.match(/([\d,]+)<\/b> times in/)?.[1] ?? 0);
   assert.equal(await count('vachana=ಕಾಯಕ'), 2);
   assert.equal(await count('vachana=ಕಾಯಕ&search_type=like_search'), 3);
+  const whole = (await ask('/en/vachanas?vachana=ಕಾಯಕ')).body;
+  assert.match(whole, /search_type=like_search[^>]*>Any part of a word: 3 times in/, 'a search for the whole word also counts its longer forms');
+  assert.match(whole, /<th scope="col" title="[^"]+">Any part<\/th>/);
+  assert.doesNotMatch((await ask('/en/vachanas?vachana=ಕಾಯಕ&search_type=like_search')).body, /class="wider"/);
   assert.equal(await count('vachana=kayaka'), 2);
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ'), 3);
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ&vachanakaara=1'), 1);
@@ -100,7 +104,7 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
   assert.equal(cover({ read_url: 'https://archive.org/details/abc', cover_url: 'https://m.media-amazon.com/images/I/1.jpg' }), 'https://archive.org/services/img/abc');
   const fresh = await start({ amazonTag: 'ours-21' });
   try {
-    const csv = 'title,author,year,read_url,buy_urls\nಹೊಸದು,ಅ,2001,,https://www.amazon.in/dp/1 https://shop.example.org/b\nಹಳೆಯದು,ಆ,1905,https://archive.org/details/abc,\nಅಂಗಡಿ,ಈ,1990,,https://shop.example.org/c\n,ಇ,,,\n';
+    const csv = 'title,author,year,read_url,buy_urls\nಹೊಸದು,ಅ,2001,,https://www.amazon.in/dp/1 https://shop.example.org/b\nಹಳೆಯದು,ಆ,1905,https://archive.org/details/abc,\nಅಂಗಡಿ,ಈ,1990,,https://shop.example.org/c https://www.totalkannada.com/c\n,ಇ,,,\n';
     await fresh.ask('/admin/books/import', { as: 'reviewer', form: { csv } });
     assert.equal(await fresh.db.value('SELECT COUNT(*) FROM books'), 0, 'only an administrator can import');
     for (let i = 0; i < 2; i++) await fresh.ask('/admin/books/import', { as: 'admin', form: { csv } });
@@ -109,7 +113,8 @@ test('books: stores, the affiliate tag, and import from a file', async () => {
     assert.ok(all.indexOf('ಹಳೆಯದು') < all.indexOf('ಹೊಸದು'), 'the oldest first');
     assert.match(all, /href="\/books\?buy=1&q=[^"]+" aria-label="ಕೊಳ್ಳಿ: ಹೊಸದು"/);
     const shops = (await fresh.ask('/en/books?buy=1')).body;
-    assert.match(shops, /amazon\.in\/s\?k=[^"]+&amp;tag=ours-21" aria-label="Search Amazon: ಅಂಗಡಿ"/);
+    assert.match(shops, /amazon\.in\/s\?k=[^"]+&amp;tag=ours-21" title="Search Amazon" aria-label="Search Amazon: ಅಂಗಡಿ">Search Amazon</);
+    assert.match(shops, /title="totalkannada\.com" aria-label="totalkannada\.com: ಅಂಗಡಿ"><img src="\/icons\/store-totalkannada\.com\.png/, 'a store whose logo is kept is shown by it');
     assert.equal(shops.match(/amazon\.in\/s\?/g).length, 1, 'no search beside the address of the product');
     assert.match(shops, /rel="sponsored noopener" href="https:\/\/www\.amazon\.in\/dp\/1\?tag=ours-21"/);
     assert.match(shops, /As an Amazon Associate I earn from qualifying purchases\./);
@@ -156,6 +161,25 @@ test('a printed glossary: search, terms of several words, links to vachanas and 
     assert.match((await fresh.ask('/glossaries?q=ಉದ್ದ')).body, /<details class="rest">/);
     assert.equal((await fresh.ask('/words/ಲಯವು?near=ಎನ್ನ ಅಂಗದ ಲಯವು')).json().meanings[0].word, 'ಅಂಗದ ಲಯ');
     assert.deepEqual((await fresh.ask('/vachanas/50/words')).json()[0], { word: 'ಅಂಗದ ಲಯ', known: true });
+  } finally { await fresh.stop(); }
+});
+test('the general dictionaries: words of the vachanas are in the glossary, others are not, and meanings of a word keep their order', async () => {
+  const fresh = await start();
+  try {
+    const kittel = 'Kittel, 1894'; const alar = 'V. Krishna, Alar';
+    for (const [word, meaning, source] of [['ಕಾಯಕ', 'work', kittel], ['ಕಾಯಕ', 'labour', alar], ['ಭಕ್ತ', 'a devotee', kittel], ['ಭಕ್ತನೆ', 'something else', alar], ['ಗಣಕಯಂತ್ರ', 'a computer', alar],
+      ['ಸಮ್ಬನ್ಧ', 'union', kittel], ['ಅನು', 'fitness', kittel], ['ಅನುಭಾವ', 'experience', alar]]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source) VALUES (?, ?, ?)', word, meaning, source);
+    await fresh.db.insert('vachanas', { id: 60, vachana: 'ಸಂಬಂಧ ಅನುಭಾವ', vachanaid: 60, vachanakaara_id: 1, vachana_first_letter: 'ಸ' });
+    await fresh.app.site.changed(true);
+    assert.ok(await eventually(() => fresh.app.site.corpus.entries.length));
+    const { body } = await fresh.ask('/glossaries?q=ಕಾಯಕ');
+    assert.match(body, /ದುಡಿಮೆ[^]*work[^]*dsal\.uchicago\.edu[^]*labour[^]*alar\.ink[^]*ODbL/);
+    assert.match((await fresh.ask('/glossaries?q=ಸಂಬಂಧ')).body, /ಸಮ್ಬನ್ಧ<\/a>[^]*union/);
+    assert.doesNotMatch((await fresh.ask('/glossaries?q=ಗಣಕಯಂತ್ರ')).body, /a computer/);
+    const shown = async (w) => (await fresh.ask(`/words/${w}`)).json().meanings.map((m) => m.meaning);
+    assert.deepEqual(await shown('ಕಾಯಕವೇ'), ['ದುಡಿಮೆ', 'work', 'labour']);
+    assert.deepEqual(await shown('ಭಕ್ತನ'), ['a devotee', 'something else']);
+    assert.deepEqual(await shown('ಅನುಭಾವ'), ['experience']);
   } finally { await fresh.stop(); }
 });
 test('the glossary answers searches and cannot be listed', async () => {
@@ -290,7 +314,7 @@ test('only administrators get CSV and ZIP files', async () => {
     assert.match((await ask(p, { as: 'admin' })).headers['content-disposition'], /attachment/, p);
   }
   for (const p of ['/vachanas/download_vachana_csv', '/vachanakaaras/download_all_vachana_csv', '/word_lists/download_keyword_csv']) assert.equal((await ask(p)).statusCode, 301, p);
-  for (const p of ['/vachanas?vachana=ಕಾಯಕ', '/researches', '/phrases', '/vachanakaaras', '/word_lists']) {
+  for (const p of ['/vachanas?vachana=ಕಾಯಕ', '/research', '/phrases', '/vachanakaaras', '/word_lists']) {
     const r = await ask(`${p}${p.includes('?') ? '&' : '?'}format=csv`);
     assert.match(r.headers['content-type'], /html/, p);
     assert.doesNotMatch(r.body, />[^<]*(CSV|ZIP)/, p);

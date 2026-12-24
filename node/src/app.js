@@ -18,6 +18,7 @@ import adminRoutes from './routes/admin.js';
 import apiRoutes from './routes/api.js';
 import engageRoutes from './routes/engage.js';
 import feedbackRoutes from './routes/feedback.js';
+import nameReviewRoutes from './routes/name-review.js';
 import noteRoutes from './routes/notes.js';
 import removalRoutes from './routes/removal.js';
 import publicRoutes from './routes/public.js';
@@ -63,9 +64,11 @@ export async function buildApp({ db, config, mailer, literature }) {
   let glossary;
   let lexicon;
   let terms;
+  let headwords; // of the dictionary, which only an import changes
   let numbers;
   let timer;
   const forget = () => { cache.clear(); glossary = null; lexicon = null; terms = null; numbers = null; };
+  const byHead = (list, value) => { const m = new Map(); for (const x of list) { const k = headKey(x.word); if (!m.has(k)) m.set(k, []); m.get(k).push(value(x)); } return m; };
   const closing = new AbortController();
   let again = false;
   const recount = () => {
@@ -73,7 +76,7 @@ export async function buildApp({ db, config, mailer, literature }) {
     if (timer) { again = true; return; }
     timer = setTimeout(() => {
       again = false;
-      site.loading = loadCorpus(db, closing.signal).then((corpus) => { site.corpus = corpus; forget(); }, (e) => { if (!closing.signal.aborted) app.log.error(e); })
+      site.loading = loadCorpus(db, closing.signal).then((corpus) => { site.corpus = corpus; headwords = null; forget(); }, (e) => { if (!closing.signal.aborted) app.log.error(e); })
         .then(() => { timer = null; if (again && !closing.signal.aborted) recount(); });
     }, config.recountAfter ?? 5000).unref();
   };
@@ -96,15 +99,22 @@ export async function buildApp({ db, config, mailer, literature }) {
     },
     /** Glossary entries with the keys they are searched by. */
     /** The glossary and the dictionary by headword, spelt as headword() asks for them. */
-    lexicon: () => (lexicon ??= Promise.all([site.glossary(), db.all('SELECT DISTINCT word FROM dictionary')]).then(([own, rows]) => {
-      const byHead = (list, value) => { const m = new Map(); for (const x of list) { const k = headKey(x.word); if (!m.has(k)) m.set(k, []); m.get(k).push(value(x)); } return m; };
-      return { glossary: byHead(own, (g) => g), dictionary: byHead(rows, (r) => r.word) };
-    }).catch((e) => { lexicon = null; throw e; })),
+    lexicon: () => (lexicon ??= Promise.all([site.glossary(), headwords ??= db.all('SELECT DISTINCT word, source FROM dictionary').then((rows) => byHead(rows, (r) => r))])
+      .then(([own, dictionary]) => ({ glossary: byHead(own, (g) => g), dictionary })).catch((e) => { lexicon = null; headwords = null; throw e; })),
     glossary: () => (glossary ??= db.all("SELECT id, word, meanings FROM glossaries WHERE word > '' ORDER BY word")
       .then((rows) => rows.map((g) => ({ id: g.id, word: g.word.trim(), meanings: (g.meanings ?? '').trim(), key: wordKey(g.word), fold: fold(g.word) })).sort((x, y) => (x.key < y.key ? -1 : 1)))),
-    /** The glossary together with the printed glossaries that the site's settings credit. */
-    terms: () => (terms ??= Promise.all([site.glossary(), ...Object.keys(literature.dictionaries ?? {}).map((s) => db.all('SELECT word, meaning AS meanings, source, page FROM dictionary WHERE source = ? ORDER BY id', s))])
-      .then(([own, ...books]) => [...own, ...books.flat().map((g) => ({ ...g, key: wordKey(g.word), fold: fold(g.word) }))]).catch((e) => { terms = null; throw e; })),
+    /** The glossary, then the printed glossaries that the site's settings credit, then the words of the texts from the general dictionaries.
+        Entries of the last have no meanings here, because they are long: meaningsOf() reads them. */
+    terms: () => (terms ??= Promise.all([site.glossary(), ...Object.entries(literature.dictionaries ?? {}).filter(([, d]) => !d.general).map(([s]) => db.all('SELECT word, meaning AS meanings, source, page FROM dictionary WHERE source = ? ORDER BY id', s))])
+      .then(([own, ...books]) => [...own, ...books.flat().map((g) => ({ ...g, key: wordKey(g.word), fold: fold(g.word) })),
+        ...Object.keys(literature.dictionaries ?? {}).filter((s) => literature.dictionaries[s].general).flatMap((s) => site.corpus.entries.filter((e) => e[2] === s))
+          .map(([id, word, source]) => ({ entry: Number(id), word, source, key: headKey(word), fold: fold(word) }))]).catch((e) => { terms = null; throw e; })),
+    /** The same entries, with the meanings that terms() leaves out. */
+    async meaningsOf(list) {
+      const ids = list.filter((g) => g.entry).map((g) => g.entry);
+      const text = new Map(ids.length ? (await db.all(`SELECT id, meaning FROM dictionary WHERE id IN (${ids.map(() => '?')})`, ...ids)).map((r) => [r.id, r.meaning]) : []);
+      return list.map((g) => (g.entry ? { ...g, meanings: text.get(g.entry) ?? '' } : g));
+    },
     /** Vachanas by "volume:number", as printed books refer to them. Null where a number is not unique. */
     numbers: () => (numbers ??= db.all('SELECT v.id, v.vachanaid AS n, b.book_volume AS volume FROM vachanas v JOIN vachanakaaras p ON p.id = v.vachanakaara_id JOIN reference_books b ON b.id = p.reference_book_id WHERE v.vachanaid IS NOT NULL').then((rows) => {
       const m = new Map();
@@ -177,7 +187,8 @@ export async function buildApp({ db, config, mailer, literature }) {
     let locale = req.raw.locale;
     let changed = false;
     if (u.searchParams.has('locale')) { locale = u.searchParams.get('locale') === 'en' ? 'en' : u.searchParams.get('locale') === 'kn' ? 'kn' : locale; u.searchParams.delete('locale'); changed = true; }
-    const m = u.pathname.match(/^\/(vachanas|vachanakaaras|researches)\/([^/]+)(\/cite)?\/?$/);
+    if (/^\/researches(\/|$)/.test(u.pathname)) { u.pathname = u.pathname.replace('/researches', '/research'); changed = true; }
+    const m = u.pathname.match(/^\/(vachanas|vachanakaaras|research)\/([^/]+)(\/cite)?\/?$/);
     if (m) {
       const extra = ['id', 'start_letter'].filter((k) => u.searchParams.has(k));
       for (const k of extra) u.searchParams.delete(k);
@@ -202,7 +213,7 @@ export async function buildApp({ db, config, mailer, literature }) {
     // The text of the day changes at midnight in India.
     if (day !== istDate()) { day = istDate(); cache.clear(); }
 
-    if (req.method === 'GET') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
       const to = await oneAddress(req);
       if (to) return reply.redirect(to, 301);
     }
@@ -227,11 +238,11 @@ export async function buildApp({ db, config, mailer, literature }) {
     req.c = context(site, req, { locale, user, flash, cookies });
   });
 
-  // A preview takes nothing in but words to look up, feedback, suggestions and requests for removal, which nobody sees before a reviewer.
+  // A preview takes nothing in but words to look up, feedback, suggestions and requests for removal, which nobody sees before a reviewer, and the answers of the scholar with the private address.
   if (config.preview) {
     app.addHook('preValidation', async (req, reply) => {
       const path = req.routeOptions.url ?? '';
-      if (req.method === 'POST' ? ['/glossaries/search', '/feedback', '/suggestions', '/reading-lists', '/removal-request'].includes(path) : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
+      if (req.method === 'POST' ? ['/glossaries/search', '/feedback', '/suggestions', '/reading-lists', '/removal-request', '/name-review/:key/:n'].includes(path) : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
       return reply.code(403).page(errorPage(req.c, 'preview'));
     });
   }
@@ -297,7 +308,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   });
 
   shareRoutes(app, site);
-  for (const routes of [publicRoutes, researchRoutes, noteRoutes, feedbackRoutes, engageRoutes, removalRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
+  for (const routes of [publicRoutes, researchRoutes, noteRoutes, feedbackRoutes, engageRoutes, removalRoutes, nameReviewRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
   return app;
 }
 

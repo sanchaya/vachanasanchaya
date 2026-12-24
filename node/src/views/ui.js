@@ -8,8 +8,13 @@ export const shorten = (s, n) => ([...s].length > n ? `${[...s].slice(0, n).join
 
 export const segmented = (label, items) => html`<nav class="segmented" aria-label="${label}">${items.filter(Boolean).map(([text, href, on]) => html`<a href="${href}"${on ? html` aria-current="page"` : ''}>${text}</a>`)}</nav>`;
 
-export const RESEARCH = [['/researches', 'ಪದಗಳು', 'Words'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare']];
-export const researchTabs = (c, on) => segmented(c.t('ಸಂಶೋಧನಾ ಸಾಧನಗಳು', 'Research tools'), RESEARCH.map(([p, kn, en]) => [c.t(kn, en), c.href(p), p === on]));
+/** The menu beside the pages of a section. Each item: address, Kannada, English, icon. */
+export const sideMenu = (c, label, items, on) => html`<nav class="side" aria-label="${label}">${items.filter(Boolean).map(([p, kn, en, i]) => html`<a href="${c.href(p)}"${p === on ? html` aria-current="page"` : ''}>${icon(i)}<span>${c.t(kn, en)}</span></a>`)}</nav>`;
+/** The research tools, then what scholars add to them: their work, and ways to join in. */
+export const researchTabs = (c, on, { theses, weeklyWords } = c.site.literature) => sideMenu(c, c.t('ಸಂಶೋಧನೆ', 'Research'), [
+  ['/research', 'ಪದಗಳು', 'Words', 'text'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'search'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage', 'chart'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases', 'note'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare', 'people'],
+  theses && ['/theses', 'ಪ್ರಬಂಧಗಳು', 'Theses', 'book'], ['/cited-by', 'ಉಲ್ಲೇಖಿಸಿದ ಸಂಶೋಧನೆ', 'Cited by', 'quote'], ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'],
+  weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week', 'spark'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part', 'edit']], on);
 
 export const MODES = [
   ['exact_search', 'ಪೂರ್ಣ ಪದ', 'Whole word', 'exact'], ['starts', 'ಪದದ ಆರಂಭ', 'Word begins with', 'starts'],
@@ -104,7 +109,7 @@ export function bars(caption, heads, rows, lang) {
 }
 
 export const roman = (word) => html`<span class="roman" lang="kn-Latn">${romanize(word)}</span>`;
-export const wordPath = (word) => `/researches/${encodeURIComponent(word)}`;
+export const wordPath = (word) => `/research/${encodeURIComponent(word)}`;
 export const csv = (rows) => `\ufeff${rows.map((r) => r.map((v) => {
   let s = String(v ?? '');
   if (/^[=+\-@\t\r]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`; // spreadsheets would run it as a formula
@@ -121,7 +126,7 @@ export function termText(c, text, numbers) {
     const out = []; let at = 0;
     for (const m of s.matchAll(/([೦-೯]+:[೦-೯]+)|(?<=\(ನೋಡಿ:)([^)]+)/g)) {
       out.push(s.slice(at, m.index));
-      if (m[1]) { const id = numbers.get(m[1]); out.push(id ? html`<a href="${c.href(`/vachanas/${id}`)}">${m[1]}</a>` : m[1]); }
+      if (m[1]) { const id = numbers?.get(m[1]); out.push(id ? html`<a href="${c.href(`/vachanas/${id}`)}">${m[1]}</a>` : m[1]); }
       else out.push(m[2].split(',').map((w, i) => html`${i ? ',' : ''}${/[೦-೯]/.test(w) ? w : html` <a href="${c.href(`/glossaries?q=${encodeURIComponent(w.trim())}`)}">${w.trim()}</a>`}`));
       at = m.index + m[0].length;
     }
@@ -139,5 +144,5 @@ export function hiddenLabel(c, { source }) {
 /** Where an entry comes from: the book, the printed page and the licence, each as a link. */
 export function sourceLine(c, { source, page }) {
   const book = c.site.literature.dictionaries?.[source];
-  return html`${book ? html`<a href="${c.href(`/books/read/${book.read}`)}">${source}</a>` : source}${page ? html`, ${book ? html`<a href="${book.page(page)}">${c.t('ಪುಟ', 'page')} ${c.n(page)}</a>` : `${c.t('ಪುಟ', 'page')} ${c.n(page)}`}` : ''}${book?.licence ? html`, <a href="${book.licence[1]}" rel="license">${book.licence[0]}</a>` : ''}`;
+  return html`${book ? html`<a href="${book.url ?? c.href(`/books/read/${book.read}`)}">${source}</a>` : source}${page ? html`, ${book ? html`<a href="${book.page(page)}">${c.t('ಪುಟ', 'page')} ${c.n(page)}</a>` : `${c.t('ಪುಟ', 'page')} ${c.n(page)}`}` : ''}${book?.licence ? html`, <a href="${book.licence[1]}" rel="license">${book.licence[0]}</a>` : ''}`;
 }

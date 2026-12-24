@@ -12,9 +12,9 @@ const entries = JSON.parse(readFileSync(file, 'utf8')).map((e) => [squish(e.word
 const bad = entries.findIndex(([word, meaning, source]) => !word || word.length > 255 || !meaning || !source || source.length > 50);
 if (!entries.length || bad >= 0) throw new Error(entries.length ? `Entry ${bad + 1} needs a word, a meaning and a source of at most 50 letters. Nothing was changed.` : 'The file has no entries.');
 const db = await openDb(address);
-if (await db.value("SELECT value FROM meta WHERE name = 'content'") === undefined) await db.run("INSERT INTO meta (name, value) VALUES ('content', 1)");
+for (const name of ['content', 'texts']) if (await db.value('SELECT value FROM meta WHERE name = ?', name) === undefined) await db.run('INSERT INTO meta (name, value) VALUES (?, 1)', name);
 const done = await db.batch([
-  ["UPDATE meta SET value = value + 1 WHERE name = 'content'"], // a running site forgets its old pages
+  ["UPDATE meta SET value = value + 1 WHERE name IN ('content', 'texts')"], // a running site forgets its old pages and looks up its words again
   ...[...new Set(entries.map((e) => e[2]))].map((source) => ['DELETE FROM dictionary WHERE source = ?', source]),
   ...entries.map((e) => ['INSERT INTO dictionary (word, meaning, source, page) VALUES (?, ?, ?, ?)', ...e]),
 ]);

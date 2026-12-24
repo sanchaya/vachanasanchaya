@@ -62,9 +62,11 @@ as_site() { runuser -u vachana -- "$@"; }
 as_site npm run import -- mysql://mover:PASSWORD@127.0.0.1:3307/vachana $DB
 as_site npm run import-dictionary -- /srv/classical-kannada/texts/lex $DB
 as_site env DATABASE=$DB npm run repair-text -- /srv/vachana-data/repair.csv --apply
+curl -fL -o /tmp/alar.yml https://raw.githubusercontent.com/alar-dict/data/master/alar.yml
+as_site npm run import-alar -- /tmp/alar.yml $DB
 ```
 
-Compare the counts the import prints with the Rails site. `repair.csv` lists every corrected word and those a person should decide. Without the dictionary, words have fewer meanings. Afterwards, remove the MySQL user: `DROP USER 'mover'@'127.0.0.1';`.
+Compare the counts the import prints with the Rails site. `repair.csv` lists every corrected word and those a person should decide. Without the dictionaries, words have fewer meanings. Import Alar after `repair-text`, which takes every word of the dictionary as correct. Afterwards, remove the MySQL user: `DROP USER 'mover'@'127.0.0.1';`.
 
 If nobody can sign in as an administrator, make one with `npm run create-admin` ([README](../README.md)).
 
