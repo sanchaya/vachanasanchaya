@@ -65,9 +65,9 @@ ${site.config.googleVerification && html`<meta name="google-site-verification" c
 <link rel="alternate" hreflang="kn" href="${link('kn')}">
 <link rel="alternate" hreflang="en" href="${link('en')}">
 <link rel="alternate" hreflang="x-default" href="${link('kn')}">
-<meta property="og:title" content="${full}"><meta property="og:site_name" content="${name}"><meta property="og:description" content="${about}"><meta property="og:type" content="${data && title ? 'article' : 'website'}"><meta property="og:locale" content="${t('kn_IN', 'en_IN')}"><meta property="og:locale:alternate" content="${t('en_IN', 'kn_IN')}">
+<meta property="og:title" content="${full}"><meta property="og:site_name" content="${literature.name[1]} — ${literature.name[0]}"><meta property="og:description" content="${about}"><meta property="og:type" content="${data && title ? 'article' : 'website'}"><meta property="og:locale" content="${t('kn_IN', 'en_IN')}"><meta property="og:locale:alternate" content="${t('en_IN', 'kn_IN')}">
 <meta property="og:url" content="${link(c.locale, here)}"><meta property="og:image" content="${image}">${picture ? html`<meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${full}">` : ''}
-<meta name="twitter:card" content="${picture || logo ? 'summary_large_image' : 'summary'}">
+<meta name="twitter:card" content="${picture || logo ? 'summary_large_image' : 'summary'}"><meta name="twitter:title" content="${full}">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
 ${logo ? html`<link rel="icon" href="${c.iconFile('logo.png')}" type="image/png">` : html`<link rel="icon" href="/icon.svg" type="image/svg+xml">`}<link rel="apple-touch-icon" href="${c.iconFile('180.png')}"><link rel="manifest" href="${href('/manifest.webmanifest')}"><meta name="apple-mobile-web-app-title" content="${name}">

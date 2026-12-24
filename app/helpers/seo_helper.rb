@@ -49,7 +49,7 @@ module SeoHelper
       title:       page_title,
       description: page_description,
       url:         page_canonical,
-      site_name:   SITE_NAME,
+      site_name:   "#{ENGLISH_TITLE} — #{SITE_NAME}",
       locale:      I18n.locale == :en ? "en_US" : "kn_IN",
       type:        "website",
       image:       "#{SITE_URL}/og-image.png"

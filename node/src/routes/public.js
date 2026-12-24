@@ -55,9 +55,9 @@ export default async function publicRoutes(app, site) {
     const poets = [...site.corpus.poets.values()].sort((a, b) => b.docs - a.docs).slice(0, 8);
     return reply.page(layout(c, {
       active: '/', canonical: '/', wide: true,
-      data: { '@context': 'https://schema.org', '@type': 'WebSite', name: site.literature.name[0], alternateName: site.literature.seo?.otherNames ?? site.literature.name[1], description: site.literature.seo?.description[c.en ? 1 : 0], url: site.config.siteUrl, inLanguage: ['kn', 'en'],
+      data: { '@context': 'https://schema.org', '@type': 'WebSite', name: site.literature.name[1], alternateName: [site.literature.name[0], ...(site.literature.seo?.otherNames ?? [])], description: site.literature.seo?.description[c.en ? 1 : 0], url: site.url('/'), inLanguage: ['kn', 'en'],
         potentialAction: { '@type': 'SearchAction', target: site.url(`/vachanas?vachana={q}`), 'query-input': 'required name=q' } },
-      body: html`<div class="front"><section class="hero"><h1>${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ', 'Search the vachanas')}</h1>
+      body: html`<div class="front"><section class="hero"><h1>${c.name} <span class="other-name" lang="${c.t('en', 'kn')}">${site.literature.name[c.en ? 0 : 1]}</span></h1>
         <form action="${c.href('/vachanas')}" class="hero-form">${searchField(c, { label: c.t('ಪದ ಅಥವಾ ಸಾಲು', 'A word or a phrase'), placeholder: `${c.t('ಉದಾ:', 'For example')} ${site.literature.hint}`, big: true })}
           <div class="filters">${matchSelect(c, 'like_search')}${poetSelect(c)}<p class="quiet">${c.t(`${c.n(size.poets)} ವಚನಕಾರರ ${c.n(size.docs)} ವಚನಗಳು, ${c.n(size.tokens)} ಪದಗಳು. ಕನ್ನಡದಲ್ಲಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `${c.n(size.docs)} vachanas by ${c.n(size.poets)} poets, ${c.n(size.tokens)} words in all. Type in Kannada or in Latin letters.`)}${week ? html` <a href="${c.href('/word-of-the-week')}">${c.t('ವಾರದ ಪದ', 'Word of the week')}: <span lang="kn">${week.word}</span></a>` : ''}</p></div>${poetTags(c)}</form>
         <div class="tabbed"><fieldset class="segmented"><legend class="sr">${c.t('ಏನನ್ನು ತೋರಿಸಬೇಕು', 'What to show')}</legend>${[c.t('ಮೊದಲ ಅಕ್ಷರ', 'First letter'), c.t('ವಚನಕಾರರು', 'Vachanakaras'), c.t('ಸಂಶೋಧನೆಗೆ', 'For research')].map((name, i) => html`<label><input type="radio" name="tab"${i ? '' : html` checked`}><span>${name}</span></label>`)}</fieldset>
