@@ -18,6 +18,7 @@
     "import-books": "node --disable-warning=ExperimentalWarning scripts/import-books.js",
     "import-glossary": "node --disable-warning=ExperimentalWarning scripts/import-glossary.js",
     "import-dictionary": "node --disable-warning=ExperimentalWarning scripts/import-dictionary.js",
+    "import-alar": "node --disable-warning=ExperimentalWarning scripts/import-alar.js",
     "create-admin": "node --disable-warning=ExperimentalWarning scripts/create-admin.js",
     "pretest": "npm run build",
     "test": "node --disable-warning=ExperimentalWarning --test"

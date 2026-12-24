@@ -31,6 +31,7 @@ To begin without an old database, run `npm run create-admin -- "Name" name@examp
 | `npm run import -- FROM TO` | Copies a database into a new one. Each side is a SQLite file or a `mysql://` address. |
 | `npm run create-admin -- "Name" EMAIL` | Makes an administrator. |
 | `npm run import-dictionary -- FOLDER DATABASE` | Adds word meanings from Kittel's dictionary, from the `texts/lex` folder of the classical-kannada repository. |
+| `npm run import-alar -- FILE DATABASE` | Adds word meanings from Alar, V. Krishna's Kannada-English dictionary, from its file [alar.yml](https://github.com/alar-dict/data). |
 | `npm test` | Runs the tests on made-up texts. |
 | `node bench/load.js` | Runs the load test. See [Databases](docs/databases.md). |
 
