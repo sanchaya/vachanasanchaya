@@ -50,6 +50,21 @@ The form refuses robots, forms sent within three seconds, more than three links,
 
 On a preview, set `INBOX` to the path of a small file of its own. `npm run suggestions -- INBOX` prints what has arrived. `npm run suggestions -- INBOX DATABASE` moves it into the database of the real site, each entry once, where it waits for a reviewer.
 
+### Requests for removal
+
+The foot of every page links to `/removal-request`, where anyone can ask for something to be taken off the site. A request waits under **Requests for removal**, and only administrators see it. No email announces it, so look at the overview regularly. The page promises a reply in 15 to 20 days and also gives info@sanchaya.org.
+
+- **Nothing is hidden by itself.** Remove the vachana, book or text on its own page in the admin, then set the request to Removed or Kept and write down what was done and why.
+- A request that comes by letter or email can be entered with New.
+- **Delete** removes the request with the details of the person for good. Unlike other records, no copy stays in the activity log.
+- On a preview, requests go to the `INBOX` file with the corrections above.
+
+### Terms of use and the non-commercial statement
+
+`/terms` says that nobody owns the text of the vachanas and that the printed volumes are used under CC BY-SA 3.0, and that meanings from printed glossaries are credited to their books. Change it under Pages.
+
+The foot of every page says that the project is non-commercial. It describes how the site is run and puts no limit on others, because CC0 and GPLv3 both allow commercial use. It also asks people who use the content to cite the site. That is a request, not a condition. With `AMAZON_TAG` set, `/terms` carries the sentence that Amazon requires, word for word. Keep it if you write your own text for that page.
+
 ### Reading lists, word of the week, research and reviews
 
 - **Reading lists.** A teacher saves vachanas and presses "Share with a class" on the Saved page. That link works at once and holds only the numbers of the vachanas. A list with a title and a note waits under Reading lists until an administrator sets it to "Shown to everyone".

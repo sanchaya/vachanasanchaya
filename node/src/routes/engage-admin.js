@@ -2,10 +2,12 @@ import { seenHash, sideBySide } from '../edit.js';
 import { html, icon } from '../html.js';
 import { ROLES } from '../security.js';
 import { now, squish } from '../text.js';
+import { REASONS } from './removal.js';
 import { empty, firstLine, pageNumber, pager, segmented, shorten, vachanaPath, verse } from '../views/ui.js';
 
 const SHOWN = [['pending', 'ಕಾಯುತ್ತಿದೆ, ಯಾರಿಗೂ ಕಾಣುವುದಿಲ್ಲ', 'Waiting, nobody sees it'], ['accepted', 'ಎಲ್ಲರಿಗೂ ತೋರಿಸು', 'Shown to everyone'], ['declined', 'ತೋರಿಸಬೇಡ', 'Not shown']];
 const status = { name: 'status', label: ['ಸ್ಥಿತಿ', 'Status'], kind: 'choice', options: SHOWN, required: true };
+const ASKED = [['pending', 'ಕಾಯುತ್ತಿದೆ', 'Waiting'], ['removed', 'ತೆಗೆಯಲಾಗಿದೆ', 'Removed'], ['kept', 'ಉಳಿಸಿಕೊಳ್ಳಲಾಗಿದೆ', 'Kept']];
 const STATE = "CASE x.status WHEN 'accepted' THEN 'ಕಾಣುತ್ತಿದೆ / Shown' WHEN 'declined' THEN 'ತೋರಿಸುವುದಿಲ್ಲ / Not shown' ELSE 'ಕಾಯುತ್ತಿದೆ / Waiting' END";
 
 /** Records that use the common lists and forms of the admin. */
@@ -17,6 +19,14 @@ export const ENGAGE_ENTITIES = {
       { name: 'name', label: ['ಮಾಡಿದವರು', 'Made by'], max: 120 }, { name: 'affiliation', label: ['ಸಂಸ್ಥೆ ಅಥವಾ ಊರು', 'Institution or place'], max: 200 }, { name: 'email', label: ['ಇಮೇಲ್ (ಸಾರ್ವಜನಿಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ)', 'Email (never shown to visitors)'], max: 200 },
       { name: 'credit', label: ['ಹೆಸರು ತೋರಿಸಲು ಒಪ್ಪಿದ್ದಾರೆಯೇ?', 'Did they agree to be named?'], kind: 'choice', options: [['0', 'ಇಲ್ಲ', 'No'], ['1', 'ಹೌದು', 'Yes']], required: true }],
     list: `SELECT x.id, x.title, ${STATE} AS note, NULL AS number FROM reading_lists x`, find: ['x.title', 'x.name'], page: (l) => `/reading-lists/${l.id}`,
+  },
+  removal_requests: {
+    type: 'RemovalRequest', name: ['ತೆಗೆದುಹಾಕಲು ಮನವಿಗಳು', 'Requests for removal'], one: ['ಮನವಿ', 'Request'], private: true,
+    fields: [{ name: 'status', label: ['ಸ್ಥಿತಿ (ವಿಷಯವನ್ನು ಅದರ ಪುಟದಲ್ಲಿ ನೀವೇ ತೆಗೆಯಬೇಕು)', 'Status (you remove the item itself on its own page)'], kind: 'choice', options: ASKED, required: true },
+      { name: 'item', label: ['ಯಾವುದನ್ನು ತೆಗೆಯಬೇಕು', 'What should be removed'], kind: 'area', required: true }, { name: 'reason', label: ['ಕಾರಣ', 'Reason'], kind: 'choice', options: REASONS, required: true },
+      { name: 'details', label: ['ವಿವರಣೆ', 'Explanation'], kind: 'area', required: true }, { name: 'name', label: ['ಕೇಳಿದವರು', 'Asked by'], max: 120, required: true }, { name: 'email', label: ['ಇಮೇಲ್ (ಸಾರ್ವಜನಿಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ)', 'Email (never shown to visitors)'], max: 200 },
+      { name: 'decision', label: ['ಏನು ಮಾಡಲಾಯಿತು, ಏಕೆ (ಸಾರ್ವಜನಿಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ)', 'What was done and why (never shown to visitors)'], kind: 'area' }],
+    list: "SELECT x.id, x.item AS title, CASE x.status WHEN 'removed' THEN 'ತೆಗೆಯಲಾಗಿದೆ / Removed' WHEN 'kept' THEN 'ಉಳಿಸಿಕೊಳ್ಳಲಾಗಿದೆ / Kept' ELSE 'ಕಾಯುತ್ತಿದೆ / Waiting' END AS note, NULL AS number FROM removal_requests x", find: ['x.item', 'x.name', 'x.email'],
   },
   weekly_words: {
     type: 'WeeklyWord', name: ['ವಾರದ ಪದ', 'Word of the week'], one: ['ವಾರದ ಪದ', 'Word of the week'],
@@ -49,7 +59,7 @@ export const ENGAGE_ENTITIES = {
   },
 };
 export const ENGAGE_NAV = [
-  ['/admin/suggestions', 'ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Suggested corrections', 'edit'], ['/admin/reading_lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'], ['/admin/weekly_words', 'ವಾರದ ಪದ', 'Word of the week', 'spark'],
+  ['/admin/suggestions', 'ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Suggested corrections', 'edit'], ['/admin/reading_lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'], ['/admin/weekly_words', 'ವಾರದ ಪದ', 'Word of the week', 'spark'], ['/admin/removal_requests', 'ತೆಗೆದುಹಾಕಲು ಮನವಿಗಳು', 'Requests for removal', 'shield'],
   ['/admin/voices', 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಹಭಾಗಿಗಳು', 'Reviews and partners', 'heart'], ['/admin/citing_works', 'ತಾಣ ಬಳಸಿದ ಸಂಶೋಧನೆ', 'Research that cites us', 'quote'], ['/admin/theses', 'ಸಂಶೋಧನ ಪ್ರಬಂಧಗಳು', 'Theses', 'book'],
 ];
 

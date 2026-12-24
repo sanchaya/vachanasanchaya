@@ -105,6 +105,7 @@ ${body}
     <div class="foot-about">
       <p><a href="https://sanchaya.org">${t('ಸಂಚಯ', 'Sanchaya')}</a><a href="https://sanchi.org">${t('ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನ', 'Sanchi Foundation')}</a>${(literature.social ?? []).map(([to, kn, en, mark]) => html`<a class="social" href="${to}" aria-label="${t(kn, en)}" title="${t(kn, en)}">${icon(mark)}</a>`)}</p>
       <p>${literature.licence?.(c)}${t('ತಂತ್ರಾಂಶ:', 'Software:')} <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="license">GPLv3</a>.</p>
+      <p class="foot-terms">${t('ಇದು ವಾಣಿಜ್ಯೇತರ ಯೋಜನೆ, ಲಾಭಕ್ಕಾಗಿ ನಡೆಸುತ್ತಿಲ್ಲ.', 'This is a non-commercial project, not run for profit.')} ${t(`ಇಲ್ಲಿನ ವಿಷಯವನ್ನು ಉಚಿತವಾಗಿ ಬಳಸಿ. ಬಳಸಿದಾಗ ${name} ತಾಣವನ್ನು ಉಲ್ಲೇಖಿಸಿ, ಈ ಯೋಜನೆಯನ್ನು ಮುಂದುವರಿಸಲು ನೆರವಾಗಿ.`, `The content is free to use. When you use it, please cite ${name}, to help us keep this project active.`)} ${literature.terms ? html`<a href="${href('/terms')}">${t('ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use')}</a> ` : ''}<a href="${href('/removal-request')}">${t('ತೆಗೆದುಹಾಕಲು ಮನವಿ', 'Ask for something to be removed')}</a></p>
     </div>
   </div>
 </footer>

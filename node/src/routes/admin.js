@@ -65,7 +65,7 @@ const ENTITIES = {
   ...ENGAGE_ENTITIES,
 };
 const bookKinds = (c) => [['', c.t('ವರ್ಗವಿಲ್ಲ', 'No category')], ...Object.entries(c.site.literature.bookCategories ?? {}).map(([v, names]) => [v, c.t(...names)])];
-const PAGES = [['about', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About', '/about_us'], ['help', 'ಸಹಾಯ', 'Help', '/help']];
+const PAGES = [['about', 'ನಮ್ಮ ಬಗ್ಗೆ', 'About', '/about_us'], ['help', 'ಸಹಾಯ', 'Help', '/help'], ['terms', 'ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use', '/terms']];
 const PAGE_FIELDS = ['title', 'body'];
 const BROKEN = ['õ', 'ø', 'À', 'Õ', 'ý', '\ufffd'];
 
@@ -125,6 +125,7 @@ export default async function adminRoutes(app, site) {
     const waiting = [
       [await count('SELECT COUNT(*) FROM review_vachanas WHERE published IS NULL'), 'ಪ್ರಕಟಿಸಬೇಕಾದ ಪರಿಶೀಲನೆಗಳು', 'Reviews to publish', '/admin/review'],
       [await count("SELECT COUNT(*) FROM suggestions WHERE status = 'pending'"), 'ಸೂಚಿಸಿದ ತಿದ್ದುಪಡಿಗಳು', 'Suggested corrections', '/admin/suggestions'],
+      [await count("SELECT COUNT(*) FROM removal_requests WHERE status = 'pending'"), 'ತೆಗೆದುಹಾಕಲು ಮನವಿಗಳು', 'Requests for removal', '/admin/removal_requests'],
       [await count("SELECT COUNT(*) FROM reading_lists WHERE status = 'pending'"), 'ಒಪ್ಪಬೇಕಾದ ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists to approve', '/admin/reading_lists'],
       [await count("SELECT COUNT(*) FROM user_feedbacks WHERE status = 'pending'"), 'ಓದುಗರ ಸಂದೇಶಗಳು', 'Reader reports', '/admin/feedbacks'],
       [await count("SELECT COUNT(*) FROM users WHERE status = 'pending'"), 'ಖಾತೆ ಕೇಳಿದವರು', 'Requests for an account', '/admin/users?show=pending'],
@@ -168,13 +169,13 @@ ${value}</textarea></label>`;
     const base = `/admin/${key}`;
     const names = e.fields.map((f) => f.name);
     const editor = async (c, row, id, problem) => page(c, base, id ? c.t('ತಿದ್ದು', 'Edit') : c.t('ಹೊಸದು', 'New'), html`<p><a class="backlink" href="${c.href(base)}">${icon('back')}${c.t(...e.name)}</a></p>
-      <div class="results-head"><h1>${id ? c.t(`${e.one[0]} ತಿದ್ದು`, `Edit ${e.one[1].toLowerCase()}`) : c.t(`ಹೊಸ ${e.one[0]}`, `New ${e.one[1].toLowerCase()}`)}</h1>${id ? html`<div class="actions"><a class="button button-plain" href="${c.href(e.page({ ...row, id }))}">${c.t('ಪುಟ ನೋಡಿ', 'View page')}</a>${key === 'vachanas' ? html`<a class="button button-plain" href="${c.href(`${base}/${id}/history`)}">${icon('clock')}${c.t('ಹಿಂದಿನ ಆವೃತ್ತಿಗಳು', 'History')}</a>` : ''}</div>` : ''}</div>
+      <div class="results-head"><h1>${id ? c.t(`${e.one[0]} ತಿದ್ದು`, `Edit ${e.one[1].toLowerCase()}`) : c.t(`ಹೊಸ ${e.one[0]}`, `New ${e.one[1].toLowerCase()}`)}</h1>${id ? html`<div class="actions">${e.page ? html`<a class="button button-plain" href="${c.href(e.page({ ...row, id }))}">${c.t('ಪುಟ ನೋಡಿ', 'View page')}</a>` : ''}${key === 'vachanas' ? html`<a class="button button-plain" href="${c.href(`${base}/${id}/history`)}">${icon('clock')}${c.t('ಹಿಂದಿನ ಆವೃತ್ತಿಗಳು', 'History')}</a>` : ''}</div>` : ''}</div>
       ${problem ? html`<p class="notice notice-bad" role="alert">${problem}</p>` : ''}
       <form method="post" action="${c.href(id ? `${base}/${id}` : base)}" class="stack" data-guard>${id ? html`<input type="hidden" name="seen" value="${seenHash(row, names)}">` : ''}
       ${await Promise.all(e.fields.filter((f) => !f.extra).map((f) => input(c, f, row[f.name])))}
       ${e.fields.some((f) => f.extra) ? html`<details class="disclosure"${row.book_id ? html` open` : ''}><summary>${c.t('ದೀರ್ಘ ಕೃತಿಯ ಭಾಗವಾಗಿದ್ದರೆ', 'If this is part of a longer work')}</summary><div class="stack">${await Promise.all(e.fields.filter((f) => f.extra).map((f) => input(c, f, row[f.name])))}</div></details>` : ''}
       <div class="actions"><button class="button">${c.t('ಉಳಿಸು', 'Save')}</button></div></form>
-      ${id ? html`<section class="danger"><h2>${c.t('ಅಳಿಸು', 'Delete')}</h2><p class="quiet">${c.t('ಅಳಿಸಿದ ದಾಖಲೆಯ ಪ್ರತಿ ಚಟುವಟಿಕೆಯ ಪಟ್ಟಿಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.', 'A copy of the deleted record stays in the activity log.')}</p>${post(c, `${base}/${id}/delete`, c.t('ಅಳಿಸು', 'Delete'), { danger: true, confirm: c.t('ಇದನ್ನು ಅಳಿಸಬೇಕೇ? ತಾಣದಿಂದ ಕಣ್ಮರೆಯಾಗುತ್ತದೆ.', 'Delete this? It will disappear from the site.') })}</section>` : ''}`);
+      ${id ? html`<section class="danger"><h2>${c.t('ಅಳಿಸು', 'Delete')}</h2><p class="quiet">${e.private ? c.t('ಕೇಳಿದವರ ವಿವರಗಳೂ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿಹೋಗುತ್ತವೆ. ಯಾವ ಪ್ರತಿಯೂ ಉಳಿಯುವುದಿಲ್ಲ.', 'The details of the person who asked are deleted for good. No copy is kept.') : c.t('ಅಳಿಸಿದ ದಾಖಲೆಯ ಪ್ರತಿ ಚಟುವಟಿಕೆಯ ಪಟ್ಟಿಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.', 'A copy of the deleted record stays in the activity log.')}</p>${post(c, `${base}/${id}/delete`, c.t('ಅಳಿಸು', 'Delete'), { danger: true, confirm: c.t('ಇದನ್ನು ಅಳಿಸಬೇಕೇ? ತಾಣದಿಂದ ಕಣ್ಮರೆಯಾಗುತ್ತದೆ.', 'Delete this? It will disappear from the site.') })}</section>` : ''}`);
 
     app.get(base, only, async (req, reply) => {
       const { c, query } = req;
@@ -227,7 +228,7 @@ ${value}</textarea></label>`;
       const old = await db.get(`SELECT * FROM ${key} WHERE id = ?`, Number(req.params.id) || 0);
       if (!old) return reply.go(base);
       if (e.inUse && await e.inUse(db, old.id)) return back(c, reply, `${base}/${old.id}/edit`, ...e.inUseText, 'error');
-      await db.batch([[`DELETE FROM ${key} WHERE id = ?`, old.id], ['INSERT INTO activities (trackable_id, trackable_type, owner_id, owner_type, `key`, parameters, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', old.id, e.type, c.user.id, 'User', `${e.type.toLowerCase()}.delete`, JSON.stringify(old), now(), now()]]);
+      await db.batch([[`DELETE FROM ${key} WHERE id = ?`, old.id], ['INSERT INTO activities (trackable_id, trackable_type, owner_id, owner_type, `key`, parameters, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', old.id, e.type, c.user.id, 'User', `${e.type.toLowerCase()}.delete`, e.private ? null : JSON.stringify(old), now(), now()]]);
       await site.changed(e.texts);
       return back(c, reply, base, 'ಅಳಿಸಲಾಗಿದೆ.', 'Deleted.');
     });
@@ -507,7 +508,7 @@ ${value}</textarea></label>`;
   app.get('/admin/pages', only, async (req, reply) => {
     const { c } = req;
     const own = new Set((await db.all("SELECT slug, locale FROM static_pages WHERE body > ''")).map((p) => `${p.slug}.${p.locale}`));
-    return reply.page(page(c, '/admin/pages', c.t('ಪುಟಗಳು', 'Pages'), html`<h1>${c.t('ಪುಟಗಳು', 'Pages')}</h1><p class="lead">${c.t('ಇಲ್ಲಿ ಬರೆದ ಪಠ್ಯ ತಾಣದ ಮೂಲ ಪಠ್ಯದ ಬದಲು ಕಾಣುತ್ತದೆ. ಖಾಲಿ ಬಿಟ್ಟರೆ ಮೂಲ ಪಠ್ಯ ಮರಳುತ್ತದೆ.', 'Text written here replaces the built-in text of the page. Leave it empty to bring the built-in text back.')}</p><ul class="group">${PAGES.flatMap(([slug, kn, en]) => ['kn', 'en'].map((l) => html`<li><a href="${c.href(`/admin/pages/${slug}.${l}`)}"><span>${c.t(kn, en)}, ${l === 'kn' ? 'ಕನ್ನಡ' : 'English'}</span><span class="quiet">${own.has(`${slug}.${l}`) ? c.t('ನಿಮ್ಮ ಪಠ್ಯ', 'Your text') : c.t('ಮೂಲ ಪಠ್ಯ', 'Built-in text')}</span>${icon('chevron')}</a></li>`))}</ul>`));
+    return reply.page(page(c, '/admin/pages', c.t('ಪುಟಗಳು', 'Pages'), html`<h1>${c.t('ಪುಟಗಳು', 'Pages')}</h1><p class="lead">${c.t('ಇಲ್ಲಿ ಬರೆದ ಪಠ್ಯ ತಾಣದ ಮೂಲ ಪಠ್ಯದ ಬದಲು ಕಾಣುತ್ತದೆ. ಖಾಲಿ ಬಿಟ್ಟರೆ ಮೂಲ ಪಠ್ಯ ಮರಳುತ್ತದೆ.', 'Text written here replaces the built-in text of the page. Leave it empty to bring the built-in text back.')}</p><ul class="group">${PAGES.filter(([slug]) => slug !== 'terms' || site.literature.terms).flatMap(([slug, kn, en]) => ['kn', 'en'].map((l) => html`<li><a href="${c.href(`/admin/pages/${slug}.${l}`)}"><span>${c.t(kn, en)}, ${l === 'kn' ? 'ಕನ್ನಡ' : 'English'}</span><span class="quiet">${own.has(`${slug}.${l}`) ? c.t('ನಿಮ್ಮ ಪಠ್ಯ', 'Your text') : c.t('ಮೂಲ ಪಠ್ಯ', 'Built-in text')}</span>${icon('chevron')}</a></li>`))}</ul>`));
   });
   const pageId = (s) => { const [slug, locale] = String(s).split('.'); return PAGES.some(([p]) => p === slug) && ['kn', 'en'].includes(locale) ? { slug, locale } : null; };
   const ownPage = ({ slug, locale }) => db.get('SELECT * FROM static_pages WHERE slug = ? AND locale = ?', slug, locale);

@@ -109,7 +109,7 @@ section > * + *, .prose > * + * { margin-top: 12px; }
 .foot { border-top: 1px solid var(--line); padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); font-size: .9375rem; }
 .foot-in { max-width: 1140px; margin: auto; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; }
 .foot-about { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px 32px; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--line); color: var(--quiet); }
-.foot-about p:first-child { display: flex; flex-wrap: wrap; gap: 0 20px; } .foot-about p:first-child a { font-weight: 600; } .foot-about p { line-height: 40px; }
+.foot-about p:first-child { display: flex; flex-wrap: wrap; gap: 0 20px; } .foot-about p:first-child a { font-weight: 600; } .foot-about p { line-height: 40px; } .foot-about .foot-terms { flex-basis: 100%; line-height: 1.6; } .foot-terms a { display: inline-block; padding: 8px 0; margin-right: 16px; }
 .social { display: inline-grid; place-items: center; width: 40px; height: 40px; } .social .icon { width: 20px; height: 20px; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .foot nav a { display: inline-flex; align-items: center; min-height: 40px; color: var(--quiet); text-decoration: none; }
