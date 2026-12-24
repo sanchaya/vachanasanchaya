@@ -576,16 +576,26 @@ export default async function publicRoutes(app, site) {
   if (site.literature.terms) app.get('/terms', staticPage('terms', site.literature.terms, ['ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use']));
   app.get('/help', staticPage('help', HELP, ['ಸಹಾಯ', 'Help']));
 
-  // ---- Support
+  // ---- Donations
 
   if (site.literature.razorpayButton) app.get('/support', async (req, reply) => {
     const { c } = req;
-    return reply.page(layout(c, { title: c.t('ಬೆಂಬಲಿಸಿ', 'Support us'), body: html`<h1>${c.t('ವಚನ ಸಂಚಯವನ್ನು ಬೆಂಬಲಿಸಿ', 'Support Vachana Sanchaya')}</h1>
-      <p class="lead">${c.t('ಈ ತಾಣ ಎಲ್ಲರಿಗೂ ಉಚಿತ. ಸರ್ವರ್ ಮತ್ತು ಅಭಿವೃದ್ಧಿಯ ವೆಚ್ಚಕ್ಕೆ ನಿಮ್ಮ ಕೊಡುಗೆ ನೆರವಾಗುತ್ತದೆ.', 'This site is free for everyone. Your gift helps pay for the server and for development.')}</p>
-      <div class="donate"><form data-razorpay="${site.literature.razorpayButton}"></form><noscript>${c.t('ಕೊಡುಗೆ ನೀಡಲು ಜಾವಾಸ್ಕ್ರಿಪ್ಟ್ ಬೇಕು.', 'Giving needs JavaScript.')}</noscript></div>
-      <h2>${c.t('ನಂತರ ನೆನಪಿಸಬೇಕೇ?', 'Would you like a reminder?')}</h2><form class="stack narrow" method="post" action="${c.href('/donations/reminder')}">
+    // For browsers that do not run the script of the button.
+    const there = html`<a class="button" href="https://pages.razorpay.com/${site.literature.razorpayButton}/view">${c.t('ರೇಜರ್‌ಪೇ ಪುಟದಲ್ಲಿ ದೇಣಿಗೆ ನೀಡಿ', 'Donate on the Razorpay page')}</a>`;
+    return reply.page(layout(c, { title: c.t('ದೇಣಿಗೆ ನೀಡಿ', 'Donate'), description: c.t(`${c.name} ಎಲ್ಲರಿಗೂ ಉಚಿತವಾಗಿ ಉಳಿಯಲು ದೇಣಿಗೆ ನೀಡಿ.`, `Give to keep ${c.name} free for everyone.`), wide: true, body: html`<div class="donate"><header>
+      <h1>${c.t(`${c.name} ಉಳಿಯಲು ಕೈಜೋಡಿಸಿ`, `Help keep ${c.name} going`)}</h1>
+      <p class="opening">${c.t('ಈ ತಾಣ ಎಲ್ಲರಿಗೂ ಉಚಿತ, ತಂತ್ರಾಂಶ ಮುಕ್ತ. ಅದು ಹಾಗೆಯೇ ಉಳಿಯಲು ನಿಮ್ಮ ದೇಣಿಗೆ ನೆರವಾಗುತ್ತದೆ.', 'This site is free for everyone, and its software is open. Your donation helps keep it that way.')}</p></header>
+      <aside class="give"><h2>${c.t('ದೇಣಿಗೆ ನೀಡಿ', 'Donate')}</h2>
+        <p>${c.t('ದೇಣಿಗೆ ಸಂಚಿ ಪ್ರತಿಷ್ಠಾನಕ್ಕೆ ಸೇರುತ್ತದೆ. ಗುಂಡಿ ಒತ್ತಿದಾಗ ರೇಜರ್‌ಪೇ ತೆರೆಯುತ್ತದೆ, ಮೊತ್ತ ನಿಮ್ಮ ಆಯ್ಕೆ.', 'Donations go to Sanchi Foundation. The button opens Razorpay, and you choose the amount.')}</p>
+        <form data-razorpay="${site.literature.razorpayButton}"></form><p hidden data-late>${there}</p><noscript><p>${there}</p></noscript>
+        <p class="quiet">${c.t('ಕಾರ್ಡ್ ಮತ್ತು ಬ್ಯಾಂಕ್ ವಿವರಗಳು ರೇಜರ್‌ಪೇಗೆ ಮಾತ್ರ ತಿಳಿಯುತ್ತವೆ, ಈ ತಾಣಕ್ಕೆ ಬರುವುದಿಲ್ಲ.', 'Your card and bank details go only to Razorpay, never to this site.')}</p></aside>
+      <section><h2>${c.t('ದೇಣಿಗೆ ಯಾವುದಕ್ಕೆ ಬಳಕೆಯಾಗುತ್ತದೆ', 'What your donation pays for')}</h2>
+      <ul class="reasons"><li>${icon('chart')}<div><b>${c.t('ಸರ್ವರ್', 'The server')}</b><p>${c.t('ಓದು ಮತ್ತು ಹುಡುಕಾಟ ಎಲ್ಲರಿಗೂ, ಯಾವಾಗಲೂ ಲಭ್ಯವಿರಲು.', 'So that reading and searching stay open to everyone, at any hour.')}</p></div></li>
+        <li>${icon('edit')}<div><b>${c.t('ಅಭಿವೃದ್ಧಿ', 'Development')}</b><p>${c.t('ಸಂಶೋಧನೆಯ ಸಾಧನಗಳನ್ನು ಕಟ್ಟಲು ಮತ್ತು ಸುಧಾರಿಸಲು.', 'To build the research tools and make them better.')}</p></div></li>
+        <li>${icon('book')}<div><b>${c.t('ಮುಕ್ತ ಭಾಷಾ ಸಂಪನ್ಮೂಲಗಳು', 'Open language resources')}</b><p>${c.t('ಸಂಚಯದ ಇತರ ಯೋಜನೆಗಳೂ ಉಚಿತ ಮತ್ತು ಮುಕ್ತವಾಗಿ ಉಳಿಯಲು.', 'So that the other Sanchaya projects stay free and open too.')}</p></div></li></ul></section>
+      ${site.config.preview ? '' : html`<details><summary>${c.t('ನಂತರ ನೀಡುವಿರಾ?', 'Would you rather give later?')}</summary><p>${c.t('ವಿಳಾಸ ಕೊಟ್ಟರೆ ನೆನಪಿಸುತ್ತೇವೆ.', 'Leave your address and we will remind you.')}</p><form class="stack narrow" method="post" action="${c.href('/donations/reminder')}">
       <label class="field"><span>${c.t('ಇಮೇಲ್', 'Email')}</span><input type="email" name="email" required maxlength="200" autocomplete="email"></label><label class="field"><span>${c.t('ದೂರವಾಣಿ (ಬೇಕಿದ್ದರೆ)', 'Phone (optional)')}</span><input type="tel" name="phone" maxlength="20" autocomplete="tel"></label>
-      <label class="hp" aria-hidden="true">Leave empty <input name="gotcha" tabindex="-1" autocomplete="off"></label><button class="button">${c.t('ನೆನಪಿಸಿ', 'Remind me')}</button></form>` }));
+      <label class="hp" aria-hidden="true">Leave empty <input name="gotcha" tabindex="-1" autocomplete="off"></label><button class="button button-plain">${c.t('ನೆನಪಿಸಿ', 'Remind me')}</button></form></details>`}</div>` }));
   });
   app.post('/donations/reminder', { preHandler: app.limit('reminder', 5, 600) }, async (req, reply) => {
     const b = req.body?.donation_reminder ?? req.body ?? {};

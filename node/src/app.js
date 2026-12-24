@@ -32,7 +32,6 @@ const SESSION_DAYS = 14;
 
 export async function buildApp({ db, config, mailer, literature }) {
   literature ??= await loadSite(config.site);
-  if (config.preview) literature = { ...literature, razorpayButton: undefined };
   const { inward, outward } = addresses(literature.paths);
   const app = Fastify({
     logger: config.log ?? false,
