@@ -188,11 +188,7 @@ end
 
 # Full text search on vachana
 def search_vachana
- @search = Vachana.search do
-  fulltext params[:search]
-  paginate :page => params[:page] || 1, :per_page => 50
-end
-@vachanas = @search.results
+ @vachanas = Vachana.full_text_search(params[:search]).includes(:vachanakaara).paginate(:page => params[:page], :per_page => 50)
   set_meta_tags(
     title:       "#{params[:search]} - ಪೂರ್ಣಪಠ್ಯ ಹುಡುಕಾಟ - ವಚನ ಸಂಚಯ",
     description: "#{params[:search]} ಪದಕ್ಕಾಗಿ ಪೂರ್ಣಪಠ್ಯ ವಚನ ಹುಡುಕಾಟ ಫಲಿತಾಂಶಗಳು.",

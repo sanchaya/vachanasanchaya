@@ -28,31 +28,14 @@ program. If not, see https://www.gnu.org/licenses/.
 Ruby 2.3.7
 Rails 3.2.22
 MySQL
-Sunspot Solr (full-text search)
 Memcached (caching)
 Bootstrap 2.x (front-end)
-
-== Getting Started
-
-=== Solr Setup
-
-Solr runs as a systemd service (+sunspot-solr+) on port 8983.
-
-To restart and reindex:
-  sudo systemctl stop sunspot-solr
-  rm -rvf /home/vachana/rails_apps/concord/releases/vachana/solr
-  sudo systemctl start sunspot-solr
-  cd /home/vachana/rails_apps/concord/current
-  rvm use 2.3.7 do bundle exec rake sunspot:solr:reindex
-
-Java 11 compat: +/home/vachana/rails_apps/concord/shared/solr.in.sh+ overrides
-GC tuning and adds +--add-exports+ JVM flags for Lucene module access.
 
 == Features
 
 - **Search** — keyword search with exact/like modes, filtered by vachanakaara
 - **Search autocomplete** — typeahead suggestions from key_words table
-- **Full-text search** — Solr-powered full-text search across all vachanas
+- **Full-text search** — full-text search across all vachanas (MySQL)
 - **Alphabetical concordance** — browse vachanas by starting Kannada letter
 - **Vachanakaara browser** — 250+ poets with bios, alphabetically sorted
 - **Keyword concordance** — every word linked to the vachanas and poets that use it
@@ -124,11 +107,6 @@ Aggressive bot blocking at two layers:
 Fixed infinite-scroll "Load More" on +/glossaries+ — missing +format.js+ support
 and JS.ERB template. Added controller +respond_to+, +index.js.erb+, and reusable
 +_glossary_words+ partial.
-
-=== Solr Full-Text Search (July 2026)
-
-Re-enabled Sunspot Solr (disabled during prior maintenance). Added systemd unit
-for auto-start, Java 11 compatibility override, and reindexed 20,929 records.
 
 === HTTP Caching (2026-07-01)
 
