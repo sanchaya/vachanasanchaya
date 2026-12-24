@@ -78,14 +78,10 @@
               <p style="color:#999;font-size:12px;margin-bottom:10px;">Powered by <%= @result[:provider] %> / <%= @result[:model] %></p>
             <% end %>
 
-            <% formatted = @result[:answer].to_s.dup
-               formatted.gsub!(/\*\*(.+?)\*\*/, '<strong>\1</strong>')
-               formatted.gsub!(/\n{2,}/, '</p><p>')
-               formatted.prepend('<p>').concat('</p>') unless formatted.blank? %>
             <div class="ai-result-box">
               <h4>AI ವಿಶ್ಲೇಷಣೆ</h4>
               <div class="ai-answer">
-                <%= formatted.html_safe %>
+                <%= format_ai_answer(@result[:answer]) %>
               </div>
             </div>
 

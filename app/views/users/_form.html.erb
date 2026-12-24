@@ -28,7 +28,8 @@
 <div class="control-group">
    <div class= 'control-label'> ಕರ್ತವ್ಯ </div>
   <div class="controls">
-    <%= f.select :role_id, get_roles.collect{|role| [role.name, role.id]} ,:class => 'number_field' %>
+    <%# role_id is a top-level param, set explicitly by an admin in the controller, so it is never mass-assigned %>
+    <%= select_tag :role_id, options_for_select(get_roles.collect{|role| [role.name, role.id]}, @user.role_id), :class => 'number_field' %>
   </div>
 </div>
 <div class="form-actions">

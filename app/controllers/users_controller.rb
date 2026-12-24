@@ -20,6 +20,7 @@ end
 
 def create
  @user = User.new(params[:user])
+ @user.role_id = params[:role_id] if params[:role_id].present?
  if @user.save
   flash[:notice] = "User created successfully"
   redirect_to @user
@@ -35,6 +36,7 @@ end
 def update
   @user = User.find(params[:id])
   params[:user].delete(:password)  if params[:user][:password].blank?
+  @user.role_id = params[:role_id] if params[:role_id].present?
   if @user.update_attributes(params[:user])
     flash[:notice] = "User updated successfully"
     redirect_to @user
