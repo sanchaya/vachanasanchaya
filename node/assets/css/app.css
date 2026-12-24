@@ -399,6 +399,10 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .about h2 + *, .press ul { margin-top: 10px; } .about > * > * + h2 { margin-top: 32px; }
 .about ul, .press ul { padding: 0; list-style: none; } .about aside li, .press li { padding: 5px 0; } .press li { break-inside: avoid; }
 .about section { max-width: 68ch; }
+.donate { display: grid; gap: 28px 72px; max-width: 980px; margin-inline: auto; } .donate > * { margin: 0; } .donate .opening, .donate h2 + * { margin-top: 10px; }
+.give { padding: 24px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .give form { min-height: 60px; } .give > :not(h2) + * { margin-top: 16px; }
+.reasons { padding: 0; list-style: none; } .reasons li { display: flex; gap: 14px; padding: 12px 0; } .reasons .icon { flex: none; width: 24px; height: 24px; color: var(--accent); }
+@media (min-width: 861px) { .donate { grid-template-columns: minmax(0, 1fr) 340px; } .donate > :not(.give) { grid-column: 1; } .give { grid-area: 1 / 2 / span 2; align-self: start; } }
 .parts { display: grid; gap: 32px 56px; } .parts section { margin: 0; }
 @media (max-width: 860px) { .about aside { margin-top: 32px; } }
 @media (min-width: 861px) {

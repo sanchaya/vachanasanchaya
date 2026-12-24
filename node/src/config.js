@@ -22,7 +22,7 @@ export const config = {
   razorpayWebhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
   // For a test address: search engines are asked not to list any page.
   noindex: env.NOINDEX === '1' || env.PREVIEW === '1',
-  // For showing the site to anyone before it opens: no accounts, messages or donations.
+  // For showing the site to anyone before it opens: no accounts or messages.
   preview: env.PREVIEW === '1',
   // The code from Google Search Console, when ownership is proved by a tag on the page.
   googleVerification: env.GOOGLE_SITE_VERIFICATION ?? '',

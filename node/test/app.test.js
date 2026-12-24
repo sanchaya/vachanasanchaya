@@ -47,14 +47,17 @@ test('a test address asks search engines to stay away, the real one does not', a
     for (const p of ['/', '/', '/vachanas/1', '/nope']) assert.equal((await other.ask(p)).headers['x-robots-tag'], 'noindex, nofollow', p);
   } finally { await other.stop(); }
 });
-test('a preview takes no accounts, messages or donations', async () => {
+test('a preview takes no accounts or messages, and keeps no donors', async () => {
   const other = await start({ preview: true });
   try {
     const page = await other.ask('/en/vachanas/1', {});
     const { body } = await other.ask(page.headers.location ?? '/en/vachanas/1');
     assert.match(body, /ಕಾಯಕವೇ/);
-    assert.doesNotMatch(body, /user_feedbacks|\/support/);
-    assert.equal((await other.ask('/support')).statusCode, 404);
+    assert.doesNotMatch(body, /user_feedbacks/);
+    const give = (await other.ask('/en/support')).body;
+    assert.match(give, /data-razorpay="pl_\w+"/);
+    assert.doesNotMatch(give, /donations\/reminder/);
+    assert.match((await ask('/en/support')).body, /donations\/reminder/);
     for (const p of ['/en/login', '/users/sign_up', '/en/users/password/new']) assert.equal((await other.ask(p)).statusCode, 403, p);
     const people = await other.db.value('SELECT COUNT(*) FROM users');
     for (const [p, form] of Object.entries({
