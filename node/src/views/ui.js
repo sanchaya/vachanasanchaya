@@ -9,7 +9,10 @@ export const shorten = (s, n) => ([...s].length > n ? `${[...s].slice(0, n).join
 export const segmented = (label, items) => html`<nav class="segmented" aria-label="${label}">${items.filter(Boolean).map(([text, href, on]) => html`<a href="${href}"${on ? html` aria-current="page"` : ''}>${text}</a>`)}</nav>`;
 
 export const RESEARCH = [['/researches', 'ಪದಗಳು', 'Words'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare']];
-export const researchTabs = (c, on) => segmented(c.t('ಸಂಶೋಧನಾ ಸಾಧನಗಳು', 'Research tools'), RESEARCH.map(([p, kn, en]) => [c.t(kn, en), c.href(p), p === on]));
+/** What scholars add to the tools: their work, and ways to join in. */
+const scholarship = (literature) => [literature.theses && ['/theses', 'ಪ್ರಬಂಧಗಳು', 'Theses'], ['/cited-by', 'ಉಲ್ಲೇಖಿಸಿದ ಸಂಶೋಧನೆ', 'Cited by'], ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists'],
+  literature.weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part']].filter(Boolean);
+export const researchTabs = (c, on) => segmented(c.t('ಸಂಶೋಧನಾ ಸಾಧನಗಳು', 'Research tools'), [...RESEARCH, ...scholarship(c.site.literature)].map(([p, kn, en]) => [c.t(kn, en), c.href(p), p === on]));
 
 export const MODES = [
   ['exact_search', 'ಪೂರ್ಣ ಪದ', 'Whole word', 'exact'], ['starts', 'ಪದದ ಆರಂಭ', 'Word begins with', 'starts'],

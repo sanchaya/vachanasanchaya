@@ -23,6 +23,13 @@ test('the pages for taking part answer in both languages', async () => {
     assert.doesNotMatch(r.body, /undefined|\[object|null</, lang + p);
   }
 });
+test('the research section leads to the work of scholars, and those pages lead back to its tools', async () => {
+  for (const p of ['/researches', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) {
+    const tabs = (await ask(p)).body.match(/<nav class="segmented"[\s\S]*?<\/nav>/)[0];
+    for (const to of ['/ngram', '/theses', '/cited-by', '/reading-lists', '/word-of-the-week', '/take-part']) assert.ok(tabs.includes(`href="${to}"`), `${p} to ${to}`);
+    assert.match(tabs, new RegExp(`href="${p}"[^>]*aria-current`), p);
+  }
+});
 test('a suggestion stays out of sight until it is accepted; then the text changes, the old one is kept and the person is named', async () => {
   const before = (await db.get('SELECT vachana FROM vachanas WHERE id = 4')).vachana;
   const form = { vachana_id: 4, text: NEW, source: 'ಸಂಪುಟ ೨, ಪುಟ ೧೦', name: 'ಸುಮಾ', affiliation: 'ಧಾರವಾಡ', email: 'suma@example.org', credit: '1', opened: opened(await ask('/vachanas/4/suggest')) };
