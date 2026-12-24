@@ -125,8 +125,6 @@
 </div>
 
 <script>
-  var donationPopupShown = localStorage.getItem('donationPopupShown');
-  
   function toggleDonationPopup() {
     var popup = document.querySelector('.donation-popup');
     if (popup.style.display === 'block') {
@@ -139,8 +137,6 @@
   function closeDonationPopup() {
     var popup = document.querySelector('.donation-popup');
     popup.style.display = 'none';
-    localStorage.setItem('donationPopupShown', 'true');
-    donationPopupShown = 'true';
   }
   
   function showReminderForm() {
@@ -204,12 +200,4 @@
   function remindMeLaterDonation() {
     showReminderForm();
   }
-
-  window.addEventListener('load', function() {
-    if (!donationPopupShown) {
-      setTimeout(function() {
-        toggleDonationPopup();
-      }, 5000);
-    }
-  });
 </script>
