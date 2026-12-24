@@ -28,6 +28,10 @@ test('search: whole word, part of a word, Latin letters, and views', async () =>
   const count = async (q) => Number((await ask(`/en/vachanas?${q}`)).body.match(/([\d,]+)<\/b> times in/)?.[1] ?? 0);
   assert.equal(await count('vachana=ಕಾಯಕ'), 2);
   assert.equal(await count('vachana=ಕಾಯಕ&search_type=like_search'), 3);
+  const whole = (await ask('/en/vachanas?vachana=ಕಾಯಕ')).body;
+  assert.match(whole, /search_type=like_search[^>]*>Any part of a word: 3 times in/, 'a search for the whole word also counts its longer forms');
+  assert.match(whole, /<th scope="col" title="[^"]+">Any part<\/th>/);
+  assert.doesNotMatch((await ask('/en/vachanas?vachana=ಕಾಯಕ&search_type=like_search')).body, /class="wider"/);
   assert.equal(await count('vachana=kayaka'), 2);
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ'), 3);
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ&vachanakaara=1'), 1);
