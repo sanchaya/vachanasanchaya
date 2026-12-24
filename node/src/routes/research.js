@@ -1,6 +1,6 @@
 import { fold, isKannada, latin, romanize, squish, tokens, wordKey } from '../text.js';
 import { html, icon } from '../html.js';
-import { headword, phrases } from '../lexicon.js';
+import { headword, phrases, syllables } from '../lexicon.js';
 import { MEANINGS_AN_HOUR, crawlLimit } from '../security.js';
 import { layout } from '../views/layout.js';
 import { bars, empty, letters, pageNumber, pager, poetOptions, roman, searchField, segmented, select, shareButton, shareRows, shareUses, shorten, hiddenLabel, sourceLine, termText, verse, vachanaPath, wordPath, VACHANAS } from '../views/ui.js';
@@ -40,16 +40,28 @@ export async function meanings(site, word, near = '') {
   const around = [...tokens(near)].map((x) => wordKey(x.text));
   // A term of several words comes first when the word is pressed inside it.
   const term = phrases(around, (k) => dictionary.has(k)).find((p) => around.slice(p.from, p.from + p.length).includes(word))?.head;
-  const ownHead = headword(word, (k) => glossary.has(k)) ?? '';
-  const head = headword(word, (k) => dictionary.has(k)) ?? '';
-  // The small glossary often holds only a shorter, unrelated beginning of the word: ಮಾಡ, a house, for ಮಾಡಿದಡೆ.
-  const own = (ownHead.length >= head.length && glossary.get(ownHead) || []).map((g) => ({ word: g.word, meaning: g.meanings, source: null }));
-  const heads = [...dictionary.get(term) ?? [], ...dictionary.get(head) ?? []];
   const credited = site.literature.dictionaries ?? {};
+  const from = (extra) => (k) => dictionary.get(k)?.filter((r) => Boolean(credited[r.source]?.extra) === extra) ?? [];
+  const find = (rows) => headword(word, (k) => rows(k).length > 0) ?? '';
+  const head = find(from(false));
+  // A large modern dictionary adds its meanings after the others. They stand aside only when it knows far more of the word: ಅನುಭಾವ, not ಅನು.
+  // One syllable more is often another word: ಶಿವನೆ, a measure of land, for ಶಿವನ.
+  const extra = find(from(true));
+  const close = (k) => syllables(extra).length - syllables(k).length <= 1;
+  const more = syllables(extra).length >= syllables(head).length ? from(true)(extra) : [];
+  const ownHead = headword(word, (k) => glossary.has(k)) ?? '';
+  // The small glossary often holds only a shorter, unrelated beginning of the word: ಮಾಡ, a house, for ಮಾಡಿದಡೆ.
+  const own = (ownHead.length >= head.length && close(ownHead) && glossary.get(ownHead) || []).map((g) => ({ word: g.word, meaning: g.meanings, source: null }));
+  const wanted = new Set([...dictionary.get(term) ?? [], ...(close(head) ? from(false)(head) : []), ...more].map((r) => `${r.source}\t${r.word}`));
+  const heads = [...new Set([...wanted].map((x) => x.split('\t')[1]))];
   const hidden = (m) => Boolean(credited[m.source]?.hidden);
-  const rank = (m) => (hidden(m) ? 3 : term && m.word.includes(' ') ? 0 : m.source in credited ? 1 : 2); // the glossaries of this literature before the general dictionary
-  const found = heads.length ? await site.db.all(`SELECT word, meaning, source, page FROM dictionary WHERE word IN (${heads.map(() => '?')}) ORDER BY id`, ...heads) : [];
-  const all = [...own, ...found.sort((a, b) => rank(a) - rank(b))];
+  const general = (m) => !credited[m.source] || credited[m.source].general;
+  const rank = (m) => (hidden(m) ? 3 : term && m.word.includes(' ') ? 0 : general(m) ? 2 : 1); // the glossaries of this literature before the general dictionary
+  const found = heads.length ? (await site.db.all(`SELECT word, meaning, source, page FROM dictionary WHERE word IN (${heads.map(() => '?')}) ORDER BY id`, ...heads)).filter((m) => wanted.has(`${m.source}\t${m.word}`)) : [];
+  // One entry of each source in turn, so that the first few are not all from one dictionary.
+  const turn = new Map();
+  for (const m of found) turn.set(m, [...turn.keys()].filter((x) => x.source === m.source).length);
+  const all = [...own, ...found.sort((a, b) => rank(a) - rank(b) || (general(a) ? turn.get(a) - turn.get(b) : 0))];
   return term ? all.sort((a, b) => hidden(a) - hidden(b) || b.word.includes(' ') - a.word.includes(' ')) : all;
 }
 
@@ -117,7 +129,7 @@ export default async function researchRoutes(app, site) {
     const { glossary, dictionary } = await site.lexicon();
     const has = (k) => glossary.has(k) || dictionary.has(k);
     const lines = verse(v.vachana).split('\n').map((l) => [...tokens(l)].map((x) => wordKey(x.text)));
-    const terms = new Set(lines.flatMap((l) => phrases(l, (k) => dictionary.has(k))).map((p) => dictionary.get(p.head)[0]));
+    const terms = new Set(lines.flatMap((l) => phrases(l, (k) => dictionary.has(k))).map((p) => dictionary.get(p.head)[0].word));
     const words = new Map([...tokens(verse(v.vachana))].filter((x) => isKannada(x.text)).map((x) => [wordKey(x.text), x.text]));
     return reply.send([...[...terms].map((word) => ({ word, known: true })), ...[...words].map(([key, word]) => ({ word, known: headword(key, has) !== null }))]);
   });
@@ -128,7 +140,7 @@ export default async function researchRoutes(app, site) {
     const { c } = req;
     const phrase = !p && word.includes(' ') ? site.corpus.search(word) : null;
     return reply.send({ word, roman: romanize(word), count: p?.count ?? phrase?.hits.length ?? 0, docs: p?.docs ?? (phrase ? site.corpus.byVachana(phrase).length : 0),
-      meanings: (await meanings(site, word, String(req.query.near ?? '').slice(0, 300))).map(({ page, ...m }) => ({ ...m, meaning: shorten(m.meaning, 400), ...(site.literature.dictionaries?.[m.source]?.hidden && { label: c.t(...site.literature.dictionaries[m.source].hidden) }), ...(page && { page: c.t(`ಪುಟ ${c.n(page)}`, `page ${page}`), url: c.href(`/glossaries?q=${encodeURIComponent(m.word)}`) }) })),
+      meanings: (await meanings(site, word, String(req.query.near ?? '').slice(0, 300))).map(({ page, ...m }) => ({ ...m, meaning: shorten(m.meaning, 400), ...(site.literature.dictionaries?.[m.source]?.hidden && { label: c.t(...site.literature.dictionaries[m.source].hidden) }), ...(page && { page: c.t(`ಪುಟ ${c.n(page)}`, `page ${page}`) }), ...((page || (site.literature.dictionaries?.[m.source] && m.meaning.length > 400)) && { url: c.href(`/glossaries?q=${encodeURIComponent(m.word)}`) }) })),
       url: c.href(phrase ? `/vachanas?vachana=${encodeURIComponent(word)}` : wordPath(word)) });
   });
 

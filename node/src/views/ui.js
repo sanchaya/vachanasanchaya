@@ -124,7 +124,7 @@ export function termText(c, text, numbers) {
     const out = []; let at = 0;
     for (const m of s.matchAll(/([೦-೯]+:[೦-೯]+)|(?<=\(ನೋಡಿ:)([^)]+)/g)) {
       out.push(s.slice(at, m.index));
-      if (m[1]) { const id = numbers.get(m[1]); out.push(id ? html`<a href="${c.href(`/vachanas/${id}`)}">${m[1]}</a>` : m[1]); }
+      if (m[1]) { const id = numbers?.get(m[1]); out.push(id ? html`<a href="${c.href(`/vachanas/${id}`)}">${m[1]}</a>` : m[1]); }
       else out.push(m[2].split(',').map((w, i) => html`${i ? ',' : ''}${/[೦-೯]/.test(w) ? w : html` <a href="${c.href(`/glossaries?q=${encodeURIComponent(w.trim())}`)}">${w.trim()}</a>`}`));
       at = m.index + m[0].length;
     }
@@ -142,5 +142,5 @@ export function hiddenLabel(c, { source }) {
 /** Where an entry comes from: the book, the printed page and the licence, each as a link. */
 export function sourceLine(c, { source, page }) {
   const book = c.site.literature.dictionaries?.[source];
-  return html`${book ? html`<a href="${c.href(`/books/read/${book.read}`)}">${source}</a>` : source}${page ? html`, ${book ? html`<a href="${book.page(page)}">${c.t('ಪುಟ', 'page')} ${c.n(page)}</a>` : `${c.t('ಪುಟ', 'page')} ${c.n(page)}`}` : ''}${book?.licence ? html`, <a href="${book.licence[1]}" rel="license">${book.licence[0]}</a>` : ''}`;
+  return html`${book ? html`<a href="${book.url ?? c.href(`/books/read/${book.read}`)}">${source}</a>` : source}${page ? html`, ${book ? html`<a href="${book.page(page)}">${c.t('ಪುಟ', 'page')} ${c.n(page)}</a>` : `${c.t('ಪುಟ', 'page')} ${c.n(page)}`}` : ''}${book?.licence ? html`, <a href="${book.licence[1]}" rel="license">${book.licence[0]}</a>` : ''}`;
 }

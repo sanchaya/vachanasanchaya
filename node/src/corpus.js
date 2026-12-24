@@ -101,6 +101,8 @@ export function openCorpus(index) {
   const { docs, poets, tok, docStart, docOf, freq, at, positions, df, norm, idf } = index;
   const words = index.words ? index.words.split('\n') : [];
   const folded = index.folded ? index.folded.split('\n') : [];
+  /** Dictionary entries for the words of the texts: [id, word, source]. */
+  const entries = index.entries ? index.entries.split('\n').map((l) => l.split('\t')) : [];
   const N = tok.length;
   const docIndex = new Map(docs.map((d, i) => [d.id, i]));
   let ranks;
@@ -427,6 +429,7 @@ export function openCorpus(index) {
   };
 
   return {
+    entries,
     size: { tokens: N, types: words.length, docs: docs.length, poets: poets.size },
     poets, docs, words, wordId, freq, matchWords, search, byVachana, distribution, concordance, collocates, frequencies, profile, family,
     suggest, complete, related, phrases, keyness: once(keyness), vocabulary: once(vocabulary),

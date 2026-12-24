@@ -27,6 +27,8 @@ Vachanas, vachanakaras, glossary and reference books each have a list with searc
 
 `npm run import-glossary -- FILE DATABASE` loads the entries of a printed glossary into the search of ಪದಕೋಶ and into the meanings shown while reading. Run it again with a newer file and it replaces the entries of the same source. Load only text that may be published, and give the credit under `dictionaries` in the site's settings. References such as (೮:೮೮೯) become links where volume and number belong to one vachana only. Keep the files out of the repository.
 
+`npm run import-dictionary` (Kittel, 1894) and `npm run import-alar` (Alar by V. Krishna, open licence ODbL) add dictionaries of the whole language. ಪದಕೋಶ shows only their words that occur in the vachanas, by the same matching of endings as while reading, so now and then a word is there that only looks like one of a vachana. After an import or an edit of a vachana, the words are matched again in the background.
+
 Meanings that are not the ordinary ones, such as those of bedagu vachanas, get a label with `hidden` in the same settings and come last.
 
 ### Titles of the reference books

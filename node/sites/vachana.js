@@ -107,7 +107,7 @@ export default {
   hint: 'ಕಾಯಕ, kayaka',
   /** Shown at the foot of every page. It speaks of the texts alone: introductions, meanings and book covers may belong to others. */
   licence: (c) => html`${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು:', 'The text of the vachanas is in the public domain:')} <a href="${c.t('https://creativecommons.org/publicdomain/zero/1.0/deed.kn', 'https://creativecommons.org/publicdomain/zero/1.0/')}" rel="license">CC0 1.0</a>. `,
-  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries. `read` is the book at the Internet Archive, `licence` stands beside each entry that is used under one, and `page` is where a printed page can be seen. `hidden` labels meanings that are not the ordinary ones; they come last. */
+  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries. `read` is the book at the Internet Archive, `licence` stands beside each entry that is used under one, and `page` is where a printed page can be seen. `general` marks a dictionary of the whole language, at the address `url`: only its words that occur in the texts are in ಪದಕೋಶ, after the others. `extra` marks one whose meanings come after those of the other dictionaries for a word in a text. `hidden` labels meanings that are not the ordinary ones; they come last. */
   dictionaries: {
     'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧': {
       read: 'vachana_paribhashakosha001',
@@ -121,6 +121,8 @@ export default {
       licence: ['CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/'],
       page: (n) => `https://archive.org/details/shn.vachanaparibhash0000drsv/page/n${n + 23}`,
     },
+    'Kittel, 1894': { general: true, url: 'https://dsal.uchicago.edu/dictionaries/kittel/' },
+    'V. Krishna, Alar': { general: true, extra: true, url: 'https://alar.ink', licence: ['ODbL', 'https://opendatacommons.org/licenses/odbl/1-0/'] },
   },
   /** Books at the Internet Archive. Leave out to hide the page. */
   bookSearch: 'vachana OR ವಚನ OR sharana OR ಶರಣ OR basavanna OR ಬಸವಣ್ಣ',
@@ -138,7 +140,7 @@ export default {
   terms: (c) => html`<h1>${c.t('ಬಳಕೆಯ ನಿಯಮಗಳು', 'Terms of use')}</h1><div class="parts">
     <section><h2>${c.t('ವಚನಗಳು', 'The vachanas')}</h2><p>${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು. ಅದರ ಹಕ್ಕು ಯಾರಿಗೂ ಸೇರಿಲ್ಲ. ಯಾರು ಬೇಕಾದರೂ, ಯಾವ ಉದ್ದೇಶಕ್ಕಾದರೂ ಅನುಮತಿ ಕೇಳದೆ ಬಳಸಬಹುದು.', 'The text of the vachanas is in the public domain. Nobody owns the rights to it, and anyone may use it for any purpose without asking.')}</p></section>
     <section><h2>${c.t('ಮುದ್ರಿತ ಸಂಪುಟಗಳು', 'The printed volumes')}</h2><p>${c.en ? html`We use the volumes of Samagra Vachana Samputa under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. The Department of Kannada and Culture, Government of Karnataka, released its 15 volumes under this licence (<a href="${DECLARATION}">certificate of 18 August 2014</a>). When you reuse what the editors wrote, name the volume and share it under the same licence.` : html`ಸಮಗ್ರ ವಚನ ಸಂಪುಟಗಳನ್ನು <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.kn">CC BY-SA 3.0</a> ಪರವಾನಗಿಯಡಿ ಬಳಸಿದ್ದೇವೆ. ಕರ್ನಾಟಕ ಸರ್ಕಾರದ ಕನ್ನಡ ಮತ್ತು ಸಂಸ್ಕೃತಿ ಇಲಾಖೆ ತನ್ನ ೧೫ ಸಂಪುಟಗಳನ್ನು ಈ ಪರವಾನಗಿಯಡಿ ಬಿಡುಗಡೆ ಮಾಡಿದೆ (<a href="${DECLARATION}">೧೮ ಆಗಸ್ಟ್ ೨೦೧೪ರ ಪ್ರಮಾಣಪತ್ರ</a>). ಸಂಪಾದಕರ ಬರಹವನ್ನು ಮರುಬಳಸುವಾಗ ಸಂಪುಟವನ್ನು ಹೆಸರಿಸಿ, ಅದೇ ಪರವಾನಗಿಯಡಿ ಹಂಚಿ.`}</p></section>
-    <section><h2>${c.t('ಪದಗಳ ಅರ್ಥಗಳು', 'Word meanings')}</h2><p>${c.t('ಮುದ್ರಿತ ಪದಕೋಶಗಳಿಂದ ತೆಗೆದುಕೊಂಡ ಅರ್ಥಗಳ ಜೊತೆ ಆ ಪುಸ್ತಕದ ಹೆಸರಿದೆ. ಅವನ್ನು ಮರುಬಳಸುವ ಮೊದಲು ಆ ಪುಸ್ತಕದ ಪರವಾನಗಿ ನೋಡಿ.', 'Meanings taken from printed glossaries are credited to their books. Check the licence of the book before you reuse them.')}</p></section>
+    <section><h2>${c.t('ಪದಗಳ ಅರ್ಥಗಳು', 'Word meanings')}</h2><p>${c.t('ಮುದ್ರಿತ ಪದಕೋಶಗಳಿಂದ ತೆಗೆದುಕೊಂಡ ಅರ್ಥಗಳ ಜೊತೆ ಆ ಪುಸ್ತಕದ ಹೆಸರಿದೆ. ಅವನ್ನು ಮರುಬಳಸುವ ಮೊದಲು ಆ ಪುಸ್ತಕದ ಪರವಾನಗಿ ನೋಡಿ. ವಚನಗಳಲ್ಲಿ ಬರುವ ಪದಗಳಿಗೆ ಕಿಟೆಲ್ ನಿಘಂಟಿನ (೧೮೯೪) ಮತ್ತು ವಿ. ಕೃಷ್ಣ ಅವರ ಅಲರ್ ನಿಘಂಟಿನ (ODbL) ಅರ್ಥಗಳನ್ನೂ ಕೊಟ್ಟಿದ್ದೇವೆ.', 'Meanings taken from printed glossaries are credited to their books. Check the licence of the book before you reuse them. For the words of the vachanas we also give meanings from Kittel\'s dictionary (1894) and from Alar by V. Krishna (ODbL).')}</p></section>
     <section><h2>${c.t('ನಮ್ಮನ್ನು ಉಲ್ಲೇಖಿಸಿ', 'Please cite us')}</h2><p>${c.t('ಇಲ್ಲಿನ ವಿಷಯವನ್ನು ಬಳಸಿದಾಗ ವಚನ ಸಂಚಯವನ್ನು ಉಲ್ಲೇಖಿಸಿ ಎಂದು ಕೋರುತ್ತೇವೆ. ಇದು ನಿಬಂಧನೆಯಲ್ಲ, ಆದರೆ ಈ ಯೋಜನೆಯನ್ನು ಮುಂದುವರಿಸಲು ನೆರವಾಗುತ್ತದೆ. ಪ್ರತಿ ವಚನದ "ಉಲ್ಲೇಖ" ಗುಂಡಿ ಸಿದ್ಧ ಉಲ್ಲೇಖವನ್ನು ಕೊಡುತ್ತದೆ.', 'When you use the vachanas from this site, we ask you to cite Vachana Sanchaya. It is not a condition, but it helps us keep this project active. The Cite button of each vachana gives you a ready citation.')}</p></section>
     <section><h2>${c.t('ವಾಣಿಜ್ಯೇತರ ಯೋಜನೆ', 'A non-commercial project')}</h2><p>${c.t('ಈ ತಾಣವನ್ನು ಲಾಭಕ್ಕಾಗಿ ನಡೆಸುತ್ತಿಲ್ಲ.', 'This site is not run for profit.')}</p></section>
     <section><h2>${c.t('ಏನಾದರೂ ತೆಗೆಯಬೇಕೇ?', 'Should something be removed?')}</h2><p><a href="${c.href('/removal-request')}">${c.t('ತೆಗೆದುಹಾಕಲು ಮನವಿ', 'Ask for something to be removed')}</a></p></section></div>`,

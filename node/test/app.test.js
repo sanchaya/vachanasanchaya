@@ -163,6 +163,25 @@ test('a printed glossary: search, terms of several words, links to vachanas and 
     assert.deepEqual((await fresh.ask('/vachanas/50/words')).json()[0], { word: 'ಅಂಗದ ಲಯ', known: true });
   } finally { await fresh.stop(); }
 });
+test('the general dictionaries: words of the vachanas are in the glossary, others are not, and meanings of a word keep their order', async () => {
+  const fresh = await start();
+  try {
+    const kittel = 'Kittel, 1894'; const alar = 'V. Krishna, Alar';
+    for (const [word, meaning, source] of [['ಕಾಯಕ', 'work', kittel], ['ಕಾಯಕ', 'labour', alar], ['ಭಕ್ತ', 'a devotee', kittel], ['ಭಕ್ತನೆ', 'something else', alar], ['ಗಣಕಯಂತ್ರ', 'a computer', alar],
+      ['ಸಮ್ಬನ್ಧ', 'union', kittel], ['ಅನು', 'fitness', kittel], ['ಅನುಭಾವ', 'experience', alar]]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source) VALUES (?, ?, ?)', word, meaning, source);
+    await fresh.db.insert('vachanas', { id: 60, vachana: 'ಸಂಬಂಧ ಅನುಭಾವ', vachanaid: 60, vachanakaara_id: 1, vachana_first_letter: 'ಸ' });
+    await fresh.app.site.changed(true);
+    assert.ok(await eventually(() => fresh.app.site.corpus.entries.length));
+    const { body } = await fresh.ask('/glossaries?q=ಕಾಯಕ');
+    assert.match(body, /ದುಡಿಮೆ[^]*work[^]*dsal\.uchicago\.edu[^]*labour[^]*alar\.ink[^]*ODbL/);
+    assert.match((await fresh.ask('/glossaries?q=ಸಂಬಂಧ')).body, /ಸಮ್ಬನ್ಧ<\/a>[^]*union/);
+    assert.doesNotMatch((await fresh.ask('/glossaries?q=ಗಣಕಯಂತ್ರ')).body, /a computer/);
+    const shown = async (w) => (await fresh.ask(`/words/${w}`)).json().meanings.map((m) => m.meaning);
+    assert.deepEqual(await shown('ಕಾಯಕವೇ'), ['ದುಡಿಮೆ', 'work', 'labour']);
+    assert.deepEqual(await shown('ಭಕ್ತನ'), ['a devotee', 'something else']);
+    assert.deepEqual(await shown('ಅನುಭಾವ'), ['experience']);
+  } finally { await fresh.stop(); }
+});
 test('the glossary answers searches and cannot be listed', async () => {
   const fresh = await start();
   try {

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { html, icon, raw } from '../html.js';
 import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
+import { headKey } from '../lexicon.js';
 import { layout } from '../views/layout.js';
 import { MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
@@ -422,22 +423,27 @@ export default async function publicRoutes(app, site) {
     const { c } = req;
     const q = squish(req.query.q ?? req.query.word).slice(0, 80);
     const all = await site.terms();
-    const numbers = all.some((g) => g.page) ? await site.numbers() : null;
     const key = wordKey(q);
+    const head = headKey(q);
     const soft = fold(q);
     const kannada = isKannada(q);
-    const test = kannada ? (g) => g.key.includes(key) || g.meanings.includes(q) : (g) => g.fold.includes(soft);
-    const rank = (g) => (kannada ? (g.key === key) * 2 + g.key.startsWith(key) : (g.fold === soft) * 2 + g.fold.startsWith(soft));
+    // The general dictionaries spell differently, and quote so much that only their headwords are searched.
+    const test = kannada ? (g) => (g.entry ? g.key.includes(head) : g.key.includes(key) || g.meanings.includes(q)) : (g) => g.fold.includes(soft);
+    const hidden = (g) => Boolean(site.literature.dictionaries?.[g.source]?.hidden);
+    const asked = (g) => (g.entry ? head : key);
+    const rank = (g) => (kannada ? (g.key === asked(g)) * 2 + g.key.startsWith(asked(g)) : (g.fold === soft) * 2 + g.fold.startsWith(soft));
     // One letter would match thousands of words, so it finds only a word that is that letter.
     const letters = (key.match(/[\p{L}\p{N}]/gu) ?? []).length;
-    const found = letters > 1 ? all.filter(test).sort((a, b) => rank(b) - rank(a)) : all.filter((g) => q && g.key === key);
-    const rows = found.slice(0, GLOSSARY_SHOWN);
+    const found = letters > 1 ? all.filter(test).sort((a, b) => rank(b) - rank(a) || hidden(a) - hidden(b)) : all.filter((g) => q && g.key === asked(g));
+    const rows = await site.meaningsOf(found.slice(0, GLOSSARY_SHOWN));
+    const numbers = rows.some((g) => g.page) ? await site.numbers() : null;
+    const size = () => new Set(all.map((g) => (g.entry ? g.key : headKey(g.word)))).size;
     const used = (g) => site.corpus.freq[site.corpus.wordId(g.key)] ?? 0;
-    const common = () => [...all].sort((a, b) => used(b) - used(a)).slice(0, 6).map((g) => g.word);
-    const start = () => html`<p class="lead">${c.t(`${c.n(all.length)} ಪದಗಳ ಅರ್ಥ ಇಲ್ಲಿದೆ. ಪದವನ್ನು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `The meanings of ${c.n(all.length)} words. Type a word in Kannada or Latin letters.`)}</p>
+    const common = () => [...new Map(all.filter((g) => !g.entry).map((g) => [g.key, g])).values()].sort((a, b) => used(b) - used(a)).slice(0, 6).map((g) => g.word);
+    const start = () => html`<p class="lead">${c.t(`${c.n(size())} ಪದಗಳ ಅರ್ಥ ಇಲ್ಲಿದೆ. ಪದವನ್ನು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `The meanings of ${c.n(size())} words. Type a word in Kannada or Latin letters.`)}</p>
       <p>${c.t('ಆರಂಭಿಸಲು:', 'Start with:')} ${common().map((w) => html`<a class="chip" lang="kn" href="${c.href(`/glossaries?q=${encodeURIComponent(w)}`)}">${w}</a> `)}</p>`;
     const list = () => html`<p class="count" role="status">${found.length > rows.length ? c.t(`${c.n(found.length)} ಪದಗಳಲ್ಲಿ ಮೊದಲ ${c.n(rows.length)}. ಇನ್ನಷ್ಟು ಅಕ್ಷರಗಳನ್ನು ಬರೆದರೆ ಪಟ್ಟಿ ಚಿಕ್ಕದಾಗುತ್ತದೆ.`, `The first ${rows.length} of ${c.n(found.length)} words. Type more letters to narrow them.`) : c.t(`${c.n(found.length)} ಪದಗಳು`, `${c.n(found.length)} ${found.length === 1 ? 'word' : 'words'}`)}</p>
-      <dl class="glossary pane" lang="kn">${rows.map((g) => html`<div><dt><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(g.word)}`)}">${g.word}</a> ${roman(g.word)}</dt><dd>${hiddenLabel(c, g)}${g.page ? termText(c, g.meanings, numbers) : g.meanings}${g.source ? html`<p class="quiet">${sourceLine(c, g)}</p>` : ''}</dd></div>`)}</dl>`;
+      <dl class="glossary pane" lang="kn">${rows.map((g) => html`<div><dt><a href="${c.href(`/vachanas?vachana=${encodeURIComponent(g.entry ? g.key : g.word)}`)}">${g.word}</a> ${roman(g.word)}</dt><dd>${hiddenLabel(c, g)}${g.page || g.entry ? termText(c, g.meanings, numbers) : g.meanings}${g.source ? html`<p class="quiet">${sourceLine(c, g)}</p>` : ''}</dd></div>`)}</dl>`;
     const none = () => empty(c.t('ಈ ಪದ ಪದಕೋಶದಲ್ಲಿಲ್ಲ', 'This word is not in the glossary'), c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ, ಸಂದರ್ಭದಿಂದ ಅರ್ಥ ತಿಳಿಯಬಹುದು.', 'Search the vachanas: the context may show its meaning.'), html`<p><a class="button" href="${c.href(`/vachanas?vachana=${encodeURIComponent(q)}`)}">${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕು', 'Search the vachanas')}</a></p>`);
     return reply.page(layout(c, { title: c.t('ಪದಕೋಶ', 'Glossary'), description: c.t('ವಚನ ಸಾಹಿತ್ಯದ ಪದಗಳ ಅರ್ಥ.', 'Meanings of words in the vachana literature.'), noindex: Boolean(q), canonical: '/glossaries', active: '/glossaries', ...(rows[0]?.key === key && rows[0] ? { share: { t: rows[0].word, s: shorten(squish(rows[0].meanings), 200) }, description: `${rows[0].word}: ${shorten(squish(rows[0].meanings), 150)}` } : {}), body: html`<h1>${c.t('ಪದಕೋಶ', 'Glossary')}</h1>
       <form class="searchform" action="${c.href('/glossaries')}">${searchField(c, { name: 'q', value: q, label: c.t('ಪದ ಅಥವಾ ಅರ್ಥ', 'Word or meaning'), suggest: false })}</form>
