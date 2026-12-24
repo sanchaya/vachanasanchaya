@@ -34,6 +34,7 @@ test('the research section leads to the work of scholars, and those pages lead b
     const r = await ask(encodeURI(from));
     assert.deepEqual([r.statusCode, r.headers.location], [301, encodeURI(to)], from);
   }
+  assert.equal((await ask('/researches', { method: 'HEAD' })).statusCode, 301); // link checkers ask this way
   assert.match((await ask(encodeURI('/research/ಕಾಯಕ'))).body, new RegExp(`rel="canonical" href="[^"]*/research/${encodeURIComponent('ಕಾಯಕ')}"`));
 });
 test('a suggestion stays out of sight until it is accepted; then the text changes, the old one is kept and the person is named', async () => {

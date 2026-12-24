@@ -202,7 +202,7 @@ export async function buildApp({ db, config, mailer, literature }) {
     // The text of the day changes at midnight in India.
     if (day !== istDate()) { day = istDate(); cache.clear(); }
 
-    if (req.method === 'GET') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
       const to = await oneAddress(req);
       if (to) return reply.redirect(to, 301);
     }
