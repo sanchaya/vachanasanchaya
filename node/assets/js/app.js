@@ -1,4 +1,4 @@
-import { romanize, wordKey } from '../../src/kannada.js';
+import { SCRIPTS, fold, inScript, romanize, wordKey } from '../../src/kannada.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -24,7 +24,7 @@ const store = {
 let toastTimer;
 function toast(text) {
   $('.toast')?.remove();
-  document.body.append(el('p', { class: 'toast', role: 'status' }, text));
+  ($$('dialog[open]').at(-1) ?? document.body).append(el('p', { class: 'toast', role: 'status' }, text));
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('.toast')?.remove(), 2600);
 }
@@ -54,17 +54,17 @@ const send = async (url, data) => {
 
 // ---- Appearance
 
-for (const box of $$('[data-theme-choice]')) {
-  box.hidden = false;
-  const now = document.documentElement.dataset.theme ?? 'auto';
-  for (const input of $$('input', box)) {
-    input.checked = input.value === now;
-    input.addEventListener('change', () => {
-      try { localStorage.setItem('theme', input.value); } catch { /* storage is off */ }
-      if (input.value === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = input.value;
-    });
-  }
+const themes = $$('[data-theme-choice] input');
+const showTheme = () => { for (const input of themes) input.checked = input.value === (document.documentElement.dataset.theme ?? 'auto'); };
+for (const input of themes) {
+  input.closest('[data-theme-choice]').hidden = false;
+  input.addEventListener('change', () => {
+    try { localStorage.setItem('theme', input.value); } catch { /* storage is off */ }
+    if (input.value === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = input.value;
+    showTheme();
+  });
 }
+showTheme();
 
 // ---- Typing in Kannada
 
@@ -95,49 +95,138 @@ if (matchMedia('(pointer: fine)').matches) {
       if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'm' && typed.has(document.activeElement)) { e.preventDefault(); typing.on = !typing.on; store.set('typing', typing.on); applyTyping(); }
     });
     const pick = el('select', { 'aria-label': t('ಕನ್ನಡ ಕೀಲಿಮಣೆ', 'Kannada keyboard'), onchange() { typing.layout = pick.value; typing.on = true; store.set('typing', true); store.set('layout', pick.value); applyTyping(); } }, ...LAYOUTS.map(([id, name]) => el('option', { value: id, selected: id === typing.layout }, name)));
-    $('.foot-in').append(el('label', { class: 'field' }, el('span', {}, t('ಕನ್ನಡ ಕೀಲಿಮಣೆ (Ctrl+M)', 'Kannada keyboard (Ctrl+M)')), pick));
+    $('.foot-about').before(el('label', { class: 'field' }, el('span', {}, t('ಕನ್ನಡ ಕೀಲಿಮಣೆ (Ctrl+M)', 'Kannada keyboard (Ctrl+M)')), pick));
   }
 }
 
 // ---- Suggestions while typing
 
-$$('[data-suggest]').forEach((input, n) => {
-  const list = el('ul', { class: 'suggest', role: 'listbox', id: `suggest-${n}`, hidden: true, 'aria-label': t('ಸಲಹೆಗಳು', 'Suggestions') });
-  input.parentElement.append(list);
-  for (const [k, v] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', list.id]]) input.setAttribute(k, v);
+let boxes = 0;
+/** Turns a field into a box with a list to choose from. show(items, at) opens the list; each item is { word, roman, count }. */
+function combobox(input, label, choose) {
+  const id = `suggest-${boxes++}`;
+  const list = el('ul', { class: 'suggest', role: 'listbox', id, hidden: true, 'aria-label': label });
+  for (const [k, v] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', id]]) input.setAttribute(k, v);
+  let items = [];
   let at = -1;
-  let timer;
-  let asked = 0;
-  const close = () => { list.hidden = true; at = -1; asked++; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
-  const choose = (word) => { input.value = word; close(); input.form.requestSubmit(); };
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    const q = input.value.trim();
-    if (!q || q.includes(' ')) { close(); return; }
-    timer = setTimeout(async () => {
-      const mine = ++asked;
-      const words = await fetch(`${input.dataset.suggest}?counts=1&q=${encodeURIComponent(q)}`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-      if (mine !== asked || document.activeElement !== input) return;
-      at = -1;
-      list.replaceChildren(...words.map((w, i) => el('li', { role: 'option', id: `suggest-${n}-${i}`, 'aria-selected': 'false', onmousedown(e) { e.preventDefault(); choose(w.word); } }, el('span', { lang: 'kn' }, w.word), el('span', { class: 'roman' }, w.roman), el('span', { class: 'num' }, number.format(w.count)))));
-      list.hidden = !words.length;
-      input.setAttribute('aria-expanded', String(words.length > 0));
-    }, 120);
-  });
+  const close = () => { list.hidden = true; at = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const move = (to) => {
+    list.children[at]?.setAttribute('aria-selected', 'false');
+    at = to;
+    list.children[at].setAttribute('aria-selected', 'true');
+    list.scrollTop = list.children[at].offsetTop - list.clientHeight / 2;
+    input.setAttribute('aria-activedescendant', list.children[at].id);
+  };
+  const show = (found, first = -1) => {
+    items = found;
+    at = -1;
+    input.removeAttribute('aria-activedescendant');
+    list.replaceChildren(...items.map((w, i) => el('li', { role: 'option', id: `${id}-${i}`, 'aria-selected': 'false', onmousedown(e) { e.preventDefault(); close(); choose(w); } }, el('span', { lang: 'kn' }, w.word), el('span', { class: 'roman' }, w.roman), w.count === undefined ? null : el('span', { class: 'num' }, number.format(w.count)))));
+    list.hidden = !items.length;
+    list.classList.remove('leftward');
+    list.classList.toggle('leftward', list.getBoundingClientRect().right > innerWidth);
+    input.setAttribute('aria-expanded', String(items.length > 0));
+    if (first >= 0 && items.length) move(first);
+  };
   input.addEventListener('keydown', (e) => {
     if (list.hidden) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
-    if (e.key === 'Enter' && at >= 0) { e.preventDefault(); choose($('[lang]', list.children[at]).textContent); return; }
+    if (e.key === 'Enter' && at >= 0) { e.preventDefault(); const w = items[at]; close(); choose(w); return; }
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    list.children[at]?.setAttribute('aria-selected', 'false');
-    at = (at + step + list.children.length + (at < 0 && step < 0 ? 1 : 0)) % list.children.length;
-    list.children[at].setAttribute('aria-selected', 'true');
-    input.setAttribute('aria-activedescendant', list.children[at].id);
+    move((at + step + items.length + (at < 0 && step < 0 ? 1 : 0)) % items.length);
   });
-  input.addEventListener('blur', close);
-});
+  return { list, show, close };
+}
+
+for (const input of $$('[data-suggest]')) {
+  let timer;
+  let asked = 0;
+  const box = combobox(input, t('ಸಲಹೆಗಳು', 'Suggestions'), (w) => { input.value = w.word; input.form.requestSubmit(); });
+  const stop = () => { asked++; box.close(); };
+  input.parentElement.append(box.list);
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (!q || q.includes(' ')) { stop(); return; }
+    timer = setTimeout(async () => {
+      const mine = ++asked;
+      const words = await fetch(`${input.dataset.suggest}?counts=1&q=${encodeURIComponent(q)}`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+      if (mine === asked && document.activeElement === input) box.show(words);
+    }, 120);
+  });
+  input.addEventListener('blur', stop);
+}
+
+// ---- Finding a name in a long menu by typing part of it, in Kannada or Latin letters
+
+const cross = el('template');
+cross.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+for (const menu of $$('.field > select')) {
+  if (menu.options.length < 50) continue;
+  const names = [...menu.options].map((o, i) => ({ i, word: o.text.trim(), roman: o.value && /[\u0c80-\u0cff]/.test(o.text.replace(/\(.*\)$/, '')) ? romanize(o.text.trim()) : '', key: ` ${fold(o.text)}` }));
+  const chosen = () => names[menu.selectedIndex] ?? names[0];
+  // Names that have a word beginning with the letters come before names that only contain them.
+  const find = (q) => {
+    const k = fold(q.trim());
+    const has = names.filter((x) => x.key.includes(k));
+    return k ? [...has.filter((x) => x.key.includes(` ${k}`)), ...has.filter((x) => !x.key.includes(` ${k}`))] : names;
+  };
+  const label = $('span', menu.parentElement).textContent;
+  // Where several can be chosen, each choice becomes a tag below the form and the field is free for the next name.
+  const many = 'many' in menu.parentElement.dataset;
+  const tags = $('.tags', menu.form);
+  const add = (x) => {
+    menu.selectedIndex = 0;
+    input.value = '';
+    if (!menu.options[x.i].value || $$('input', tags).some((i) => i.value === menu.options[x.i].value)) return;
+    tags.append(el('span', { class: 'tag' }, el('input', { type: 'hidden', name: 'vachanakaara', value: menu.options[x.i].value }), el('span', { lang: 'kn' }, x.word),
+      el('button', { type: 'button', 'aria-label': t(`${x.word} ತೆಗೆ`, `Remove ${x.word}`) }, cross.content.cloneNode(true))));
+    invite();
+  };
+  const invite = () => { input.placeholder = tags.childElementCount ? t('ಇನ್ನೊಬ್ಬರನ್ನು ಸೇರಿಸಿ', 'Add another') : names[0].word; };
+  const input = el('input', { type: 'text', 'aria-label': label, value: chosen().word, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: t('ಹೆಸರು ಬರೆಯಿರಿ', 'Type a name') });
+  const box = combobox(input, label, (x) => {
+    if (many) { add(x); return; }
+    menu.selectedIndex = x.i;
+    input.value = x.word;
+    menu.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  const open = () => { input.select(); box.show(names, many ? -1 : chosen().i); };
+  menu.hidden = true;
+  menu.parentElement.classList.add('find');
+  menu.before(input);
+  menu.after(box.list);
+  if (many) {
+    names[0].word = t('ಎಲ್ಲರೂ', 'Everyone');
+    menu.removeAttribute('name');
+    input.value = '';
+    invite();
+    tags.addEventListener('click', (e) => {
+      const off = e.target.closest('a, button');
+      if (!off) return;
+      e.preventDefault();
+      off.closest('.tag').remove();
+      invite();
+      input.focus();
+      box.close();
+      if (off.matches('a')) menu.form.requestSubmit(); // these results were for the vachanakaara just removed
+    });
+  }
+  input.addEventListener('focus', open);
+  input.addEventListener('click', () => { if (box.list.hidden) open(); });
+  input.addEventListener('input', () => box.show(find(input.value), input.value.trim() ? 0 : -1));
+  input.addEventListener('blur', () => {
+    box.close();
+    if (many ? !input.value.trim() : input.value === chosen().word) return;
+    // Someone who types a name and goes straight to the Search button means the name at the top of the list.
+    const x = find(input.value)[0] ?? chosen();
+    if (many) { add(x); return; }
+    menu.selectedIndex = x.i;
+    input.value = x.word;
+  });
+}
 
 // ---- Keys
 
@@ -183,11 +272,9 @@ showSaved();
 /** Stores the saved list and its texts, so that sw.js can show them without a connection. */
 async function storeSaved() {
   if (!globalThis.caches || !navigator.serviceWorker) return;
-  await navigator.serviceWorker.register('/sw.js');
   const page = $('a[href$="/saved"]').href;
-  const loaded = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => ['/assets/', '/icons/'].some((p) => u.startsWith(location.origin + p)));
   const texts = Object.values(lists()).filter((ids) => ids.length).map((ids) => `${page}?ids=${ids.slice(0, 500).join(',')}`);
-  const urls = new Set([page, ...texts, ...loaded]);
+  const urls = new Set([page, ...texts]);
   const saved = await caches.open('saved');
   for (const url of urls) {
     const r = await fetch(url, { credentials: 'omit' });
@@ -195,7 +282,9 @@ async function storeSaved() {
   }
   for (const r of await saved.keys()) if (!urls.has(r.url)) await saved.delete(r);
 }
-const offline = () => storeSaved().catch(() => {}); // the site works without it
+// Moving to another page stops it, so the next page finishes the work. The site works without it.
+const offline = () => { store.set('unstored', true); return storeSaved().then(() => store.set('unstored', false)).catch(() => {}); };
+if (store.get('unstored')) offline();
 
 const savedBox =$('[data-saved]');
 if (savedBox) {
@@ -225,6 +314,7 @@ if (savedBox) {
       button(t('ಹೊಸ ಪಟ್ಟಿ', 'New list'), () => { const n = name(); if (n) { const a = lists(); a[n] = []; keep(a); open = n; draw(); } }),
       open !== 'default' && button(t('ಹೆಸರು ಬದಲಿಸು', 'Rename'), () => { const n = name(open); if (n && n !== open) { const a = lists(); a[n] = a[open]; delete a[open]; keep(a); open = n; draw(); } }) || null,
       open !== 'default' && button(t('ಪಟ್ಟಿ ಅಳಿಸು', 'Delete list'), () => { if (confirm(t('ಈ ಪಟ್ಟಿಯನ್ನು ಅಳಿಸಬೇಕೇ?', 'Delete this list?'))) { const a = lists(); delete a[open]; keep(a); draw(); } }) || null,
+      ids.length ? el('a', { class: 'button', href: `${base}/reading-lists/view?v=${ids.slice(0, 60).join(',')}` }, t('ತರಗತಿಗೆ ಹಂಚಿ', 'Share with a class')) : null,
       button(t('ಡೌನ್‌ಲೋಡ್', 'Download'), () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ version: 2, categories: lists() })], { type: 'application/json' })), download: 'saved.json' }); a.click(); URL.revokeObjectURL(a.href); }),
       button(t('ಕಡತದಿಂದ ಸೇರಿಸು', 'Add from file'), () => file.click()), file,
       ids.length ? el('a', { class: 'button button-plain', href: `${base}/vachanas/export_bibtex?ids=${ids.slice(0, 500).join(',')}` }, 'BibTeX') : null);
@@ -243,87 +333,96 @@ if (savedBox) {
 
 // ---- Lists: a vachana opens over its list, and more can be added at the end
 
-document.addEventListener('click', async (e) => {
-  const link = e.target.closest('.verse-link, .kwic th a');
-  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !getSelection().isCollapsed) return;
-  e.preventDefault();
+/** The part of a page that can be shown inside another. Without an answer the link is followed. */
+async function partOf(link) {
   const r = await fetch(`${link.href}${link.href.includes('?') ? '&' : '?'}part=1`).catch(() => null);
-  if (!r?.ok) { location.href = link.href; return; }
-  const sheet = el('dialog', { class: 'sheet reading', 'aria-label': t('ವಚನ', 'Vachana'), onclose() { sheet.remove(); globalThis.speechSynthesis?.cancel(); }, onclick(x) { if (x.target === sheet) sheet.close(); } });
-  sheet.innerHTML = await r.text();
+  if (r?.ok) return r.text();
+  location.href = link.href;
+  return null;
+}
+// Arrows on what scrolls sideways, on each side that has more to see. Swiping and the arrow keys work as before.
+const SIDEWAYS = '.segmented, .letters, .scroll, .side, .shelf, .peek, .split > :has(> table)';
+/** How far an arrow goes: on a shelf to the first book that is not whole yet, elsewhere most of the width. */
+const stride = (box) => { const [a] = box.children; const col = box.matches('.shelf') && a.offsetWidth + parseFloat(getComputedStyle(box).columnGap); return col ? Math.max(1, Math.floor((box.clientWidth + 1) / col)) * col : box.clientWidth * 0.75; };
+function slideArrows(root = document) {
+  for (const box of $$(SIDEWAYS, root)) {
+    if (box.closest('.concord-index') && box.matches('.scroll')) continue; // scrolls downwards
+    let frame;
+    const update = () => {
+      const more = box.scrollWidth - box.clientWidth;
+      if (!frame && more < 8) return;
+      if (!frame) {
+        const arrow = (side, step) => el('span', { class: `slide-${side}`, 'aria-hidden': 'true' }, el('button', { type: 'button', tabindex: '-1', onclick: () => box.scrollBy({ left: step * stride(box), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, chevron.content.cloneNode(true)));
+        frame = el('div', { class: 'slide' });
+        const at = [box.scrollLeft, box.scrollTop]; // moving a box in the page puts it back to its start
+        box.replaceWith(frame);
+        frame.append(box, arrow('back', -1), arrow('on', 1));
+        [box.scrollLeft, box.scrollTop] = at;
+        const here = $('[aria-current]', box);
+        if (here && !at[0]) box.scrollLeft = here.offsetLeft - box.clientWidth / 2 + here.offsetWidth / 2;
+        box.addEventListener('scroll', update, { passive: true });
+      }
+      frame.classList.toggle('more-back', box.scrollLeft > 4);
+      frame.classList.toggle('more-on', box.scrollLeft < more - 4);
+      frame.classList.toggle('tall', box.clientHeight > 240);
+    };
+    new ResizeObserver(update).observe(box);
+  }
+}
+const chevron = el('template');
+chevron.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>';
+
+async function openOver(link, label, kind) {
+  const part = await partOf(link);
+  if (part === null) return null;
+  const sheet = el('dialog', { class: `sheet reading ${kind}`, 'aria-label': label, onclose() { sheet.remove(); globalThis.speechSynthesis?.cancel(); }, onclick(x) { if (x.target === sheet) sheet.close(); } });
+  sheet.innerHTML = part;
   sheet.prepend(el('button', { type: 'button', class: 'round close', 'aria-label': t('ಮುಚ್ಚು', 'Close'), onclick: () => sheet.close() }, '✕'));
+  sheet.tabIndex = -1; // the text is what was opened, so the focus starts there and not on the close button
   document.body.append(sheet);
   sheet.showModal();
-  const verse = $('[data-verse]', sheet);
-  showSaved(sheet);
-  readAloud($('[data-speak]', sheet), verse.textContent);
-  $('[data-copy-verse]', sheet).addEventListener('click', () => copy(`${verse.textContent}\n\n${verse.dataset.poet}\n${verse.dataset.url}`));
-  $('mark', verse)?.scrollIntoView({ block: 'nearest' });
-});
-function offerMore() {
-  const pager = $('.verses + .pager');
-  const next = pager && $('a[rel="next"]', pager);
-  if (!next) return;
-  const button = el('button', { type: 'button', class: 'button button-plain more', async onclick() {
-    button.disabled = true;
-    const r = await fetch(next.href).catch(() => null);
-    if (!r?.ok) { location.href = next.href; return; }
-    const page = new DOMParser().parseFromString(await r.text(), 'text/html');
-    const items = $$('.verses > li', $('.verses + .pager', page)?.parentElement ?? page);
-    $('.verses', pager.parentElement).append(...items);
-    pager.replaceWith($('.verses + .pager', page) ?? '');
-    button.remove();
-    showSaved();
-    items[0]?.querySelector('a').focus({ preventScroll: true });
-    offerMore();
-  } }, t('ಇನ್ನಷ್ಟು ತೋರಿಸು', 'Show more'));
-  pager.prepend(button);
+  sheet.focus();
+  return sheet;
 }
-offerMore();
+// ---- Words and their meanings
 
-// ---- Reading
+let card;
+/** What is known of a word: the glossary, the dictionary, how often it is used. */
+async function aboutWord(word, near = '') {
+  const r = await fetch(`${base}/words/${encodeURIComponent(wordKey(word))}${near ? `?near=${encodeURIComponent(near)}` : ''}`).catch(() => null);
+  if (!r?.ok) { toast(t('ಅರ್ಥಗಳನ್ನು ತರಲಾಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ.', 'The meanings could not be loaded. Try again in a moment.')); return null; }
+  const w = await r.json();
+  return [el('h2', { lang: 'kn' }, w.word), el('p', { class: 'roman' }, w.roman),
+    ...(w.meanings.length ? w.meanings.slice(0, 4).map((m) => el('div', {}, el('p', { class: 'meaning', lang: 'kn' }, m.label ? [el('span', { class: 'hidden-sense', lang: document.documentElement.lang }, m.label), ' '] : '', m.word !== w.word ? el('strong', {}, `${m.word}: `) : '', m.meaning), m.source ? el('p', { class: 'quiet' }, m.source, m.page ? `, ${m.page}. ` : m.url ? '. ' : '', m.url ? el('a', { href: m.url }, t('ಪೂರ್ಣ ಅರ್ಥ', 'Whole entry')) : '') : null))
+      : [el('p', { class: 'quiet' }, t('ಪದಕೋಶ ಮತ್ತು ನಿಘಂಟಿನಲ್ಲಿ ಈ ಪದ ಸಿಗಲಿಲ್ಲ.', 'Not found in the glossary or the dictionary.')),
+        el('p', {}, el('a', { href: `${base}/glossaries/suggest?word=${encodeURIComponent(w.word)}`, rel: 'nofollow' }, t('ಅರ್ಥ ಗೊತ್ತೇ? ಸೂಚಿಸಿ', 'Do you know its meaning? Suggest it')))]),
+    el('p', {}, t(`${number.format(w.docs)} ಪಠ್ಯಗಳಲ್ಲಿ ${number.format(w.count)} ಬಾರಿ`, `${number.format(w.count)} times in ${number.format(w.docs)} texts`)),
+    el('p', { class: 'actions' }, el('a', { class: 'button button-plain', href: w.url }, t('ಪೂರ್ಣ ವಿವರ', 'Full profile')),
+      el('a', { class: 'button button-plain', href: `https://pada.sanchaya.net/?search=${encodeURIComponent(w.meanings[0]?.word ?? w.word)}`, target: '_blank', rel: 'noopener' }, t('ಪದ ಸಂಚಯ', 'Pada Sanchaya')))];
+}
+/** Pressing a word of the verse shows its meaning beside it; the button lists all words of the vachana. */
+function wireWords(root, verse, readable = () => true) {
+  const button = $('[data-meanings]', root);
+  button.hidden = false;
+  let panel;
+  button.addEventListener('click', async () => {
+    if (panel) { panel.hidden = !panel.hidden; button.setAttribute('aria-expanded', String(!panel.hidden)); return; }
+    const list = await fetch(`${base}/vachanas/${button.dataset.meanings}/words`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!list || panel) { if (!list) toast(t('ಪದಗಳನ್ನು ತರಲಾಗಲಿಲ್ಲ.', 'The words could not be loaded.')); return; }
+    const out = el('div', { class: 'word-meaning', 'aria-live': 'polite' }, el('p', { class: 'quiet' }, t('ಅರ್ಥಕ್ಕೆ ಪದವನ್ನು ಒತ್ತಿ. ಮಸುಕಾದ ಪದಗಳ ಅರ್ಥ ಇಲ್ಲಿಲ್ಲ.', 'Press a word for its meaning. Faint words have none here.')));
+    panel = el('div', { class: 'words-panel', role: 'group', 'aria-label': t('ಪದಗಳ ಅರ್ಥ', 'Meanings') },
+      el('div', { class: 'chips', lang: 'kn' }, ...list.map(({ word, known }) => el('button', { type: 'button', class: `chip${known ? '' : ' unknown'}`, 'aria-pressed': 'false', async onclick(e) {
+        const chip = e.currentTarget;
+        for (const x of $$('[aria-pressed="true"]', panel)) x.setAttribute('aria-pressed', 'false');
+        chip.setAttribute('aria-pressed', 'true');
+        const about = await aboutWord(word);
+        if (about && chip.getAttribute('aria-pressed') === 'true') { out.replaceChildren(...about); out.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      } }, word))), out);
+    button.closest('.actions').after(panel);
+    panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    button.setAttribute('aria-expanded', 'true');
+  });
 
-const reader = $('.reader[data-vachana]');
-if (reader) {
-  const verse = $('#verse');
-  const original = verse.innerHTML;
-  const plain = verse.textContent;
-  let script = 'kn';
-  let notes = [];
-  const drawScript = () => {
-    if (script === 'kn') { verse.innerHTML = original; verse.lang = 'kn'; markNotes(); } else {
-      verse.replaceChildren(...plain.split('\n').flatMap((line, i) => {
-        const latin = el('span', { class: script === 'both' ? 'latin' : '', lang: 'kn-Latn' }, romanize(line));
-        return [i ? '\n' : '', ...(script === 'both' && line.trim() ? [line, '\n'] : []), latin];
-      }));
-    }
-    verse.classList.toggle('words', script === 'kn');
-  };
-  const scripts = $('[data-script]');
-  scripts.hidden = false;
-  for (const input of $$('input', scripts)) {
-    input.addEventListener('change', () => { script = input.value; store.set('script', script); drawScript(); });
-    if (input.value === store.get('script')) { input.checked = true; script = input.value; }
-  }
-  const SIZES = [0.8, 1, 1.2, 1.45, 1.75];
-  let size = SIZES.includes(store.get('size')) ? store.get('size') : 1;
-  const resize = () => verse.style.setProperty('--reading', size);
-  for (const b of $$('[data-size]')) { b.hidden = false; b.addEventListener('click', () => { size = SIZES[Math.min(4, Math.max(0, SIZES.indexOf(size) + Number(b.dataset.size)))]; store.set('size', size); resize(); }); }
-  resize();
-
-  readAloud($('[data-speak]'), plain);
-
-  const copyVerse = $('[data-copy-verse]');
-  copyVerse.hidden = false;
-  copyVerse.addEventListener('click', () => copy(`${verse.textContent}\n\n${$('.reader-head p:last-child a').textContent}\n${$('link[rel=canonical]').href}`));
-  const share = $('[data-share]');
-  share.hidden = false;
-  share.addEventListener('click', () => { const url = $('link[rel=canonical]').href; if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {}); else copy(url); });
-
-  // One word: its meaning and use
-  const card = el('div', { class: 'card', popover: 'auto', role: 'dialog', 'aria-label': t('ಪದದ ವಿವರ', 'About this word') });
-  document.body.append(card);
-  card.addEventListener('toggle', (e) => { if (e.newState === 'closed') globalThis.CSS?.highlights?.delete('word'); });
   const place = (box) => {
     card.showPopover();
     const h = card.offsetHeight;
@@ -349,18 +448,198 @@ if (reader) {
   verse.addEventListener('click', async (e) => {
     const noted = e.target.closest('.noted');
     if (noted) { $(`#note-${noted.dataset.note}`)?.scrollIntoView({ block: 'center' }); return; }
-    if (script !== 'kn' || !getSelection().isCollapsed) return;
+    if (!readable() || !getSelection().isCollapsed) return;
     const range = wordAt(e.clientX, e.clientY);
     if (!range) return;
-    const w = await fetch(`${base}/words/${encodeURIComponent(wordKey(range.toString()))}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (!w) return;
+    // The words beside it on the same line, because some terms are made of several words.
+    const { startContainer: { data }, startOffset: a, endOffset: b } = range;
+    const near = `${data.slice(0, a).split('\n').at(-1).split(/\s+/).slice(-4).join(' ')}${data.slice(a, b)}${data.slice(b).split('\n')[0].split(/\s+/).slice(0, 4).join(' ')}`;
+    const about = await aboutWord(range.toString(), near);
+    if (!about || !verse.isConnected) return;
+    if (!card) {
+      card = el('div', { class: 'card', popover: 'auto', role: 'dialog', 'aria-label': t('ಪದದ ವಿವರ', 'About this word') });
+      card.addEventListener('toggle', (x) => { if (x.newState === 'closed') globalThis.CSS?.highlights?.delete('word'); });
+    }
+    (verse.closest('dialog') ?? document.body).append(card); // outside an open dialog it could not be pressed
     if (globalThis.Highlight) CSS.highlights.set('word', new Highlight(range));
-    card.replaceChildren(el('h2', { lang: 'kn' }, w.word), el('p', { class: 'roman' }, w.roman),
-      ...(w.meanings.length ? w.meanings.slice(0, 4).map((m) => el('div', {}, el('p', { class: 'meaning', lang: 'kn' }, m.word !== w.word ? `${m.word}: ` : '', m.meaning), m.source ? el('p', { class: 'quiet' }, m.source) : null)) : [el('p', { class: 'quiet' }, t('ಪದಕೋಶದಲ್ಲಿ ಅರ್ಥ ಇಲ್ಲ.', 'No meaning in the glossary yet.'))]),
-      el('p', {}, t(`${number.format(w.docs)} ಪಠ್ಯಗಳಲ್ಲಿ ${number.format(w.count)} ಬಾರಿ`, `${number.format(w.count)} times in ${number.format(w.docs)} texts`)),
-      el('p', {}, el('a', { class: 'button button-plain', href: w.url }, t('ಪೂರ್ಣ ವಿವರ', 'Full profile'))));
+    card.replaceChildren(...about);
     place(range.getBoundingClientRect());
   });
+}
+
+/** The buttons to listen to a vachana, copy it with its author and address, and share it. */
+function verseTools(root, verse, poet, url, text = verse.textContent) {
+  readAloud($('[data-speak]', root), text);
+  const copyVerse = $('[data-copy-verse]', root);
+  copyVerse.hidden = false;
+  copyVerse.addEventListener('click', () => copy(`${verse.textContent.trim()}\n\n${inScript(poet.trim(), verse.dataset.script)}\n${url}`));
+  const share = $('[data-share]', root);
+  if (!share) return;
+  share.hidden = false;
+  share.addEventListener('click', () => { if (navigator.share) navigator.share({ title: `${text.trim().split('\n')[0]} (${poet.trim()})`, url }).catch(() => {}); else copy(url); });
+}
+for (const b of $$('[data-share-page]')) {
+  b.hidden = false;
+  b.addEventListener('click', () => { const url = $('meta[property="og:url"]').content; if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {}); else copy(url); });
+}
+/** Shows a vachana in the script the reader chose, here or on another page. */
+function chooseScript(root, verse) {
+  const menu = $('[data-script]', root);
+  const select = $('select', menu);
+  const words = verse.classList.contains('words');
+  const texts = [];
+  for (const walk = document.createTreeWalker(verse, NodeFilter.SHOW_TEXT); walk.nextNode();) texts.push([walk.currentNode, walk.currentNode.data]);
+  const show = () => {
+    const [value, , lang] = SCRIPTS.find(([v]) => v === store.get('script')) ?? SCRIPTS[0];
+    for (const [node, text] of texts) node.data = inScript(text, value); // piece by piece, so the marked word stays marked
+    verse.lang = lang;
+    verse.dataset.script = select.value = value;
+    verse.classList.toggle('words', words && value === 'kn');
+    menu.classList.toggle('on', value !== 'kn');
+  };
+  menu.hidden = false;
+  select.addEventListener('change', () => { store.set('script', select.value); show(); });
+  show();
+}
+const today = () => { const v = $('[data-today] .verse'); if (v) { showSaved($('[data-today]')); verseTools($('[data-today]'), v, v.dataset.poet, v.dataset.url); chooseScript($('[data-today]'), v); } };
+today();
+
+/** Makes the buttons of a vachana that was brought into the page work. */
+function wireVachana(root) {
+  const verse = $('[data-verse]', root);
+  showSaved(root);
+  verseTools(root, verse, verse.dataset.poet, verse.dataset.url);
+  chooseScript(root, verse);
+  wireWords(root, verse, () => verse.lang === 'kn');
+}
+// On a wide screen the whole vachana stays beside the lines that have the word.
+const beside = $('.beside aside');
+const wideEnough = matchMedia('(min-width: 1000px)');
+async function readBeside(link) {
+  for (const a of $$('.lines a[aria-current]')) a.removeAttribute('aria-current');
+  link.setAttribute('aria-current', 'true');
+  const part = await partOf(link);
+  if (part === null || !link.hasAttribute('aria-current')) return; // another line was chosen meanwhile
+  globalThis.speechSynthesis?.cancel();
+  beside.innerHTML = part;
+  beside.hidden = false;
+  wireVachana(beside);
+  const m = $('mark', beside);
+  beside.scrollTop = m ? m.offsetTop - beside.clientHeight / 2 : 0;
+}
+if (beside && wideEnough.matches && $('.lines a')) readBeside($('.lines a'));
+document.addEventListener('click', async (e) => {
+  const link = e.target.closest('.verse-link, .kwic th a, .lines a, [data-cite], [data-look]');
+  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !getSelection().isCollapsed) return;
+  e.preventDefault();
+  if (link.matches('[data-cite]')) { const cites = await openOver(link, t('ಉಲ್ಲೇಖ', 'Citation'), 'cites'); if (cites) copyButtons(cites); return; }
+  if (link.matches('[data-look]')) { const look = await openOver(link, t('ಪ್ರಬಂಧ', 'Thesis'), 'looking'); if (look) slideArrows(look); return; }
+  if (beside && wideEnough.matches && link.matches('.lines a')) { readBeside(link); return; }
+  const sheet = await openOver(link, t('ವಚನ', 'Vachana'), '');
+  if (!sheet) return;
+  wireVachana(sheet);
+  $('mark', sheet)?.scrollIntoView({ block: 'nearest' });
+});
+// Vachanas differ in length. In two columns each one starts right below the one above it.
+const packing = new ResizeObserver((entries) => { for (const { target } of entries) target.style.setProperty('--rows', Math.ceil(target.offsetHeight) + 12); });
+function pack() {
+  for (const list of $$('.page-wide .verses')) { list.classList.add('packed'); for (const li of list.children) packing.observe(li); }
+}
+pack();
+/** Long lists go on as the reader scrolls. Without scripts, and for search engines, the page numbers stay. */
+async function readOn() {
+  const pager = $('.page .pager');
+  let next = pager && !$('.admin') && $('a[rel="next"]', pager)?.href;
+  if (!next) return;
+  const listBefore = (p) => { const x = p?.previousElementSibling; return x?.matches('ul, ol') ? x : x && $('ol, ul, tbody', x); };
+  const list = listBefore(pager);
+  if (!list) return;
+  const status = el('p', { class: 'sr', role: 'status' });
+  const button = el('button', { type: 'button', class: 'button button-plain more', hidden: true, async onclick() {
+    const first = list.classList.contains('short') ? (list.classList.remove('short'), list.children[5]) : await more();
+    unasked = phone ? 0 : 3;
+    first?.querySelector('a')?.focus({ preventScroll: true });
+  } }, t('ಇನ್ನಷ್ಟು ತೋರಿಸು', 'Show more'));
+  // Page numbers would no longer say where the reader is. The way back stays for those who came to a later page.
+  pager.replaceChildren(...$$('a[rel="prev"]', pager), button);
+  pager.after(status);
+  let pages = 0;
+  const pane = pager.closest('.pane, .concord > div');
+  const inner = () => (pane && getComputedStyle(pane).overflowY === 'auto' ? pane : null); // the list scrolls by itself, not the page
+  // Whole vachanas make a long page on a phone: five at first, and more only when asked for.
+  const phone = list.matches('.verses') && matchMedia('(max-width: 860px)').matches;
+  if (phone && list.children.length > 5) list.classList.add('short');
+  if (phone) button.hidden = false;
+  let unasked = phone ? 0 : 3; // then a button, so that the foot of the page can be reached
+  let loading;
+  const fetchMore = async () => {
+    const r = await fetch(next).catch(() => null);
+    if (!r?.ok) { unasked = 0; button.hidden = false; toast(t('ಇನ್ನಷ್ಟು ತರಲಾಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ.', 'More could not be loaded. Try again in a moment.')); return null; }
+    const other = $('.page .pager', new DOMParser().parseFromString(await r.text(), 'text/html'));
+    const items = [...(listBefore(other)?.children ?? [])];
+    list.append(...items);
+    pages++;
+    next = other && $('a[rel="next"]', other)?.href;
+    status.textContent = t(`ಇನ್ನೂ ${number.format(items.length)} ಸೇರಿಸಲಾಗಿದೆ`, `${number.format(items.length)} more shown`);
+    showSaved();
+    pack();
+    button.hidden = !next;
+    return items[0];
+  };
+  const more = () => (loading ??= fetchMore().finally(() => { loading = null; }));
+
+  // Coming back from another page: the same place in the same list.
+  const place = JSON.parse(sessionStorage.getItem('place') ?? 'null');
+  addEventListener('pagehide', () => sessionStorage.setItem('place', JSON.stringify({ href: location.href, pages, y: scrollY, inner: inner()?.scrollTop, short: list.classList.contains('short') })));
+  if ((place?.pages || place?.short === false) && place.href === location.href && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+    if (!place.short) list.classList.remove('short');
+    while (pages < place.pages && next && await more());
+    requestAnimationFrame(() => requestAnimationFrame(() => { scrollTo({ top: place.y, behavior: 'instant' }); inner()?.scrollTo({ top: place.inner, behavior: 'instant' }); }));
+  }
+  const near = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting || !next || unasked < 1) return;
+    unasked--;
+    await more();
+    near.unobserve(pager); // asked again, as a short page may still be in view
+    near.observe(pager);
+  }, { root: inner(), rootMargin: '800px' });
+  near.observe(pager);
+}
+readOn();
+
+// ---- Reading
+
+const reader = $('.reader[data-vachana]');
+if (reader) {
+  const verse = $('#verse');
+  const original = verse.innerHTML;
+  const plain = verse.textContent;
+  let script = 'kn';
+  let notes = [];
+  const drawScript = () => {
+    if (script === 'kn') { verse.innerHTML = original; verse.lang = 'kn'; markNotes(); } else {
+      verse.replaceChildren(...plain.split('\n').flatMap((line, i) => {
+        const both = script === 'both';
+        const shown = el('span', { class: both ? 'latin' : '', lang: SCRIPTS.find(([v]) => v === (both ? 'iso' : script))[2] }, inScript(line, both ? 'iso' : script));
+        return [i ? '\n' : '', ...(both && line.trim() ? [line, '\n'] : []), shown];
+      }));
+    }
+    verse.dataset.script = script;
+    verse.classList.toggle('words', script === 'kn');
+  };
+  const scripts = $('[data-script]');
+  scripts.hidden = false;
+  const choice = $('select', scripts);
+  if ($$('option', choice).some((o) => o.value === store.get('script'))) script = choice.value = store.get('script');
+  choice.addEventListener('change', () => { script = choice.value; store.set('script', script); drawScript(); });
+  const SIZES = [0.8, 1, 1.2, 1.45, 1.75];
+  let size = SIZES.includes(store.get('size')) ? store.get('size') : 1;
+  const resize = () => verse.style.setProperty('--reading', size);
+  for (const b of $$('[data-size]')) { b.hidden = false; b.addEventListener('click', () => { size = SIZES[Math.min(4, Math.max(0, SIZES.indexOf(size) + Number(b.dataset.size)))]; store.set('size', size); resize(); }); }
+  resize();
+
+  verseTools(document, verse, $('.reader-head p:last-child a').textContent, $('link[rel=canonical]').href, plain);
+  wireWords(document, verse, () => script === 'kn');
   $('[data-hint]').hidden = false;
 
   // Notes on a passage
@@ -440,7 +719,15 @@ if (reader) {
 
 // ---- Small helpers
 
+// A cover that cannot be had leaves a plain one.
+const bookIcon = el('template');
+bookIcon.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-13C17 4.5 14 5 12 6.5Zm0 0v13"/></svg>';
+const uncovered = (img) => img.replaceWith(el('span', { class: 'nocover' }, bookIcon.content.cloneNode(true)));
+document.addEventListener('error', (e) => { if (e.target.matches?.('.books img')) uncovered(e.target); else if (e.target.matches?.('.peek img')) e.target.parentNode.remove(); }, true);
+for (const img of $$('.books img')) if (img.complete && img.currentSrc && !img.naturalWidth) uncovered(img);
+
 // The searched word starts in the middle, however narrow the screen is.
+slideArrows();
 for (const box of $$('.scroll')) {
   if (box.scrollWidth > box.clientWidth) box.tabIndex = 0; // so that the arrow keys can scroll it
   const word = $('.kwic mark', box);
@@ -452,10 +739,23 @@ document.addEventListener('click', async (e) => {
   if (another) {
     e.preventDefault();
     const r = await fetch(`${another.href}?part=1`).catch(() => null);
-    if (r?.ok) { $('[data-today]').outerHTML = await r.text(); $('[data-another]').focus(); } else location.href = another.href;
+    if (r?.ok) { globalThis.speechSynthesis?.cancel(); $('[data-today]').outerHTML = await r.text(); today(); $('[data-another]').focus(); } else location.href = another.href;
   }
 });
-for (const b of $$('[data-copy]')) { b.hidden = false; b.addEventListener('click', () => copy(b.parentElement.querySelector('pre, .answer').textContent.trim())); }
+function copyButtons(root = document) {
+  for (const b of $$('[data-copy]', root)) { b.hidden = false; b.addEventListener('click', () => copy(b.parentElement.querySelector('pre, .answer').textContent.trim())); }
+}
+copyButtons();
+for (const b of $$('[data-print]')) { b.hidden = false; b.addEventListener('click', () => print()); }
+// Where the device can share files, the picture itself goes to WhatsApp and others. It is fetched beforehand, because sharing has to follow the press at once.
+for (const b of $$('[data-share-picture]')) {
+  if (!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] })) break;
+  fetch(b.dataset.sharePicture).then((r) => (r.ok ? r.blob() : Promise.reject(r))).then((blob) => {
+    const files = [new File([blob], 'word.png', { type: 'image/png' })];
+    b.hidden = false;
+    b.addEventListener('click', () => navigator.share({ files, text: `${b.dataset.text}\n${b.dataset.url}` }).catch(() => {}));
+  }).catch(() => {});
+}
 for (const s of $$('select[data-submit]')) s.addEventListener('change', () => s.form.requestSubmit());
 for (const f of $$('form')) {
   let dirty = false;
@@ -472,11 +772,37 @@ for (const f of $$('form')) {
 addEventListener('pageshow', () => $$('form[aria-busy]').forEach((f) => f.removeAttribute('aria-busy')));
 for (const input of $$('[data-into]')) input.addEventListener('change', async () => { document.getElementById(input.dataset.into).value = await input.files[0]?.text() ?? ''; });
 const pay = $('[data-razorpay]');
-if (pay) { const s = el('script', { src: 'https://checkout.razorpay.com/v1/payment-button.js', async: true, 'data-payment_button_id': pay.dataset.razorpay }); pay.append(s); }
+if (pay) { const s = el('script', { src: 'https://checkout.razorpay.com/v1/payment-button.js', async: true, 'data-payment_button_id': pay.dataset.razorpay }); s.addEventListener('error', () => { $('[data-late]').hidden = false; pay.hidden = true; }); pay.append(s); setTimeout(() => { if (!pay.innerText.trim()) $('[data-late]').hidden = false; }, 5000); }
 const { analytics } = document.body.dataset;
 if (analytics) {
   globalThis.dataLayer = [];
   globalThis.gtag = function gtag() { dataLayer.push(arguments); }; // the tag reads this exact object
   gtag('js', new Date()); gtag('config', analytics);
   document.head.append(el('script', { async: true, src: `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analytics)}` }));
+}
+
+// ---- As an app
+
+if (navigator.serviceWorker && !navigator.connection?.saveData) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {})); // the site works without it
+if ($('[data-book]')) import('./book.js').then(({ openBook }) => openBook({ $, el, t }, $('[data-book]')));
+import('./install.js').then(({ install }) => install({ $, el, t, store, icon: (name) => $('[data-icons]').content.querySelector(`[data-icon="${name}"] svg`).cloneNode(true) }));
+const readBox = $('[data-read]');
+if (readBox) {
+  const again = $('[data-again]');
+  again.hidden = false;
+  again.addEventListener('click', () => location.reload());
+  (async () => {
+    const read = await caches.open('read');
+    const seen = new Set();
+    for (const request of (await read.keys()).reverse()) {
+      const { pathname } = new URL(request.url);
+      if (seen.has(pathname)) continue;
+      seen.add(pathname);
+      const page = new DOMParser().parseFromString(await (await read.match(request)).text(), 'text/html');
+      const poet = $('.reader-head a', page)?.textContent ?? '';
+      const line = ($('.verse', page)?.textContent ?? '').trim().split('\n')[0];
+      if (line) $('ul', readBox).append(el('li', {}, el('a', { href: pathname, class: 'verse-link' }, el('span', {}, line, el('small', {}, poet)))));
+    }
+    readBox.hidden = !seen.size;
+  })().catch(() => {});
 }

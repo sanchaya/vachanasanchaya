@@ -50,6 +50,47 @@ export function romanize(text) {
   return out;
 }
 
+/** The scripts a vachana can be read in: value, name in that script, language tag. */
+export const SCRIPTS = [['kn', 'ಕನ್ನಡ', 'kn'], ['iso', 'ISO 15919', 'kn-Latn'], ['deva', 'देवनागरी', 'kn-Deva'], ['telu', 'తెలుగు', 'kn-Telu'], ['taml', 'தமிழ்', 'kn-Taml'], ['mlym', 'മലയാളം', 'kn-Mlym']];
+
+// Unicode gives the scripts of India one order, so most letters are a fixed distance apart. ೞ is the exception.
+const BLOCKS = { deva: [0x0900, 'ऴ'], telu: [0x0c00, 'ఴ'], mlym: [0x0d00, 'ഴ'] };
+/** Kannada words in another script, letter by letter. The language stays Kannada. */
+export function inScript(text, script) {
+  if (script === 'iso') return romanize(text);
+  const s = String(text ?? '').normalize('NFC').replace(/[\u200b-\u200d]/g, '');
+  if (script === 'taml') return tamil(s);
+  if (!BLOCKS[script]) return text;
+  const [block, zha] = BLOCKS[script];
+  const out = s.replace(/[\u0c82-\u0cef]/g, (c) => (c === 'ೞ' ? zha : c === '\u0cbc' && script !== 'deva' ? '' : String.fromCharCode(c.charCodeAt(0) - 0x0c80 + block)));
+  if (script !== 'mlym') return out;
+  // Malayalam has letters of their own for a consonant that closes a word, and for r before a consonant.
+  return out.replace(/([ണനരലള])\u0d4d(?![\u0d00-\u0d7f])/g, (_, c) => 'ൺൻർൽൾ'['ണനരലള'.indexOf(c)]).replace(/ര\u0d4d(?=[ക-ഹ])(?![യരവ])/g, 'ർ');
+}
+
+const TAMIL = {
+  ಕ: 'க', ಖ: 'க²', ಗ: 'க³', ಘ: 'க⁴', ಙ: 'ங', ಚ: 'ச', ಛ: 'ச²', ಜ: 'ஜ', ಝ: 'ஜ²', ಞ: 'ஞ', ಟ: 'ட', ಠ: 'ட²', ಡ: 'ட³', ಢ: 'ட⁴', ಣ: 'ண', ತ: 'த', ಥ: 'த²', ದ: 'த³', ಧ: 'த⁴', ನ: 'ன',
+  ಪ: 'ப', ಫ: 'ப²', ಬ: 'ப³', ಭ: 'ப⁴', ಮ: 'ம', ಯ: 'ய', ರ: 'ர', ಱ: 'ற', ಲ: 'ல', ಳ: 'ள', ೞ: 'ழ', ವ: 'வ', ಶ: 'ஶ', ಷ: 'ஷ', ಸ: 'ஸ', ಹ: 'ஹ' };
+/** Tamil has one letter where Kannada has up to four. A small number after the syllable tells them apart, as in printed Sanskrit hymns: க, க², க³, க⁴. */
+function tamil(s) {
+  const kannada = (c) => c >= '\u0c80' && c <= '\u0cff';
+  return s.replace(/([ಕ-ಹೞ])([\u0cbe-\u0ccd]?)|[\u0c82-\u0cef]/g, (c, letter, sign, at) => {
+    const next = s[at + c.length] ?? '';
+    if (letter) {
+      let [base, number = ''] = TAMIL[letter];
+      if (letter === 'ನ' && (!kannada(s[at - 1] ?? '') || (sign === VIRAMA && /[ತ-ಧ]/.test(next)))) base = 'ந'; // the n that opens a word or stands before t
+      if (sign === 'ೃ' || sign === 'ೄ') return `${base}\u0bcd${number}ரு`;
+      return base + (sign && String.fromCharCode(sign.charCodeAt(0) - 0x0100)) + number;
+    }
+    if (c === 'ಂ') return /[ಕ-ಙ]/.test(next) ? 'ங்' : /[ಚ-ಞ]/.test(next) ? 'ஞ்' : /[ಟ-ಣ]/.test(next) ? 'ண்' : /[ತ-ನ]/.test(next) ? 'ந்' : 'ம்'; // the nasal of the consonant that follows
+    if (c === 'ಃ') return 'ஃ';
+    if (c === 'ಽ') return '’';
+    if (c === 'ಋ' || c === 'ೠ') return 'ரு';
+    if (c >= '೦') return String(c.charCodeAt(0) - 0x0ce6);
+    return /[ಅ-ಔ]/.test(c) ? String.fromCharCode(c.charCodeAt(0) - 0x0100) : '';
+  });
+}
+
 /** The everyday Latin spelling that people search for: ಬಸವಣ್ಣ gives "Basavanna", ಶಿವ gives "Shiva". */
 export function latin(text) {
   return romanize(text).normalize('NFD').replace(/[ṣś]|s\u0323|s\u0301/g, 'sh').replace(/ch/g, 'chh').replace(/c(?!h)/g, 'ch')

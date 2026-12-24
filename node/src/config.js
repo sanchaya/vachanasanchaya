@@ -20,7 +20,17 @@ export const config = {
   smtpUrl: env.SMTP_URL ?? 'smtp://localhost:25',
   mailFrom: env.MAIL_FROM ?? 'info@sanchaya.net',
   razorpayWebhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+  // For a test address: search engines are asked not to list any page.
+  noindex: env.NOINDEX === '1' || env.PREVIEW === '1',
+  // For showing the site to anyone before it opens: no accounts or messages.
+  preview: env.PREVIEW === '1',
+  // A separate SQLite file for what readers send in. Without it, suggestions go into the database itself.
+  inbox: env.INBOX ?? '',
   // The code from Google Search Console, when ownership is proved by a tag on the page.
   googleVerification: env.GOOGLE_SITE_VERIFICATION ?? '',
   analyticsId: env.ANALYTICS_ID ?? '',
+  // A spreadsheet file (CSV) for readers' feedback, outside the database. Without it there is no feedback page.
+  feedbackFile: env.FEEDBACK_FILE ?? '',
+  // The Amazon.in Associates tag of this site, added to its links to that store.
+  amazonTag: env.AMAZON_TAG ?? '',
 };

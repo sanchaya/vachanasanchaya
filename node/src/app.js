@@ -5,15 +5,24 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import nodemailer from 'nodemailer';
 import { loadCorpus } from './corpus.js';
+import { READER, byline } from './engage.js';
+import { headKey } from './lexicon.js';
+import { openDb } from './db.js';
+import { shareRoutes } from './share.js';
 import { compress, pageCache, pickEncoding } from './cache.js';
 import { BLOCKED_BOTS, ROLES, crawlLimit, parseCookies, rateLimiter, sealer } from './security.js';
 import { addresses, loadSite, wording } from './sites.js';
-import { fold, istDate, vachanaPath, vachanakaaraPath, wordKey } from './text.js';
+import { fold, istDate, kannadaDigits, vachanaPath, vachanakaaraPath, wordKey } from './text.js';
+import { newTabs } from './html.js';
 import { errorPage } from './views/layout.js';
 import accountRoutes from './routes/account.js';
 import adminRoutes from './routes/admin.js';
 import apiRoutes from './routes/api.js';
+import engageRoutes from './routes/engage.js';
+import feedbackRoutes from './routes/feedback.js';
+import nameReviewRoutes from './routes/name-review.js';
 import noteRoutes from './routes/notes.js';
+import removalRoutes from './routes/removal.js';
 import publicRoutes from './routes/public.js';
 import researchRoutes from './routes/research.js';
 import reviewRoutes from './routes/review.js';
@@ -27,6 +36,7 @@ export async function buildApp({ db, config, mailer, literature }) {
   const app = Fastify({
     logger: config.log ?? false,
     trustProxy: config.trustProxy,
+    return503OnClosing: false, // whoever is connected during a restart still gets a page
     bodyLimit: 1024 * 1024,
     routerOptions: { ignoreTrailingSlash: true, maxParamLength: 400 },
     // "/en/vachanas" is "/vachanas" in English.
@@ -48,11 +58,21 @@ export async function buildApp({ db, config, mailer, literature }) {
   for (const name of ['content', 'texts']) {
     if (await db.value('SELECT value FROM meta WHERE name = ?', name) === undefined) await db.run('INSERT INTO meta (name, value) VALUES (?, 1)', name);
   }
+  // Where readers' suggestions go. A preview keeps them apart from its database, which is replaced now and then.
+  const inbox = config.inbox ? await openDb(config.inbox) : db;
   const versions = async () => Object.fromEntries((await db.all("SELECT name, value FROM meta WHERE name IN ('content', 'texts')")).map((r) => [r.name, r.value]));
   let seen = await versions();
   let glossary;
+  let lexicon;
+  let terms;
+  let headwords; // of the dictionary, which only an import changes
+  let numbers;
   let timer;
-  const forget = () => { cache.clear(); glossary = null; };
+  const forget = () => { cache.clear(); glossary = null; lexicon = null; terms = null; numbers = null; };
+  const byHead = (list, value) => { const m = new Map(); for (const x of list) { const k = headKey(x.word); if (!m.has(k)) m.set(k, []); m.get(k).push(value(x)); } return m; };
+  /** Meanings that readers suggested and an administrator accepted. */
+  const readers = async () => (await db.all("SELECT word, meaning AS meanings, name, affiliation, credit FROM word_meanings WHERE status = 'accepted' ORDER BY id"))
+    .map((g) => ({ word: g.word.trim(), meanings: g.meanings.trim(), source: READER, by: g.credit ? byline(g) : '', key: wordKey(g.word), fold: fold(g.word) }));
   const closing = new AbortController();
   let again = false;
   const recount = () => {
@@ -60,13 +80,13 @@ export async function buildApp({ db, config, mailer, literature }) {
     if (timer) { again = true; return; }
     timer = setTimeout(() => {
       again = false;
-      site.loading = loadCorpus(db, closing.signal).then((corpus) => { site.corpus = corpus; forget(); }, (e) => { if (!closing.signal.aborted) app.log.error(e); })
+      site.loading = loadCorpus(db, closing.signal).then((corpus) => { site.corpus = corpus; headwords = null; forget(); }, (e) => { if (!closing.signal.aborted) app.log.error(e); })
         .then(() => { timer = null; if (again && !closing.signal.aborted) recount(); });
     }, config.recountAfter ?? 5000).unref();
   };
 
   const site = {
-    db, config, mailer, seal, open, allow, cache, manifest, icons, literature, outward,
+    db, inbox, config, mailer, seal, open, allow, cache, manifest, icons, literature, outward,
     t: wording(literature.words),
     /** Full address of a page, for links that leave the site. */
     url: (path) => config.siteUrl + outward(path),
@@ -82,8 +102,32 @@ export async function buildApp({ db, config, mailer, literature }) {
       if (texts) recount();
     },
     /** Glossary entries with the keys they are searched by. */
+    /** The glossary and the dictionary by headword, spelt as headword() asks for them. */
+    lexicon: () => (lexicon ??= Promise.all([site.glossary(), readers(), headwords ??= db.all('SELECT DISTINCT word, source FROM dictionary').then((rows) => byHead(rows, (r) => r))])
+      .then(([own, theirs, dictionary]) => ({ glossary: byHead([...own, ...theirs], (g) => g), dictionary })).catch((e) => { lexicon = null; headwords = null; throw e; })),
     glossary: () => (glossary ??= db.all("SELECT id, word, meanings FROM glossaries WHERE word > '' ORDER BY word")
       .then((rows) => rows.map((g) => ({ id: g.id, word: g.word.trim(), meanings: (g.meanings ?? '').trim(), key: wordKey(g.word), fold: fold(g.word) })).sort((x, y) => (x.key < y.key ? -1 : 1)))),
+    /** The glossary, then what readers added, then the printed glossaries that the site's settings credit, then the words of the texts from the general dictionaries.
+        Entries of the last have no meanings here, because they are long: meaningsOf() reads them. */
+    terms: () => (terms ??= Promise.all([site.glossary(), readers(), ...Object.entries(literature.dictionaries ?? {}).filter(([, d]) => !d.general).map(([s]) => db.all('SELECT word, meaning AS meanings, source, page FROM dictionary WHERE source = ? ORDER BY id', s))])
+      .then(([own, theirs, ...books]) => [...own, ...theirs, ...books.flat().map((g) => ({ ...g, key: wordKey(g.word), fold: fold(g.word) })),
+        ...Object.keys(literature.dictionaries ?? {}).filter((s) => literature.dictionaries[s].general).flatMap((s) => site.corpus.entries.filter((e) => e[2] === s))
+          .map(([id, word, source]) => ({ entry: Number(id), word, source, key: headKey(word), fold: fold(word) }))]).catch((e) => { terms = null; throw e; })),
+    /** The same entries, with the meanings that terms() leaves out. */
+    async meaningsOf(list) {
+      const ids = list.filter((g) => g.entry).map((g) => g.entry);
+      const text = new Map(ids.length ? (await db.all(`SELECT id, meaning FROM dictionary WHERE id IN (${ids.map(() => '?')})`, ...ids)).map((r) => [r.id, r.meaning]) : []);
+      return list.map((g) => (g.entry ? { ...g, meanings: text.get(g.entry) ?? '' } : g));
+    },
+    /** Vachanas by "volume:number", as printed books refer to them. Null where a number is not unique. */
+    numbers: () => (numbers ??= db.all('SELECT v.id, v.vachanaid AS n, b.book_volume AS volume FROM vachanas v JOIN vachanakaaras p ON p.id = v.vachanakaara_id JOIN reference_books b ON b.id = COALESCE(v.source_book_id, p.reference_book_id) WHERE v.vachanaid IS NOT NULL').then((rows) => {
+      const m = new Map();
+      for (const r of rows) {
+        const volume = r.volume?.match(/[೦-೯]+\s*$/)?.[0].trim();
+        if (volume) { const k = `${volume}:${kannadaDigits(r.n)}`; m.set(k, m.has(k) ? null : r.id); }
+      }
+      return m;
+    }).catch((e) => { numbers = null; throw e; })),
     log: (user, key, type, id, details) => db.insert('activities', { trackable_id: id, trackable_type: type, owner_id: user?.id ?? null, owner_type: 'User', key: `${type.toLowerCase()}.${key}`, parameters: details ? JSON.stringify(details) : null }),
   };
   // Another copy of the app may have written to the same database.
@@ -95,11 +139,11 @@ export async function buildApp({ db, config, mailer, literature }) {
       seen = v;
     } catch (e) { app.log.error(e); }
   }, 3000).unref();
-  app.addHook('onClose', async () => { clearInterval(watch); clearTimeout(timer); closing.abort(); await site.loading; });
+  app.addHook('onClose', async () => { clearInterval(watch); clearTimeout(timer); closing.abort(); await site.loading; if (inbox !== db) await inbox.close(); });
   app.decorate('site', site);
   app.decorateRequest('c', null);
   app.decorateReply('private', false);
-  app.decorateReply('page', function page(view) { return this.type('text/html; charset=utf-8').send(String(view)); });
+  app.decorateReply('page', function page(view) { return this.type('text/html; charset=utf-8').send(newTabs(String(view), config.siteUrl)); });
   app.decorateReply('flash', function flash(text, kind = 'ok') { return cookie(this, 'flash', seal({ text, kind }), 60); });
   app.decorateReply('setCookie', function set(name, value, seconds) { return cookie(this, name, value, seconds); });
   app.decorateReply('signIn', function signIn(user) {
@@ -130,12 +174,14 @@ export async function buildApp({ db, config, mailer, literature }) {
     });
   }
 
-  const cspScripts = ["'self'", 'https://checkout.razorpay.com', ...(config.analyticsId ? ['https://www.googletagmanager.com'] : [])];
-  const CSP = [
-    "default-src 'self'", `script-src ${cspScripts.join(' ')}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https:",
-    "font-src 'self'", "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com",
-    'frame-src https://*.razorpay.com', "object-src 'none'", "base-uri 'self'", "form-action 'self' https://*.razorpay.com", "frame-ancestors 'self'",
+  const cspScripts = ["'self'", ...(config.analyticsId ? ['https://www.googletagmanager.com'] : [])];
+  /** Only the donation page may run Razorpay's button, which needs eval. */
+  const csp = (pay) => [
+    "default-src 'self'", `script-src ${cspScripts.join(' ')}${pay ? " https://checkout.razorpay.com 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https:",
+    "font-src 'self'", `connect-src 'self'${pay ? ' https://*.razorpay.com' : ''} https://*.google-analytics.com https://*.analytics.google.com https://archive.org`,
+    `frame-src ${pay ? 'https://razorpay.com https://*.razorpay.com' : 'https://archive.org'}`, "object-src 'none'", "base-uri 'self'", `form-action 'self'${pay ? ' https://*.razorpay.com' : ''}`, "frame-ancestors 'self'",
   ].join('; ');
+  const CSP = csp(false); const PAY_CSP = csp(true);
 
   const home = new URL(config.siteUrl);
   const PATHS = { vachanas: ['vachana', vachanaPath], vachanakaaras: ['name', vachanakaaraPath] };
@@ -147,7 +193,8 @@ export async function buildApp({ db, config, mailer, literature }) {
     let locale = req.raw.locale;
     let changed = false;
     if (u.searchParams.has('locale')) { locale = u.searchParams.get('locale') === 'en' ? 'en' : u.searchParams.get('locale') === 'kn' ? 'kn' : locale; u.searchParams.delete('locale'); changed = true; }
-    const m = u.pathname.match(/^\/(vachanas|vachanakaaras|researches)\/([^/]+)(\/cite)?\/?$/);
+    if (/^\/researches(\/|$)/.test(u.pathname)) { u.pathname = u.pathname.replace('/researches', '/research'); changed = true; }
+    const m = u.pathname.match(/^\/(vachanas|vachanakaaras|research)\/([^/]+)(\/cite)?\/?$/);
     if (m) {
       const extra = ['id', 'start_letter'].filter((k) => u.searchParams.has(k));
       for (const k of extra) u.searchParams.delete(k);
@@ -163,15 +210,16 @@ export async function buildApp({ db, config, mailer, literature }) {
 
   let day = istDate();
   app.addHook('onRequest', async (req, reply) => {
-    reply.header('content-security-policy', CSP).header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin');
+    reply.header('content-security-policy', req.routeOptions.url === '/support' ? PAY_CSP : CSP).header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin');
     if (config.production) reply.header('strict-transport-security', 'max-age=31536000');
+    if (config.noindex) reply.header('x-robots-tag', 'noindex, nofollow');
     if (BLOCKED_BOTS.test(req.headers['user-agent'] ?? '')) return reply.code(403).type('text/plain').send('Forbidden');
     if (req.url.startsWith('/assets/')) return;
 
     // The text of the day changes at midnight in India.
     if (day !== istDate()) { day = istDate(); cache.clear(); }
 
-    if (req.method === 'GET') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
       const to = await oneAddress(req);
       if (to) return reply.redirect(to, 301);
     }
@@ -195,6 +243,15 @@ export async function buildApp({ db, config, mailer, literature }) {
     if (cookies.flash) reply.setCookie('flash', '');
     req.c = context(site, req, { locale, user, flash, cookies });
   });
+
+  // A preview takes nothing in but words to look up, feedback, suggestions and requests for removal, which nobody sees before a reviewer, and the answers of the scholar with the private address.
+  if (config.preview) {
+    app.addHook('preValidation', async (req, reply) => {
+      const path = req.routeOptions.url ?? '';
+      if (req.method === 'POST' ? ['/glossaries/search', '/feedback', '/suggestions', '/word-meanings', '/reading-lists', '/removal-request', '/name-review/:key/:n'].includes(path) : ['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !/^\/(login|users|account)(\/|$)/.test(path)) return;
+      return reply.code(403).page(errorPage(req.c, 'preview'));
+    });
+  }
 
   // Forms may only be posted from this site. Browsers send at least one of these headers with every POST.
   app.addHook('preValidation', async (req, reply) => {
@@ -240,7 +297,7 @@ export async function buildApp({ db, config, mailer, literature }) {
     return reply.code(429).header('retry-after', '60').type('text/plain; charset=utf-8').send('ತುಂಬಾ ವಿನಂತಿಗಳು. ಒಂದು ನಿಮಿಷ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ. Too many requests. Please try again in a minute.');
   }
   app.decorate('limit', (name, max, seconds) => async (req, reply) => {
-    if (!allow(`${name}:${req.ip}`, max, seconds)) return tooMany(req, reply);
+    if (!allow(`${name}:${req.ip}`, typeof max === 'function' ? max(req) : max, seconds)) return tooMany(req, reply);
   });
   /** Only these roles may enter. Without roles, anyone signed in. */
   app.decorate('only', (...roles) => async (req, reply) => {
@@ -256,7 +313,8 @@ export async function buildApp({ db, config, mailer, literature }) {
     return reply.code(code).page(errorPage(req.c ?? context(site, req, { locale: 'kn' }), code));
   });
 
-  for (const routes of [publicRoutes, researchRoutes, noteRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
+  shareRoutes(app, site);
+  for (const routes of [publicRoutes, researchRoutes, noteRoutes, feedbackRoutes, engageRoutes, removalRoutes, nameReviewRoutes, accountRoutes, reviewRoutes, adminRoutes, apiRoutes]) await app.register(routes, site);
   return app;
 }
 

@@ -11,6 +11,12 @@ export const tally = (rows, field) => {
   return counts;
 };
 
+/** A test for the texts of one poet or of any in a list. No one named means everyone. */
+const by = (poet) => {
+  const ids = new Set([poet ?? []].flat().filter(Boolean));
+  return (d) => !ids.size || ids.has(d.poet);
+};
+
 /** Reads and counts all texts on another thread, so that visitors do not wait for it. */
 export async function loadCorpus(db, signal) {
   const worker = new Worker(new URL('./corpus-worker.js', import.meta.url), { workerData: db.address });
@@ -95,6 +101,8 @@ export function openCorpus(index) {
   const { docs, poets, tok, docStart, docOf, freq, at, positions, df, norm, idf } = index;
   const words = index.words ? index.words.split('\n') : [];
   const folded = index.folded ? index.folded.split('\n') : [];
+  /** Dictionary entries for the words of the texts: [id, word, source]. */
+  const entries = index.entries ? index.entries.split('\n').map((l) => l.split('\t')) : [];
   const N = tok.length;
   const docIndex = new Map(docs.map((d, i) => [d.id, i]));
   let ranks;
@@ -140,12 +148,13 @@ export function openCorpus(index) {
 
   /**
    * Places where the query occurs. Several words must follow each other, or with mode "all"
-   * occur anywhere in the same vachana. filter: { poet, letter, century }.
+   * occur anywhere in the same vachana. filter: { poet, letter, century }; poet is an id or a list of ids.
    */
   function search(query, mode = 'exact', filter = {}) {
     const terms = String(query ?? '').split(/[^\p{L}\p{M}\p{N}\u200b-\u200d*]+/u).filter((t) => t.replaceAll('*', '')).slice(0, 8);
     const sets = terms.map((t) => matchWords(t, mode === 'all' ? 'exact' : mode));
-    const keep = (d) => (!filter.poet || docs[d].poet === filter.poet) && (!filter.letter || docs[d].letter === filter.letter)
+    const mine = by(filter.poet);
+    const keep = (d) => mine(docs[d]) && (!filter.letter || docs[d].letter === filter.letter)
       && (!filter.century || docs[d].century === filter.century);
     let hits = [];
     let length = 1;
@@ -420,12 +429,13 @@ export function openCorpus(index) {
   };
 
   return {
+    entries,
     size: { tokens: N, types: words.length, docs: docs.length, poets: poets.size },
     poets, docs, words, wordId, freq, matchWords, search, byVachana, distribution, concordance, collocates, frequencies, profile, family,
     suggest, complete, related, phrases, keyness: once(keyness), vocabulary: once(vocabulary),
     letters: [...new Set(docs.map((d) => d.letter))].filter((l) => l && isKannada(l)).sort(),
-    /** Vachanas by first letter, of everyone or of one poet. */
-    vachanaLetters: once((poet) => tally(poet ? docs.filter((d) => d.poet === poet) : docs, 'letter')),
+    /** Vachanas by first letter, of everyone, of one poet or of a list of poets. */
+    vachanaLetters: once((...poets) => tally(docs.filter(by(poets)), 'letter')),
     /** Different words by first letter. */
     wordLetters: once(() => tally(words, 0)),
     /** A text of readable length, or any text. */

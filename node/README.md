@@ -31,6 +31,7 @@ To begin without an old database, run `npm run create-admin -- "Name" name@examp
 | `npm run import -- FROM TO` | Copies a database into a new one. Each side is a SQLite file or a `mysql://` address. |
 | `npm run create-admin -- "Name" EMAIL` | Makes an administrator. |
 | `npm run import-dictionary -- FOLDER DATABASE` | Adds word meanings from Kittel's dictionary, from the `texts/lex` folder of the classical-kannada repository. |
+| `npm run import-alar -- FILE DATABASE` | Adds word meanings from Alar, V. Krishna's Kannada-English dictionary, from its file [alar.yml](https://github.com/alar-dict/data). |
 | `npm test` | Runs the tests on made-up texts. |
 | `node bench/load.js` | Runs the load test. See [Databases](docs/databases.md). |
 
@@ -52,7 +53,12 @@ All settings are environment variables.
 | `SMTP_URL`, `MAIL_FROM` | `smtp://localhost:25`, `info@sanchaya.net` | For password links. |
 | `RAZORPAY_WEBHOOK_SECRET` | | Without it, donations stay "pending". |
 | `GOOGLE_SITE_VERIFICATION` | | The code for Google Search Console, if ownership is proved by a tag. |
+| `AMAZON_TAG` | | The Amazon.in Associates tag of this site. Added to every link to amazon.in on the books page, with the notice Amazon asks for. |
 | `ANALYTICS_ID` | | Google Analytics id. The old site used `G-VME3PFV3ZW`. Off when empty. |
+| `NOINDEX` | | `1` asks search engines not to list any page. Use it on a test address, never on the real one. |
+| `PREVIEW` | | `1` for a copy that anyone may look at: as `NOINDEX`, and without accounts or messages. The donation page works, so a donation there is real. |
+| `FEEDBACK_FILE` | | Turns on the page `/feedback` and names the CSV file that its answers are added to. Keep it outside the folder of the app and back it up. |
+| `INBOX` | | A small SQLite file for corrections and reading lists that visitors send. Use it with `PREVIEW`, whose database is replaced now and then. Without it they go into the database itself, where reviewers see them. |
 | `LOG_LEVEL` | `warn` | `info` logs every request. |
 
 ## Read more

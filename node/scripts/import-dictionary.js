@@ -22,5 +22,6 @@ for (let i = 0; i < rows.length; i += 200) {
   const part = rows.slice(i, i + 200);
   await db.run(`INSERT INTO dictionary (word, meaning, source) VALUES ${part.map(() => '(?, ?, ?)')}`, ...part.flat());
 }
+await db.run("UPDATE meta SET value = value + 1 WHERE name IN ('content', 'texts')"); // a running site looks up its words again
 await db.close();
 console.log(`${rows.length} entries added.`);

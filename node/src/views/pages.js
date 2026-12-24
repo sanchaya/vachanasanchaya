@@ -17,8 +17,8 @@ const PARTS = (c) => [
     c.t('ಪದಗಳನ್ನು ಬರೆದ ರೂಪದಲ್ಲೇ ಎಣಿಸಲಾಗಿದೆ. ಸಂಧಿ ಮತ್ತು ವಿಭಕ್ತಿಗಳನ್ನು ಬಿಡಿಸಿಲ್ಲ, ಹಾಗಾಗಿ ಒಂದೇ ಪದದ ರೂಪಗಳು ಬೇರೆ ಬೇರೆ ಎಣಿಕೆಯಾಗುತ್ತವೆ.', 'Words are counted as written. Sandhi and case endings are not split, so forms of one word are counted apart.'),
   ]],
   [c.t('ವಚನದ ಪುಟ', 'The page of a vachana'), [
-    c.t('ಪದವನ್ನು ಒತ್ತಿದರೆ ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ಕಾಣುತ್ತದೆ. ಅಕ್ಷರದ ಗಾತ್ರ, ಲಿಪಿ (ಕನ್ನಡ ಅಥವಾ ISO 15919) ಬದಲಿಸಬಹುದು. ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇದ್ದರೆ ಓದಿ ಕೇಳಿಸುವ ಗುಂಡಿ ಕಾಣುತ್ತದೆ.', 'Press a word for its meaning and use. You can change the size of the letters and the script (Kannada or ISO 15919). If your device has a Kannada voice, a button reads the text aloud.'),
-    c.t('ಉಲ್ಲೇಖಿಸಿ: ಎಂಎಲ್‌ಎ, ಎಪಿಎ, ಚಿಕಾಗೊ ಮತ್ತು BibTeX ಮಾದರಿಗಳು. TEI XML: ಡಿಜಿಟಲ್ ಮಾನವಿಕ ಸಂಶೋಧನೆಗೆ ಬಳಸುವ ಮಾದರಿ.', 'Cite gives MLA, APA, Chicago and BibTeX. TEI XML is the format used in digital humanities.'),
+    c.t('ಪದವನ್ನು ಒತ್ತಿದರೆ ಅರ್ಥ ಮತ್ತು ಬಳಕೆ ಕಾಣುತ್ತದೆ. "ಅರ್ಥ" ಗುಂಡಿ ವಚನದ ಎಲ್ಲ ಪದಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಅಕ್ಷರದ ಗಾತ್ರ, ಲಿಪಿ (ಕನ್ನಡ, ISO 15919, ದೇವನಾಗರಿ, ತೆಲುಗು, ತಮಿಳು, ಮಲಯಾಳಂ) ಬದಲಿಸಬಹುದು. ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇದ್ದರೆ ಓದಿ ಕೇಳಿಸುವ ಗುಂಡಿ ಕಾಣುತ್ತದೆ.', 'Press a word for its meaning and use. The Meaning button lists every word of the vachana. You can change the size of the letters and the script (Kannada, ISO 15919, Devanagari, Telugu, Tamil or Malayalam). If your device has a Kannada voice, a button reads the text aloud.'),
+    c.t('ಉಲ್ಲೇಖಿಸಿ: ಎಂಎಲ್‌ಎ, ಎಪಿಎ, ಚಿಕಾಗೊ ಮತ್ತು BibTeX ಮಾದರಿಗಳು.', 'Cite gives MLA, APA, Chicago and BibTeX.'),
   ]],
   [c.t('ಉಳಿಸುವುದು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು', 'Saving and notes'), [
     c.t('ಉಳಿಸಿದ ವಚನಗಳು ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ, ವರ್ಗಗಳಾಗಿ ಜೋಡಿಸಬಹುದು, ಕಡತವಾಗಿ ತೆಗೆದು ಬೇರೆ ಸಾಧನದಲ್ಲಿ ಸೇರಿಸಬಹುದು.', 'Saved vachanas stay on this device. Sort them into categories, and move them to another device as a file.'),
@@ -28,6 +28,6 @@ const PARTS = (c) => [
     c.t('/ ಹುಡುಕು ಕ್ಷೇತ್ರಕ್ಕೆ ಹೋಗುತ್ತದೆ. ಎಡ ಮತ್ತು ಬಲ ಬಾಣಗಳು ಹಿಂದಿನ ಮತ್ತು ಮುಂದಿನ ವಚನಕ್ಕೆ. Ctrl+M ಕನ್ನಡ ಟೈಪಿಂಗ್ ಆರಂಭಿಸುತ್ತದೆ ಅಥವಾ ನಿಲ್ಲಿಸುತ್ತದೆ.', '/ goes to the search field. The left and right arrows open the previous and next vachana. Ctrl+M turns Kannada typing on or off.'),
   ]],
 ];
-export const HELP = (c) => html`<h1>${c.t('ಸಹಾಯ', 'Help')}</h1><div class="prose">${PARTS(c).map(([title, list]) => html`<h2>${title}</h2>${list.map((p) => html`<p>${p}</p>`)}`)}
-  <h2>${c.t('ತಪ್ಪು ಕಂಡರೆ', 'If you find a mistake')}</h2><p>${c.t('ಪ್ರತಿ ವಚನ ಮತ್ತು ವಚನಕಾರರ ಪುಟದ ಕೊನೆಯಲ್ಲಿ ತಿಳಿಸುವ ಅವಕಾಶವಿದೆ. ಪ್ರವೇಶ ಬೇಕಿಲ್ಲ.', 'Every page of a vachana or vachanakara ends with a form to tell us. You do not need to sign in.')}</p>
-  <h2>${c.t('ತಂತ್ರಾಂಶಗಳಿಗೆ', 'For programs')}</h2><p>${c.t('ಯಾವುದೇ ವಚನದ ವಿಳಾಸಕ್ಕೆ .json ಅಥವಾ .xml ಸೇರಿಸಿ. ಹುಡುಕಾಟಕ್ಕೆ', 'Add .json or .xml to the address of any vachana. To search, use')} <code>/api/search?q=${c.site.literature.examples[0]}</code></p></div>`;
+export const HELP = (c) => html`<h1>${c.t('ಸಹಾಯ', 'Help')}</h1><div class="parts">${PARTS(c).map(([title, list]) => html`<section><h2>${title}</h2>${list.map((p) => html`<p>${p}</p>`)}</section>`)}
+  <section><h2>${c.t('ತಪ್ಪು ಕಂಡರೆ', 'If you find a mistake')}</h2><p>${c.t('ವಚನದ ಪುಟದಲ್ಲಿ ಪೆನ್ಸಿಲ್ ಚಿಹ್ನೆ ಒತ್ತಿ ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ. ಪರಿಶೀಲಕರು ಒಪ್ಪಿದ ನಂತರ ಅದು ಪ್ರಕಟವಾಗುತ್ತದೆ. ವಚನಕಾರರ ಪುಟದ ಕೊನೆಯಲ್ಲೂ ತಿಳಿಸುವ ಅವಕಾಶವಿದೆ. ಪ್ರವೇಶ ಬೇಕಿಲ್ಲ.', 'Press the pencil on the page of a vachana to suggest a correction. It is published once a reviewer agrees. The page of a vachanakara ends with a form to tell us. You do not need to sign in.')}</p></section>
+  <section><h2>${c.t('ತಂತ್ರಾಂಶಗಳಿಗೆ', 'For programs')}</h2><p>${c.t('ಹುಡುಕಾಟಕ್ಕೆ', 'To search, use')} <code>/api/search?q=${c.site.literature.examples[0]}</code></p></section></div>`;

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import { cover, stores } from '../src/books.js';
+import { newTabs } from '../src/html.js';
 import { vachanaPath, vachanakaaraPath } from '../src/text.js';
 import { PEOPLE, eventually, seen, start } from './helper.js';
 
@@ -11,7 +16,7 @@ const text = async (id) => (await db.get('SELECT * FROM vachanas WHERE id = ?', 
 const path = async (id) => vachanaPath(await text(id));
 
 test('reading pages answer in both languages', async () => {
-  for (const p of ['/', '/vachanas', '/vachanakaaras', '/researches', '/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', '/phrases?n=2', '/compare?a=1&b=2', '/glossaries', '/reference_books', '/about_us', '/help', '/word_lists', '/support', '/vachanas/ai_search', '/vachanas/saved', await path(1), `${await path(1)}/cite`, vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }), '/researches/ಕಾಯಕ']) {
+  for (const p of ['/', '/vachanas', '/vachanakaaras', '/research', '/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ', '/phrases?n=2', '/compare?a=1&b=2', '/glossaries', '/reference_books', '/about_us', '/help', '/word_lists', '/support', '/vachanas/ai_search', '/vachanas/saved', await path(1), `${await path(1)}/cite`, vachanakaaraPath({ id: 1, name: 'ಬಸವಣ್ಣ' }), '/research/ಕಾಯಕ']) {
     for (const lang of ['', '/en']) {
       const r = await ask(lang + (p === '/' && lang ? '' : p));
       assert.equal(r.statusCode, 200, lang + p);
@@ -24,11 +29,184 @@ test('search: whole word, part of a word, Latin letters, and views', async () =>
   const count = async (q) => Number((await ask(`/en/vachanas?${q}`)).body.match(/([\d,]+)<\/b> times in/)?.[1] ?? 0);
   assert.equal(await count('vachana=ಕಾಯಕ'), 2);
   assert.equal(await count('vachana=ಕಾಯಕ&search_type=like_search'), 3);
+  const whole = (await ask('/en/vachanas?vachana=ಕಾಯಕ')).body;
+  assert.match(whole, /search_type=like_search[^>]*>Any part of a word: 3 times in/, 'a search for the whole word also counts its longer forms');
+  assert.match(whole, /<th scope="col" title="[^"]+">Any part<\/th>/);
+  assert.doesNotMatch((await ask('/en/vachanas?vachana=ಕಾಯಕ&search_type=like_search')).body, /class="wider"/);
   assert.equal(await count('vachana=kayaka'), 2);
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ'), 3);
   assert.equal(await count('vachana=ಭಕ್ತನ ತೋರಾ&vachanakaara=1'), 1);
+  assert.equal(await count('vachana=ಭಕ್ತನ&vachanakaara=1&vachanakaara=2'), await count('vachana=ಭಕ್ತನ&vachanakaara=1,2'));
   assert.equal(await count('vachana=zzz'), 0);
   for (const view of ['kwic', 'spread', 'near']) assert.equal((await ask(`/vachanas?vachana=ಭಕ್ತನ&view=${view}`)).statusCode, 200, view);
+});
+test('a test address asks search engines to stay away, the real one does not', async () => {
+  assert.equal((await ask('/')).headers['x-robots-tag'], undefined);
+  const other = await start({ noindex: true });
+  try {
+    for (const p of ['/', '/', '/vachanas/1', '/nope']) assert.equal((await other.ask(p)).headers['x-robots-tag'], 'noindex, nofollow', p);
+  } finally { await other.stop(); }
+});
+test('a preview takes no accounts or messages, and keeps no donors', async () => {
+  const other = await start({ preview: true });
+  try {
+    const page = await other.ask('/en/vachanas/1', {});
+    const { body } = await other.ask(page.headers.location ?? '/en/vachanas/1');
+    assert.match(body, /ಕಾಯಕವೇ/);
+    assert.doesNotMatch(body, /user_feedbacks/);
+    const give = (await other.ask('/en/support')).body;
+    assert.match(give, /data-razorpay="pl_\w+"/);
+    assert.doesNotMatch(give, /donations\/reminder/);
+    assert.match((await ask('/en/support')).body, /donations\/reminder/);
+    for (const p of ['/en/login', '/users/sign_up', '/en/users/password/new']) assert.equal((await other.ask(p)).statusCode, 403, p);
+    const people = await other.db.value('SELECT COUNT(*) FROM users');
+    for (const [p, form] of Object.entries({
+      '/user_feedbacks': { feedbackable_type: 'Vachana', feedbackable_id: 1, comment: 'x' }, '/donations/reminder': { name: 'x', email: 'x@example.org' },
+      '/en/users/sign_up': { name: 'x', email: 'x@example.org', password: 'a good password' }, '/users/sign_in': { email: 'admin@example.org', password: 'a good password' },
+      '/donations': { amount: 1 }, '/donations/webhook': { a: 1 }, '/notes': { a: 1 }, '/vachanas/ai_search': { q: 'x' },
+    })) assert.equal((await other.ask(p, { form })).statusCode, 403, p);
+    for (const t of ['user_feedbacks', 'donation_reminders', 'donations']) assert.equal(await other.db.value(`SELECT COUNT(*) FROM ${t}`), 0, t);
+    assert.equal(await other.db.value('SELECT COUNT(*) FROM users'), people);
+    assert.equal((await other.ask('/glossaries/search', { form: { q: 'ಕಾಯಕ' } })).statusCode, 303);
+  } finally { await other.stop(); }
+});
+test('no JSON or TEI copies of a vachana', async () => {
+  for (const ext of ['json', 'xml']) {
+    const r = await ask(`/vachanas/1.${ext}`);
+    assert.equal(r.statusCode, 301);
+    assert.equal(decodeURI(r.headers.location), await path(1));
+  }
+  assert.doesNotMatch((await ask(await path(1))).body, /TEI|\.xml"/);
+});
+test('the words of a vachana, with meanings for inflected forms', async () => {
+  const words = (await ask('/vachanas/1/words')).json();
+  assert.deepEqual(words.slice(0, 2), [{ word: 'ಕಾಯಕವೇ', known: true }, { word: 'ಕೈಲಾಸ', known: false }]);
+  assert.equal((await ask('/words/ಕಾಯಕವೇ')).json().meanings[0].word, 'ಕಾಯಕ');
+  const other = await start();
+  try {
+    await other.db.insert('glossaries', { word: 'ಮಾಡ', meanings: 'ಮನೆ' });
+    await other.db.run('INSERT INTO dictionary (word, meaning, source) VALUES (?, ?, ?)', 'ಮಾಡಿ', 'having done', 'x');
+    assert.deepEqual((await other.ask('/words/ಮಾಡಿದಡೆ')).json().meanings.map((m) => m.word), ['ಮಾಡಿ']);
+  } finally { await other.stop(); }
+  assert.match((await ask(`${await path(1)}?part=1`)).body, /data-meanings="1"/);
+});
+test('long lists of vachanas come ten at a time, and none is lost between pages', async () => {
+  const fresh = await start();
+  try {
+    for (let i = 10; i < 21; i++) await fresh.db.insert('vachanas', { id: i, vachana: `ಪರೀಕ್ಷೆ ${i}`, vachanaid: i, vachanakaara_id: 1, vachana_first_letter: 'ಪ' });
+    const links = (r) => r.body.match(/class="verse-link" href="[^"]+"/g) ?? [];
+    const [first, second] = [await fresh.ask('/vachanas'), await fresh.ask('/vachanas?page=2')];
+    assert.equal(links(first).length, 10);
+    assert.match(first.body, /rel="next" href="[^"]*page=2"/);
+    assert.equal(new Set([...links(first), ...links(second)]).size, 15);
+    assert.doesNotMatch(second.body, /rel="next"/);
+  } finally { await fresh.stop(); }
+});
+test('books: stores, the affiliate tag, and import from a file', async () => {
+  assert.deepEqual(stores('javascript:alert(1) https://www.flipkart.com/a https://www.amazon.in/dp/1?tag=other-21 https://notamazon.in/x https://www.amazon.com/dp/2', 'ours-21').map((s) => [s.name, s.href, s.paid]), [
+    ['Amazon', 'https://www.amazon.in/dp/1?tag=ours-21', true], ['Amazon', 'https://www.amazon.com/dp/2', false], ['Flipkart', 'https://www.flipkart.com/a', false], ['notamazon.in', 'https://notamazon.in/x', false]]);
+  assert.equal(cover({ read_url: 'https://archive.org/details/abc', cover_url: 'https://m.media-amazon.com/images/I/1.jpg' }), 'https://archive.org/services/img/abc');
+  const fresh = await start({ amazonTag: 'ours-21' });
+  try {
+    const csv = 'title,author,year,read_url,buy_urls\nಹೊಸದು,ಅ,2001,,https://www.amazon.in/dp/1 https://shop.example.org/b\nಹಳೆಯದು,ಆ,1905,https://archive.org/details/abc,\nಅಂಗಡಿ,ಈ,1990,,https://shop.example.org/c https://www.totalkannada.com/c\n,ಇ,,,\n';
+    await fresh.ask('/admin/books/import', { as: 'reviewer', form: { csv } });
+    assert.equal(await fresh.db.value('SELECT COUNT(*) FROM books'), 0, 'only an administrator can import');
+    for (let i = 0; i < 2; i++) await fresh.ask('/admin/books/import', { as: 'admin', form: { csv } });
+    assert.equal(await fresh.db.value('SELECT COUNT(*) FROM books'), 3);
+    const all = (await fresh.ask('/books')).body;
+    assert.ok(all.indexOf('ಹಳೆಯದು') < all.indexOf('ಹೊಸದು'), 'the oldest first');
+    assert.match(all, /href="\/books\?buy=1&q=[^"]+" aria-label="ಕೊಳ್ಳಿ: ಹೊಸದು"/);
+    const shops = (await fresh.ask('/en/books?buy=1')).body;
+    assert.match(shops, /amazon\.in\/s\?k=[^"]+&amp;tag=ours-21" title="Search Amazon" aria-label="Search Amazon: ಅಂಗಡಿ"><img src="\/icons\/store-amazon\.in\.png/);
+    assert.match(shops, /title="totalkannada\.com" aria-label="totalkannada\.com: ಅಂಗಡಿ"><img src="\/icons\/store-totalkannada\.com\.png/, 'a store whose logo is kept is shown by it');
+    assert.equal(shops.match(/amazon\.in\/s\?/g).length, 1, 'no search beside the address of the product');
+    assert.match(shops, /rel="sponsored noopener" href="https:\/\/www\.amazon\.in\/dp\/1\?tag=ours-21"/);
+    assert.doesNotMatch(shops, /Amazon Associate/);
+    assert.doesNotMatch(shops, /ಹಳೆಯದು/);
+    assert.match(all, /href="\/books\/read\/abc"/);
+    const some = (await fresh.ask('/en/books?author=a&years=2000')).body;
+    assert.match(some, /<b>1<\/b> book<\/span>/, 'the filters work together');
+    assert.match(some, /<meta name="robots" content="noindex/);
+    const id = (title) => fresh.db.value('SELECT id FROM books WHERE title = ?', title);
+    await fresh.ask('/admin/books/chosen', { as: 'reviewer', form: { id: await id('ಹಳೆಯದು'), to: 'hide' } });
+    assert.match((await fresh.ask('/books')).body, /ಹಳೆಯದು/, 'only an administrator can hide a book');
+    await fresh.ask('/admin/books/chosen', { as: 'admin', form: { id: await id('ಹಳೆಯದು'), to: 'hide' } });
+    await fresh.ask('/admin/books/chosen', { as: 'admin', form: { id: await id('ಹೊಸದು'), to: '=modern' } });
+    await fresh.ask(`/admin/books/${await id('ಅಂಗಡಿ')}/delete`, { as: 'admin', form: { sure: '1' } });
+    // A newer list: other categories, a free copy found for the deleted book, and one new book.
+    const newer = 'title,author,year,read_url,category\nಹೊಸದು,ಅ,2001,https://archive.org/details/new,studies\nಹಳೆಯದು,ಆ,1905,https://archive.org/details/abc,vachanas\nಅಂಗಡಿ,ಈ,1990,https://archive.org/details/shop,other\nಮತ್ತೊಂದು,Dr. A. B. Cee; ಉ,1950,,poetry\n';
+    await fresh.ask('/admin/books/import', { as: 'admin', form: { csv: newer, replace: '1' } });
+    const after = await fresh.db.all('SELECT title, category, hidden, read_url FROM books ORDER BY id');
+    assert.deepEqual(after.map((b) => [b.title, b.category, b.hidden]), [['ಹೊಸದು', 'modern', null], ['ಹಳೆಯದು', 'vachanas', 1], ['ಮತ್ತೊಂದು', 'poetry', null]]);
+    assert.equal(after[0].read_url, 'https://archive.org/details/new');
+    assert.match((await fresh.ask('/en/books?author=u')).body, /ಮತ್ತೊಂದು/, 'each author of a book finds it');
+    const kinds = (await fresh.ask('/en/books?category=modern')).body;
+    assert.match(kinds, /ಹೊಸದು/); assert.doesNotMatch(kinds, /ಮತ್ತೊಂದು|ಹಳೆಯದು/);
+    await fresh.ask('/admin/books/chosen', { as: 'admin', form: { id: await id('ಹಳೆಯದು'), to: 'show' } });
+    const book = await fresh.ask('/books/read/abc');
+    assert.match(book.body, /<h1>ಹಳೆಯದು<\/h1>/);
+    assert.match(book.headers['content-security-policy'], /frame-src [^;]*https:\/\/archive\.org/);
+    assert.equal((await fresh.ask('/books/read/a%22b')).statusCode, 404);
+  } finally { await fresh.stop(); }
+});
+test('a printed glossary: search, terms of several words, links to vachanas and pages', async () => {
+  const fresh = await start();
+  try {
+    const source = 'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧';
+    await fresh.db.insert('reference_books', { id: 8, book_name: 'ಸಂಪುಟ', book_volume: 'ಸಮಗ್ರ ವಚನ ಸಂಪುಟ ೮' });
+    await fresh.db.run('UPDATE vachanakaaras SET reference_book_id = 8 WHERE id = 1');
+    await fresh.db.insert('vachanas', { id: 50, vachana: 'ಎನ್ನ ಅಂಗದ ಲಯವು', vachanaid: 889, vachanakaara_id: 1, vachana_first_letter: 'ಎ' });
+    for (const [word, meaning] of [['ಅಂಗದ ಲಯ', 'ಪರಶಿವನಲ್ಲಿ ಒಂದಾಗುವುದು (೮:೮೮೯). (ನೋಡಿ: ಲಯ, ಐಕ್ಯ)'], ['ಉದ್ದ', `${'ವಾಕ್ಯ ಇದು. '.repeat(90)}`]]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source, page) VALUES (?, ?, ?, ?)', word, meaning, source, 3);
+    const found = (await fresh.ask('/glossaries?q=ಅಂಗದ ಲಯ')).body;
+    assert.match(found, /<a href="\/vachanas\/50">೮:೮೮೯<\/a>/);
+    assert.match(found, /q=%E0%B2%90%E0%B2%95%E0%B3%8D%E0%B2%AF">ಐಕ್ಯ<\/a>\)/);
+    assert.match(found, /page\/n34">/);
+    assert.match(found, /CC BY-SA 4\.0/);
+    assert.match((await fresh.ask('/glossaries?q=ಉದ್ದ')).body, /<details class="rest">/);
+    assert.equal((await fresh.ask('/words/ಲಯವು?near=ಎನ್ನ ಅಂಗದ ಲಯವು')).json().meanings[0].word, 'ಅಂಗದ ಲಯ');
+    assert.deepEqual((await fresh.ask('/vachanas/50/words')).json()[0], { word: 'ಅಂಗದ ಲಯ', known: true });
+  } finally { await fresh.stop(); }
+});
+test('the general dictionaries: words of the vachanas are in the glossary, others are not, and meanings of a word keep their order', async () => {
+  const fresh = await start();
+  try {
+    const kittel = 'Kittel, 1894'; const alar = 'V. Krishna, Alar';
+    for (const [word, meaning, source] of [['ಕಾಯಕ', 'work', kittel], ['ಕಾಯಕ', 'labour', alar], ['ಭಕ್ತ', 'a devotee', kittel], ['ಭಕ್ತನೆ', 'something else', alar], ['ಗಣಕಯಂತ್ರ', 'a computer', alar],
+      ['ಸಮ್ಬನ್ಧ', 'union', kittel], ['ಅನು', 'fitness', kittel], ['ಅನುಭಾವ', 'experience', alar]]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source) VALUES (?, ?, ?)', word, meaning, source);
+    await fresh.db.insert('vachanas', { id: 60, vachana: 'ಸಂಬಂಧ ಅನುಭಾವ', vachanaid: 60, vachanakaara_id: 1, vachana_first_letter: 'ಸ' });
+    await fresh.app.site.changed(true);
+    assert.ok(await eventually(() => fresh.app.site.corpus.entries.length));
+    const { body } = await fresh.ask('/glossaries?q=ಕಾಯಕ');
+    assert.match(body, /ದುಡಿಮೆ[^]*work[^]*dsal\.uchicago\.edu[^]*labour[^]*alar\.ink[^]*ODbL/);
+    assert.match((await fresh.ask('/glossaries?q=ಸಂಬಂಧ')).body, /ಸಮ್ಬನ್ಧ<\/a>[^]*union/);
+    assert.doesNotMatch((await fresh.ask('/glossaries?q=ಗಣಕಯಂತ್ರ')).body, /a computer/);
+    const shown = async (w) => (await fresh.ask(`/words/${w}`)).json().meanings.map((m) => m.meaning);
+    assert.deepEqual(await shown('ಕಾಯಕವೇ'), ['ದುಡಿಮೆ', 'work', 'labour']);
+    assert.deepEqual(await shown('ಭಕ್ತನ'), ['a devotee', 'something else']);
+    assert.deepEqual(await shown('ಅನುಭಾವ'), ['experience']);
+  } finally { await fresh.stop(); }
+});
+test('the glossary answers searches and cannot be listed', async () => {
+  const fresh = await start();
+  try {
+    for (let i = 0; i < 30; i++) await fresh.db.insert('glossaries', { word: `ಪರೀಕ್ಷೆ${i}`, meanings: 'ಗುಟ್ಟು' });
+    const count = async (p) => ((await fresh.ask(p)).body.match(/<dd>/g) ?? []).length;
+    for (const p of ['/glossaries', '/glossaries?page=2', '/glossaries?start_letter=ಪ', '/glossaries?q=ಪ']) assert.equal(await count(p), 0, p);
+    assert.equal(await count('/glossaries?q=ಪರೀಕ್ಷೆ'), 20);
+    assert.equal(await count('/glossaries?q=ಪರೀಕ್ಷೆ&page=2'), 20);
+    assert.equal(await count('/glossaries?q=kayaka'), 1);
+    assert.equal((await fresh.ask('/glossaries/1')).headers.location, '/glossaries');
+    assert.doesNotMatch((await fresh.ask('/sitemap-index.xml')).body, /words/);
+  } finally { await fresh.stop(); }
+});
+test('the concordance shows whole lines, and the aligned view stays', async () => {
+  const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&view=kwic');
+  const items = body.match(/<ol class="lines"[^]*?<\/ol>/)[0].match(/<li>[^]*?<\/li>/g);
+  assert.equal(items.length, 2);
+  const lines = new Set((await db.all('SELECT vachana FROM vachanas')).flatMap((v) => v.vachana.split(/\r?\n/)));
+  for (const li of items) assert.ok(lines.has(li.match(/<span>([^]*?)<\/span>/)[1].replace(/<\/?mark>/g, '')), 'the line is not cut');
+  assert.match((await ask('/en/vachanas?vachana=ಕಾಯಕ&view=kwic&lines=aligned')).body, /<table class="kwic">/);
+  assert.equal((body.match(/<nav class="bar-nav"[^]*?<\/nav>/)[0].match(/aria-current/g) ?? []).length, 1, 'one place in the menu is marked');
 });
 test('results show the word, count it by letter and poet, and open in place', async () => {
   const { body } = await ask('/en/vachanas?vachana=ಕಾಯಕ&search_type=like_search');
@@ -38,12 +216,31 @@ test('results show the word, count it by letter and poet, and open in place', as
   const index = body.match(/<aside class="concord-index">[^]*?<\/aside>/)[0];
   const total = [...index.matchAll(/<small>(\d+)<\/small>/g)].reduce((n, m) => n + Number(m[1]), 0);
   assert.equal(total, shown, 'the letters add up to the results');
+  const people = [...index.matchAll(/<td class="num">([\d,]+)<\/td><td class="num">([\d,]+)<\/td>/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(people[0][0], shown, 'everyone comes first, with all the vachanas');
+  for (const k of [0, 1]) assert.equal(people.slice(1).reduce((n, p) => n + p[k], 0), people[0][k], 'the vachanakaras add up');
+  assert.equal(people[0][1], items.match(/<mark/g).length, 'the whole text shows every use');
+  const one = index.match(/href="([^"]*vachanakaara=\d+[^"]*)"/)[1].replaceAll('&amp;', '&');
+  const narrowed = (await ask(one)).body;
+  assert.match(decodeURIComponent(one), /vachana=ಕಾಯಕ/, 'the word is kept');
+  assert.equal(narrowed.match(/<ul class="verses">[^]*?<\/ul>/)[0].match(/<li/g).length, people[1][0]);
+  assert.equal(narrowed.match(/<td class="num">/g).length, people.length * 2, 'the others stay in the list');
   const link = items.match(/class="verse-link" href="([^"]+)"/)[1].replaceAll('&amp;', '&');
   const part = await ask(`${link}&part=1`);
   assert.equal(part.statusCode, 200);
   assert.match(part.body, /<mark/);
   assert.doesNotMatch(part.body, /<html/);
   assert.equal((await ask('/vachanas?vachana=ಕಾಯಕ&format=bib')).body.match(/^@/gm).length, 2);
+});
+test('citations open over the page, and a vachanakara can be read letter by letter', async () => {
+  const cite = await ask(`${await path(1)}/cite?part=1`);
+  assert.match(cite.body, /data-copy/);
+  assert.doesNotMatch(cite.body, /<html/);
+  const page = (await ask('/vachanakaaras/1')).headers.location;
+  const { body } = await ask(page);
+  const [, href, n] = body.match(/<nav class="letters"[^]*?<a href="([^"]+)"[^>]*>[^<]*<small>([^<]+)<\/small>/);
+  const there = (await ask(decodeURIComponent(href.replaceAll('&amp;', '&').split('#')[0]))).body;
+  assert.equal(there.match(/<li class="verse-item/g).length, [...n].reduce((x, d) => x * 10 + '೦೧೨೩೪೫೬೭೮೯'.indexOf(d), 0));
 });
 test('visitors cannot inject markup', async () => {
   const r = await ask(`/vachanas?vachana=${encodeURIComponent('"><script>alert(1)</script>')}`);
@@ -86,7 +283,7 @@ test('search engines get one address, titles in both scripts, and all sitemaps',
 });
 
 test('who may open what', async () => {
-  const admin = ['/admin_panel', '/admin/vachanas', '/admin/vachanas/1/edit', '/admin/vachanakaaras', '/admin/glossaries', '/admin/reference_books', '/admin/feedbacks', '/admin/annotations', '/admin/quality', '/admin/searches', '/admin/pages', '/admin/activities', '/admin/donation_reminders', '/admin/exports', '/admin/donation_reminders?format=csv'];
+  const admin = ['/admin_panel', '/admin/vachanas', '/admin/vachanas/1/edit', '/admin/vachanakaaras', '/admin/glossaries', '/admin/reference_books', '/admin/books', '/admin/books/import', '/admin/feedbacks', '/admin/annotations', '/admin/quality', '/admin/searches', '/admin/pages', '/admin/activities', '/admin/donation_reminders', '/admin/exports', '/admin/donation_reminders?format=csv'];
   for (const p of admin) {
     assert.equal((await ask(p)).statusCode, 303, `visitor ${p}`);
     for (const as of ['reviewer', 'publisher', 'scholar']) assert.equal((await ask(p, { as })).statusCode, 403, `${as} ${p}`);
@@ -121,7 +318,7 @@ test('only administrators get CSV and ZIP files', async () => {
     assert.match((await ask(p, { as: 'admin' })).headers['content-disposition'], /attachment/, p);
   }
   for (const p of ['/vachanas/download_vachana_csv', '/vachanakaaras/download_all_vachana_csv', '/word_lists/download_keyword_csv']) assert.equal((await ask(p)).statusCode, 301, p);
-  for (const p of ['/vachanas?vachana=ಕಾಯಕ', '/researches', '/phrases', '/vachanakaaras', '/word_lists']) {
+  for (const p of ['/vachanas?vachana=ಕಾಯಕ', '/research', '/phrases', '/vachanakaaras', '/word_lists']) {
     const r = await ask(`${p}${p.includes('?') ? '&' : '?'}format=csv`);
     assert.match(r.headers['content-type'], /html/, p);
     assert.doesNotMatch(r.body, />[^<]*(CSV|ZIP)/, p);
@@ -213,7 +410,7 @@ test('glossary from a file', async () => {
   await ask('/admin/glossaries/import', { as: 'admin', form: { csv: 'word,meaning\nಭಕ್ತಿ,ನಿಷ್ಠೆ\nಕಾಯಕ,ಬೇರೆ' } });
   assert.deepEqual((await db.all('SELECT word, meanings FROM glossaries ORDER BY id')).map((g) => g.meanings), ['ದುಡಿಮೆ', 'ನಿಷ್ಠೆ']);
   await ask('/admin/glossaries/import', { as: 'admin', form: { csv: 'ಕಾಯಕ,ಬೇರೆ', replace: 1 } });
-  assert.match((await ask('/glossaries')).body, /ಬೇರೆ/);
+  assert.match((await ask('/glossaries?q=ಕಾಯಕ')).body, /ಬೇರೆ/);
 });
 test('a vachanakara with vachanas cannot be deleted; other deletions leave a copy', async () => {
   await ask('/admin/vachanakaaras/1/delete', { as: 'admin', form: { a: 1 } });
@@ -251,4 +448,91 @@ test('only a signed message completes a donation', async () => {
   assert.equal((await hook('00')).statusCode, 400);
   assert.equal((await hook(createHmac('sha256', 'hook').update(body).digest('hex'))).statusCode, 200);
   assert.deepEqual({ ...await db.get('SELECT status, amount FROM donations') , amount: 0 }, { status: 'completed', amount: 0 });
+});
+
+test('the lines of a pasted biography flow together again', async () => {
+  const { unwrap } = await import('../src/routes/public.js');
+  assert.deepEqual(unwrap('ಒಂದು ಸಾಲು,\r\nಮುಂದಿನ ಸಾಲು.\r\nಹೊಸ ಭಾಗ\n\nಇನ್ನೊಂದು\n೧. ಕೃತಿ\n'), ['ಒಂದು ಸಾಲು, ಮುಂದಿನ ಸಾಲು.', 'ಹೊಸ ಭಾಗ', 'ಇನ್ನೊಂದು', '೧. ಕೃತಿ']);
+});
+
+test('a shared link has a picture of its page and keeps its settings', async () => {
+  const meta = (r, name) => r.body.match(new RegExp(`property="${name}" content="([^"]*)"`))[1].replaceAll('&amp;', '&');
+  const picture = (r) => new URL(meta(r, 'og:image')).pathname;
+  const ngram = await ask('/ngram?words=ಕಾಯಕ,ಭಕ್ತಿ&fbclid=abc');
+  assert.equal(new URL(meta(ngram, 'og:url')).search, `?${new URLSearchParams({ words: 'ಕಾಯಕ,ಭಕ್ತಿ' })}`);
+  for (const r of [ngram, await ask(await path(1)), await ask('/en/vachanas?vachana=ಭಕ್ತನ'), await ask('/compare?a=1&b=2'), await ask('/help')]) {
+    const p = await ask(picture(r));
+    assert.equal(p.headers['content-type'], 'image/png');
+    assert.equal(p.rawPayload.readUInt32BE(16), 1200);
+  }
+  // Words that are not in the texts are never drawn, and a changed address draws nothing.
+  assert.match(picture(await ask('/ngram?words=ಯಾರದೋ ಮಾತು')), /^\/icons\//);
+  const [, body, sign] = picture(ngram).match(/^\/share\/(.+)\.(.+)\.png$/);
+  assert.equal((await ask(`/share/${body}A.${sign}.png`)).statusCode, 404);
+  assert.equal((await ask(`/share/${body}.${'A'.repeat(22)}.png`)).statusCode, 404);
+});
+
+test('the site can be installed, and what it needs without a connection exists', async () => {
+  for (const lang of ['', '/en']) {
+    const m = (await ask(`${lang}/manifest.webmanifest`)).json();
+    assert.equal(m.id, '/');
+    assert.ok(m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
+    assert.match((await ask(`${lang}/offline`)).body, /data-read/);
+  }
+  const worker = await ask('/sw.js');
+  assert.match(worker.headers['cache-control'], /max-age=0/);
+  const files = JSON.parse(worker.body.match(/const SHELL = (\[.*\]);/)[1]);
+  assert.ok(files.some((f) => f.endsWith('.css')) && files.some((f) => f.includes('logo')));
+  for (const f of files) assert.equal((await ask(f)).statusCode, 200, f);
+  // sw.js keeps only pages that say "public".
+  assert.match((await ask(await path(1))).headers['cache-control'], /public/);
+  assert.doesNotMatch((await ask(await path(1), { as: 'scholar' })).headers['cache-control'], /public/);
+});
+
+test('feedback goes to a file, also on a preview, and no page shows it', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'feedback-'));
+  const file = join(dir, 'feedback.csv');
+  const other = await start({ preview: true, feedbackFile: file });
+  try {
+    assert.match((await other.ask('/en/about_us')).body, /href="\/en\/feedback"/);
+    assert.equal((await other.ask('/feedback', { form: { name: 'x' } })).statusCode, 400);
+    assert.equal((await other.ask('/feedback', { form: { tried: 'spam', gotcha: 'x' } })).statusCode, 303);
+    assert.equal((await other.ask('/feedback', { form: { tried: 'x' }, headers: { 'sec-fetch-site': 'cross-site' } })).statusCode, 403);
+    assert.throws(() => readFileSync(file), /ENOENT/);
+    assert.equal((await other.ask('/en/feedback', { form: { tried: '=1+1', worked: 'ಹುಡುಕಾಟ, "ಚೆನ್ನ"\nಎರಡು', name: 'ರೀಡರ್', quote: '1' } })).statusCode, 303);
+    assert.equal((await other.ask('/feedback', { form: { wanted: 'ಇನ್ನಷ್ಟು' } })).statusCode, 303);
+    const saved = readFileSync(file, 'utf8');
+    assert.equal(saved.match(/date \(UTC\)/g).length, 1);
+    assert.equal(saved.match(/\ufeff/g).length, 1);
+    assert.match(saved, /,'=1\+1,"ಹುಡುಕಾಟ, ""ಚೆನ್ನ""\nಎರಡು",,,ರೀಡರ್,,,yes\r\n/);
+    assert.match(saved, /,,,,ಇನ್ನಷ್ಟು,,,,no\r\n$/);
+    assert.doesNotMatch((await other.ask('/feedback')).body, /ರೀಡರ್/);
+  } finally { await other.stop(); rmSync(dir, { recursive: true }); }
+  assert.equal((await ask('/feedback')).statusCode, 404);
+});
+test('hidden meanings are labelled and come after the ordinary ones', async () => {
+  const fresh = await start();
+  try {
+    for (const [meaning, source] of [['ಮಾಯೆ', 'ವಿದ್ಯಾಶಂಕರ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೧೯೯೩'], ['ಹಾಲು ಕೊಡುವ ಪ್ರಾಣಿ', 'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧']]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source, page) VALUES (?, ?, ?, ?)', 'ಎಮ್ಮೆ', meaning, source, 287);
+    const { body } = await fresh.ask('/glossaries?q=ಎಮ್ಮೆ');
+    assert.ok(body.indexOf('ಹಾಲು ಕೊಡುವ') < body.indexOf('ಬೆಡಗಿನ ಅರ್ಥ'));
+    assert.match(body, /ಬೆಡಗಿನ ಅರ್ಥ<\/span> ಮಾಯೆ[^]*page\/n310"/);
+    assert.deepEqual((await fresh.ask('/words/ಎಮ್ಮೆ')).json().meanings.map((m) => m.meaning), ['ಹಾಲು ಕೊಡುವ ಪ್ರಾಣಿ', 'ಮಾಯೆ']);
+  } finally { await fresh.stop(); }
+});
+test('only the donation page lets Razorpay run', async () => {
+  const rule = async (p) => (await ask(p)).headers['content-security-policy'];
+  for (let i = 0; i < 2; i++) assert.match(await rule('/en/support'), /script-src [^;]*checkout\.razorpay\.com 'unsafe-eval'.*frame-src https:\/\/razorpay\.com/);
+  assert.doesNotMatch(await rule('/en'), /razorpay|unsafe-eval/);
+});
+test('links that leave the site open in a new tab', async () => {
+  const page = (await ask('/en/about_us')).body;
+  const links = page.match(/<a [^>]*>/g);
+  const out = links.filter((a) => /href="https?:/.test(a) && !a.includes(`href="${s.app.site.config.siteUrl}`));
+  assert.ok(out.length > 2);
+  assert.ok(out.every((a) => a.includes('target="_blank"') && a.includes('aria-describedby="new-tab"')));
+  assert.ok(links.filter((a) => !out.includes(a)).every((a) => !a.includes('target=')));
+  assert.match(page, /<span id="new-tab" hidden>Opens in a new tab</);
+  assert.equal(newTabs('<a href="https://a.org/x"> <a class="b" href="https://b.org/x?u=https://a.org">', 'https://a.org'),
+    '<a href="https://a.org/x"> <a target="_blank" aria-describedby="new-tab" class="b" href="https://b.org/x?u=https://a.org">');
 });

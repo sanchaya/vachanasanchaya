@@ -17,6 +17,7 @@ browser ── nginx ── Node.js (Fastify) ── SQLite file, or MySQL / Mar
 | `src/kannada.js`, `src/text.js` | Words, transliteration, loose matching by sound, addresses |
 | `src/edit.js` | Differences between texts, and the warning when two people edit |
 | `src/security.js` | Roles, sealed cookies, limits, blocked robots |
+| `src/share.js` | The pictures that apps show with a shared link |
 | `src/routes/` | One file for each area of the site |
 | `src/views/` | The frame of a page and its building blocks |
 | `sites/` | Settings of each literature |
@@ -34,14 +35,16 @@ browser ── nginx ── Node.js (Fastify) ── SQLite file, or MySQL / Mar
 
 **SQL is written once** for all databases. Avoid functions that only one of them has. The tests run on both.
 
-**Saved vachanas can be read without a connection.** Saving one stores the saved list and its texts in the browser. `public/sw.js` shows them when the network fails, and does nothing otherwise.
+**The site is also an app.** Browsers can install it, and `assets/js/install.js` offers that in the menu and once in a small invitation. `assets/js/sw.js` keeps the styles, scripts and fonts of the present version, the saved vachanas, and the last 60 vachanas opened, and shows them where there is no connection. Pages come from the network whenever there is one, so an installed app is never behind. Pages made for a signed-in person are not kept.
+
+**A shared link shows its page.** The address of the picture holds what to draw, packed and signed, so nothing is stored and nobody can have other words drawn. Pictures are drawn one at a time, at most 20 wait, and beyond that the general picture is shown. With `SECRET_KEY` changed, old picture addresses stop working and apps fetch new ones.
 
 **An edit says what it was based on.** Each form carries a fingerprint of the values it showed, and the database only accepts the change if they are still there.
 
 ## Security
 
 - Passwords are bcrypt, as before. A password change ends all other sessions.
-- Forms are accepted only from the site itself. Scripts are allowed only from the site, Razorpay and Google Analytics.
+- Forms are accepted only from the site itself. Scripts are allowed only from the site and Google Analytics, and on the donation page also from Razorpay, whose button needs `unsafe-eval` there.
 - Everything written into a page is escaped by the `html` helper. There is no way around it except `raw`, which only ever receives the app's own markup.
 - Sign-in, sign-up, password links, reports, exports and donations have limits.
 - A donation is complete only when Razorpay's signed message arrives. The browser cannot claim it.

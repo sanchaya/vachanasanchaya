@@ -1,14 +1,30 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { parseAlar } from '../src/alar.js';
+import { headword, phrases } from '../src/lexicon.js';
 import { load, transliterate } from '../assets/js/ime.js';
-import { century, fold, latin, romanize } from '../src/kannada.js';
+import { century, fold, inScript, latin, romanize } from '../src/kannada.js';
 import { diff, seenHash } from '../src/edit.js';
 import { esc, html, json } from '../src/html.js';
+import { repairer } from '../src/repair.js';
 import { parseCsv } from '../src/routes/admin.js';
 import { locate } from '../src/routes/notes.js';
 import { addresses, wording } from '../src/sites.js';
 import { csv } from '../src/views/ui.js';
 
+test('terms of several words are found in a line, inflected too', () => {
+  const has = (k) => ['ಅಂಗದ ಲಯ', 'ತ್ರಿವಿಧ ಲಿಂಗ', 'ಅಂಗ'].includes(k);
+  assert.deepEqual(phrases(['ಎನ್ನ', 'ಅಂಗದ', 'ಲಯವು', 'ತ್ರಿವಿಧ', 'ಲಿಂಗ', 'ಅಂಗ'], has).map((p) => [p.from, p.length, p.head]), [[1, 2, 'ಅಂಗದ ಲಯ'], [3, 2, 'ತ್ರಿವಿಧ ಲಿಂಗ']]);
+});
+test('Kannada in the other scripts of South India and in Devanagari', () => {
+  const line = 'ಭಕ್ತಿ ಎಂಬ ಕರ್ಮ ದುಃಖ ಬೞಿಕ ನೆನೆದು ಶರಣರ್ ೧೨';
+  assert.equal(inScript(line, 'kn'), line);
+  assert.equal(inScript(line, 'deva'), 'भक्ति ऎंब कर्म दुःख बऴिक नॆनॆदु शरणर् १२');
+  assert.equal(inScript(line, 'telu'), 'భక్తి ఎంబ కర్మ దుఃఖ బఴిక నెనెదు శరణర్ ౧౨');
+  assert.equal(inScript(line, 'mlym'), 'ഭക്തി എംബ കർമ ദുഃഖ ബഴിക നെനെദു ശരണർ ൧൨');
+  assert.equal(inScript(line, 'taml'), 'ப⁴க்தி எம்ப³ கர்ம து³ஃக² ப³ழிக நெனெது³ ஶரணர் 12');
+  assert.equal(inScript('ಸಂಗ ಅಂತು ಪೃಥ್ವಿ', 'taml'), 'ஸங்க³ அந்து ப்ருத்²வி');
+});
 test('Latin letters: scholarly, everyday and loose', () => {
   assert.equal(romanize('ಬಸವಣ್ಣ ಶಿವಶರಣ'), 'basavaṇṇa śivaśaraṇa');
   assert.equal(latin('ಅಕ್ಕಮಹಾದೇವಿ ಚೆನ್ನ ಶಿವ ಸಂಗ'), 'Akkamahadevi Chenna Shiva Sanga');
@@ -54,4 +70,29 @@ test('wording and addresses of another literature', () => {
   assert.equal(outward('/vachanas/1?x=1'), '/poems/1?x=1');
   assert.equal(outward('/vachanasx'), '/vachanasx');
   assert.equal(inward('/poems'), '/vachanas');
+});
+test('words damaged by an old font are put right only when undamaged text supports it', () => {
+  const repair = repairer(['ಜ್ಞಾನ', 'ಸುಜ್ಞಾನದ', 'ಚೌಡಯ್ಯ', 'ಸ್ಮೃತಿ', 'ಸೂಕ್ಷ್ಮ', 'ಹೋಯಿತ್ತು', 'ಸಾಧಿಸಿ', 'ಮೀರಿ', 'ತ್ರೈಜಗ']);
+  assert.equal(repair('ಜಾÕನ, Zõ್ಞಡಯ್ಯ\nಸ್ಮøತಿ ಸೂಕ್ಷ ್ಮ ಹೋುತ್ತು. ಸಾದ್ಥಿಸಿ ವಿೂರಿ ತ್ರೆ ೈಜಗ').text, 'ಜ್ಞಾನ, ಚೌಡಯ್ಯ\nಸ್ಮೃತಿ ಸೂಕ್ಷ್ಮ ಹೋಯಿತ್ತು. ಸಾಧಿಸಿ ಮೀರಿ ತ್ರೈಜಗ');
+  const doubtful = repair('ಕÀಠಪಾವಡ ಶWದಘೆ');
+  assert.equal(doubtful.text, 'ಕÀಠಪಾವಡ ಶWದಘೆ', 'nothing is guessed');
+  assert.deepEqual(doubtful.changes.map((c) => c.sure), [false, false]);
+  const sound = 'ಕೂಡಲಸಂಗಮದೇವಾ (೧೨) "abc" ಶಾಂತಿ ಃ\r\nಬಸವಣ್ಣ — 423';
+  assert.deepEqual(repair(sound), { text: sound, changes: [] });
+});
+
+test('an inflected word finds its headword', () => {
+  const heads = new Set(['ಮಾಡು', 'ಎಂಬಂತೆ', 'ಮನೆ', 'ಅರಸು']);
+  const find = (w) => headword(w, (k) => heads.has(k));
+  assert.equal(find('ಮಾಡಿದಡೆ'), 'ಮಾಡು');
+  assert.equal(find('ಮನೆಯಲ್ಲಿ'), 'ಮನೆ');
+  assert.equal(find('ಎಮ್ಬನ್ತೆ'), 'ಎಂಬಂತೆ');
+  assert.equal(find('ಅಱಸು'), 'ಅರಸು');
+  assert.equal(find('ಗಿಡ'), null);
+});
+test('entries of the Alar dictionary file', () => {
+  const entry = (word, ...senses) => `- id: 1\n  head: ಅ\n  entry: ${word}\n  phone: a\n  origin: ""\n  info: ""\n  defs:\n${senses.map(([s, kind]) => `  - id: 2\n    entry: ${s}\n    type: ${kind}\n`).join('')}`;
+  assert.deepEqual(parseAlar(entry('ಅಜ್ಜಿ', ["'a children''s play: one'", 'noun'], ['"(fig.) old"', 'noun'], ['to age', 'verb']) + entry('ಮರ', ['a tree', 'noun'])),
+    [['ಅಜ್ಜಿ', "(noun) 1. a children's play: one 2. (fig.) old (verb) 3. to age"], ['ಮರ', '(noun) a tree']]);
+  assert.throws(() => parseAlar(`${entry('ಮರ', ['|', 'noun'])}      more\n`), /Line 11/);
 });
