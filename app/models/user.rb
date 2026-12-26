@@ -10,7 +10,10 @@ class User < ActiveRecord::Base
   :recoverable, :rememberable, :trackable, :validatable
 
   # Setup accessible (or protected) attributes for your model
-  attr_accessible :email, :password, :password_confirmation, :remember_me, :role_id, :name
+  # role_id is deliberately NOT mass-assignable: it is set explicitly from a
+  # top-level param in UsersController, which only an admin can reach, so a
+  # lower-privileged account cannot escalate itself by posting a role_id.
+  attr_accessible :email, :password, :password_confirmation, :remember_me, :name
   # attr_accessible :title, :body
 
   belongs_to :role

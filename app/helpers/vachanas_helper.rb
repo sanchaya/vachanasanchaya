@@ -10,22 +10,14 @@ module VachanasHelper
 		end
 	end
 
-	def format_ai_text(text)
-		return "" if text.blank?
-		text = text.dup
-		text.gsub!(/\*\*(.+?)\*\*/, '<strong>\1</strong>')
-		text.gsub!(/^(\d+)\.\s+(.+?)(?:\s*[\u2014\-–]\s*(.*))?$/) {
-		  rest = $3.presence
-		  if rest
-		    "<div class=\"ai-section\"><span class=\"ai-section-heading\">#{$1}. #{$2}</span><div class=\"ai-section-body\">#{rest}</div></div>"
-		  else
-		    "<div class=\"ai-section\"><span class=\"ai-section-heading\">#{$1}. #{$2}</span></div>"
-		  end
-		}
-		unless text.include?("<div")
-		  text.gsub!(/\n\n+/, '</p><p>')
-		  text = "<p>#{text}</p>"
-		end
-		text.html_safe
+	# Render an AI answer (untrusted text from an external model) as HTML.
+	# Escape it first so any markup in the answer is inert, then apply our own
+	# **bold** and paragraph formatting on the escaped text.
+	def format_ai_answer(text)
+		return "".html_safe if text.blank?
+		html = ERB::Util.html_escape(text.to_s)        # returns an html_safe, escaped copy
+		html = html.gsub(/\*\*(.+?)\*\*/, '<strong>\1</strong>')
+		html = html.gsub(/\n{2,}/, '</p><p>')
+		"<p>#{html}</p>".html_safe
 	end
 end
