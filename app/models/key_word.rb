@@ -40,27 +40,12 @@ end
 if author.blank?
   @total_counts = @results.sum(:count)
 else
-  vachana_ids = @vachanas.pluck(:id)
-  @total_counts = 0
-  @results.each do |result|
-   vachana_ids.each do |v_id|
-     @total_counts += result.vachana_count_for(v_id)
-   end
- end
+  @total_counts = KeywordVachana.where(key_word_id: @results.pluck(:id), vachana_id: @vachanas.pluck(:id)).sum(:count)
 end
 
 return @vachanas, @vachanakaaras_word_count, @vachanakaaras_name,@total_counts 
 end
 
-
-def vachana_count_for(vachana_id)
-  if keyword_vachanas.loaded? || keyword_vachanas.any?
-    kwv = keyword_vachanas.detect { |kwv| kwv.vachana_id == vachana_id }
-    kwv ? kwv.read_attribute(:count).to_i : 0
-  else
-    keyword_vachanas.where(vachana_id: vachana_id).pluck(:count).first.to_i
-  end
-end
 
 def all_vachana_ids
   keyword_vachanas.pluck(:vachana_id)
@@ -78,8 +63,7 @@ end
 
 
 def self.vachanas
-  vachana_ids = @results.flat_map(&:all_vachana_ids)
-  Vachana.where(id: vachana_ids.uniq)
+  Vachana.where(id: KeywordVachana.where(key_word_id: @results.pluck(:id)).uniq.pluck(:vachana_id))
 end
 
 

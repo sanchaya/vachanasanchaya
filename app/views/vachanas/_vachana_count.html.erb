@@ -13,7 +13,7 @@
     <%= "#{t :this_word_used_in_vachanas}" %>
     <% if vachana_ids.any? %>
       <span style="margin-left:10px;">
-        <a href="<%= export_bibtex_vachanas_path(ids: vachana_ids) %>" class="btn btn-mini" target="_blank" style="font-size:11px;" title="BibTeX ನಲ್ಲಿ ಡೌನ್ಲೋಡ್ ಮಾಡಿ">
+        <a href="<%= export_bibtex_vachanas_path(ids: vachana_ids) %>" rel="nofollow" class="btn btn-mini" target="_blank" style="font-size:11px;" title="BibTeX ನಲ್ಲಿ ಡೌನ್ಲೋಡ್ ಮಾಡಿ">
           <i class="fa fa-download"></i> BibTeX
         </a>
       </span>

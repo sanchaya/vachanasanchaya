@@ -79,7 +79,6 @@ end
 
 add_url.call("#{SITE_URL}/", TODAY, 'daily', '1.0')
 add_url.call("#{SITE_URL}/about_us", TODAY, 'monthly', '0.7')
-add_url.call("#{SITE_URL}/contact_us", TODAY, 'monthly', '0.7')
 add_url.call("#{SITE_URL}/help", TODAY, 'monthly', '0.7')
 add_url.call("#{SITE_URL}/about_us?locale=en", TODAY, 'monthly', '0.6')
 
@@ -111,17 +110,8 @@ client.query("SELECT id, updated_at FROM vachanas").each do |row|
   add_url.call("#{SITE_URL}/vachanas/#{row['id']}", lastmod, 'monthly', '0.6')
 end
 
-# Glossary pages
-client.query("SELECT id FROM glossaries").each do |row|
-  add_url.call("#{SITE_URL}/glossaries/#{row['id']}", TODAY, 'monthly', '0.5')
-end
-
-# Keyword pages
-client.query("SELECT word, updated_at FROM key_words").each do |kw|
-  encoded = URI.encode_www_form_component(kw['word'])
-  lastmod = kw['updated_at'] ? kw['updated_at'].strftime('%Y-%m-%d') : TODAY
-  add_url.call("#{SITE_URL}/researches/#{encoded}", lastmod, 'weekly', '0.6')
-end
+# Glossary entries have no pages of their own. The 210,000 word pages are left out so that
+# search engines spend their visits on the vachanas; they still reach words through links.
 
 # Generate sitemap batches
 batches = generate_sitemap_batches(urls)

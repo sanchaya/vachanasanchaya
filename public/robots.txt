@@ -15,6 +15,9 @@ Disallow: /vachanas/search_vachana
 Disallow: /vachanas/ai_search
 Disallow: /vachanas/saved
 
+# Downloads, not pages
+Disallow: /vachanas/export_bibtex
+
 # Block private/admin areas
 Disallow: /admin_panel
 Disallow: /users
