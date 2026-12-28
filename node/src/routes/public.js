@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { html, icon, raw } from '../html.js';
 import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
-import { headKey } from '../lexicon.js';
+import { headKey, onlyPoints } from '../lexicon.js';
 import { layout } from '../views/layout.js';
 import { askMeaning, moreMeanings, MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, sourceNote, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
@@ -430,7 +430,7 @@ export default async function publicRoutes(app, site) {
     const kannada = isKannada(q);
     // The general dictionaries spell differently, and quote so much that only their headwords are searched.
     const test = kannada ? (g) => (g.entry ? g.key.includes(head) : g.key.includes(key) || g.meanings.includes(q)) : (g) => g.fold.includes(soft);
-    const hidden = (g) => Boolean(site.literature.dictionaries?.[g.source]?.hidden);
+    const hidden = (g) => Boolean(g.hidden || site.literature.dictionaries?.[g.source]?.hidden);
     const asked = (g) => (g.entry ? head : key);
     const rank = (g) => (kannada ? (g.key === asked(g)) * 2 + g.key.startsWith(asked(g)) : (g.fold === soft) * 2 + g.fold.startsWith(soft));
     // One letter would match thousands of words, so it finds only a word that is that letter.
@@ -453,7 +453,7 @@ export default async function publicRoutes(app, site) {
     const entries = (list) => html`<dl class="glossary pane" lang="kn">${list.map(entry)}</dl>`;
     const exact = (list) => list.some((g) => (kannada ? g.key === asked(g) : g.fold === soft));
     const list = () => html`<p class="count" role="status">${!main.length ? c.t('ಇದು ಇತರ ನಿಘಂಟುಗಳಲ್ಲಿ ಮಾತ್ರ ಸಿಕ್ಕಿದೆ.', 'Found only in other dictionaries.') : main.length > rows.length ? c.t(`${c.n(main.length)} ಪದಗಳಲ್ಲಿ ಮೊದಲ ${c.n(rows.length)}. ಇನ್ನಷ್ಟು ಅಕ್ಷರಗಳನ್ನು ಬರೆದರೆ ಪಟ್ಟಿ ಚಿಕ್ಕದಾಗುತ್ತದೆ.`, `The first ${rows.length} of ${c.n(main.length)} words. Type more letters to narrow them.`) : c.t(`${c.n(main.length)} ಪದಗಳು`, `${c.n(main.length)} ${main.length === 1 ? 'word' : 'words'}`)}</p>
-      ${rows.length ? entries(rows) : ''}${more.length ? moreMeanings(c, more.length, !exact(main), html`${more.length > moreRows.length ? html`<p class="quiet">${c.t(`ಮೊದಲ ${c.n(moreRows.length)} ಮಾತ್ರ ಇಲ್ಲಿವೆ.`, `Only the first ${moreRows.length} are shown.`)}</p>` : ''}${entries(moreRows)}`) : ''}${kannada && !found.some((g) => g.key === asked(g)) ? html`<p>${c.t(`"${c.u(q)}" ಎಂಬ ಪದವೇ ಇಲ್ಲಿಲ್ಲ.`, `"${c.u(q)}" itself is not here.`)} ${askMeaning(c, q)}</p>` : ''}`;
+      ${rows.length ? entries(rows) : ''}${more.length ? moreMeanings(c, more.length, !exact(rows.filter((g) => !hidden(g) && !onlyPoints(g.meanings))), html`${more.length > moreRows.length ? html`<p class="quiet">${c.t(`ಮೊದಲ ${c.n(moreRows.length)} ಮಾತ್ರ ಇಲ್ಲಿವೆ.`, `Only the first ${moreRows.length} are shown.`)}</p>` : ''}${entries(moreRows)}`) : ''}${kannada && !found.some((g) => g.key === asked(g)) ? html`<p>${c.t(`"${c.u(q)}" ಎಂಬ ಪದವೇ ಇಲ್ಲಿಲ್ಲ.`, `"${c.u(q)}" itself is not here.`)} ${askMeaning(c, q)}</p>` : ''}`;
     const none = () => empty(c.t('ಈ ಪದ ಪದಕೋಶದಲ್ಲಿಲ್ಲ', 'This word is not in the glossary'), c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕಿ, ಸಂದರ್ಭದಿಂದ ಅರ್ಥ ತಿಳಿಯಬಹುದು.', 'Search the vachanas: the context may show its meaning.'), html`<p><a class="button" href="${c.href(`/vachanas?vachana=${encodeURIComponent(q)}`)}">${c.t('ವಚನಗಳಲ್ಲಿ ಹುಡುಕು', 'Search the vachanas')}</a></p><p>${askMeaning(c, q)}</p>`);
     return reply.page(layout(c, { title: c.t('ಪದಕೋಶ', 'Glossary'), description: c.t('ವಚನ ಸಾಹಿತ್ಯದ ಪದಗಳ ಅರ್ಥ.', 'Meanings of words in the vachana literature.'), noindex: Boolean(q), canonical: '/glossaries', active: '/glossaries', ...(first?.key === key ? { share: { t: first.word, s: shorten(squish(first.meanings), 200) }, description: `${first.word}: ${shorten(squish(first.meanings), 150)}` } : {}), body: html`<h1>${c.t('ಪದಕೋಶ', 'Glossary')}</h1>
       <form class="searchform" action="${c.href('/glossaries')}">${searchField(c, { name: 'q', value: q, label: c.t('ಪದ ಅಥವಾ ಅರ್ಥ', 'Word or meaning'), suggest: false })}</form>

@@ -142,9 +142,10 @@ export function termText(c, text, numbers) {
   const cut = text.lastIndexOf('. ', 500) > 200 ? text.lastIndexOf('. ', 500) + 1 : text.lastIndexOf(' ', 500);
   return html`${linked(text.slice(0, cut))}<details class="rest"><summary>${c.t('ಮುಂದೆ ಓದಿ', 'Read on')}</summary>${linked(text.slice(cut).trim())}</details>`;
 }
+export const hiddenName = (c, { source, hidden }) => (hidden ? c.site.literature.hiddenMark[1] : c.site.literature.dictionaries?.[source]?.hidden);
 /** A label for meanings that are not the ordinary ones. */
-export function hiddenLabel(c, { source }) {
-  const label = c.site.literature.dictionaries?.[source]?.hidden;
+export function hiddenLabel(c, m) {
+  const label = hiddenName(c, m);
   return label ? html`<span class="hidden-sense" lang="${c.locale}">${c.t(...label)}</span> ` : '';
 }
 /** Meanings from the other dictionaries, apart from those of the literature's own glossaries. Open when there is nothing before them. */

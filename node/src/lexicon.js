@@ -32,6 +32,9 @@ function* candidates(word) {
   }
 }
 
+/** An entry of Kittel that says nothing itself: "aṅgālu. see s. ಅಂ-". */
+export const onlyPoints = (meaning) => /^\S+(?:etc|[^a-z])*\bsee\b.{0,40}$/.test(meaning.trim());
+
 export function headword(word, has) {
   for (const [f] of candidates(word)) if (has(f)) return f;
   return null;
