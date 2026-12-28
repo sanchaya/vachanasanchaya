@@ -196,12 +196,17 @@ test('the general dictionaries: words of the vachanas are in the glossary, other
     assert.deepEqual(await shown('ಅನುಭಾವ'), ['experience']);
     // A meaning that is not the ordinary one is found by the plain word and labelled, and leaves the others open. So does an entry that only points elsewhere.
     await fresh.db.insert('glossaries', { word: 'ಅನುಭಾವ (ಬೆ) ', meanings: 'ಶಿವಜೀವ ಸಂಬಂಧ' });
-    for (const [word, meaning, source] of [['ತೋರಾ', 'tōrā. see s. ತೋರು', kittel], ['ತೋರಾ', 'show', alar]]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source) VALUES (?, ?, ?)', word, meaning, source);
+    await fresh.db.insert('glossaries', { word: 'ತೊಟ್ಟಿಲು (ಬೆ)', meanings: 'ದೇಹ' });
+    for (const [word, meaning, source] of [['ತೋರಾ', 'tōrā. see s. ತೋರು', kittel], ['ತೋರಾ', 'show', alar], ['ತೊಟ್ಟಿ', 'a basket', kittel], ['ತೊಟ್ಟಿಲು', 'a cradle', alar]]) await fresh.db.run('INSERT INTO dictionary (word, meaning, source) VALUES (?, ?, ?)', word, meaning, source);
     await fresh.app.site.changed(true);
     assert.ok(await eventually(() => fresh.app.site.corpus.entries.some((e) => e[1] === 'ತೋರಾ')));
     const { meanings } = (await fresh.ask('/en/words/ಅನುಭಾವ')).json();
     assert.deepEqual(meanings.map((m) => [m.word, m.label, m.thin, m.extra]), [['ಅನುಭಾವ', 'Hidden meaning in bedagu vachanas', true, undefined], ['ಅನುಭಾವ', undefined, undefined, true]]);
     for (const w of ['ಅನುಭಾವ', 'ತೋರಾ']) for (const p of [`/en/glossaries?q=${w}`, `/en/research/${w}`]) assert.match((await fresh.ask(encodeURI(p))).body, /<details class="disclosure" open>/, p);
+    // So does a nearby word, when another dictionary has the word itself.
+    const thin = async (w) => (await fresh.ask(encodeURI(`/en/words/${w}`))).json().meanings.map((m) => [m.meaning, m.thin]);
+    assert.deepEqual(await thin('ತೊಟ್ಟಿಲು'), [['ದೇಹ', true], ['a basket', true], ['a cradle', undefined]]);
+    assert.deepEqual(await thin('ತೊಟ್ಟಿಯ'), [['a basket', undefined]]);
     assert.deepEqual(['aṅgāl. ಲು. see s. ಅಂ-', 'āya. 1. = ಆಯ್ 1, etc. see ಅನಲಾಯ.', 'maṇḍapa. = ಮಣ್ಟಪ an open hall. see Cpr. 1.', 'tanu-je. a daughter. see ಜನಕ'].map(onlyPoints), [true, true, false, false]);
     assert.match((await fresh.ask('/admin/glossaries.csv', { as: 'admin' })).body, /ಅನುಭಾವ \(ಬೆ\)/);
   } finally { await fresh.stop(); }

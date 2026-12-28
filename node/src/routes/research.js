@@ -1,6 +1,6 @@
 import { fold, isKannada, latin, romanize, squish, tokens, wordKey } from '../text.js';
 import { html, icon } from '../html.js';
-import { headword, onlyPoints, phrases, syllables } from '../lexicon.js';
+import { headKey, headword, onlyPoints, phrases, syllables } from '../lexicon.js';
 import { MEANINGS_AN_HOUR, crawlLimit } from '../security.js';
 import { READER } from '../engage.js';
 import { layout } from '../views/layout.js';
@@ -37,7 +37,7 @@ export function lineItem(c, v, { index, length, poet }, query) {
 
 /** Meanings from the glossary, then from the dictionary. An inflected word is looked up by its headword.
     Those of the dictionaries that the site's settings mark `extra` come last and carry the same mark.
-    `thin` marks one that leaves the ordinary meaning unsaid. */
+    `thin` marks one that leaves the ordinary meaning unsaid, or may be of another word. */
 export async function meanings(site, word, near = '') {
   const { glossary, dictionary } = await site.lexicon();
   const around = [...tokens(near)].map((x) => wordKey(x.text));
@@ -60,13 +60,15 @@ export async function meanings(site, word, near = '') {
   const hidden = (m) => Boolean(m.hidden || credited[m.source]?.hidden);
   const isExtra = (m) => Boolean(credited[m.source]?.extra);
   const general = (m) => !credited[m.source] || credited[m.source].general;
-  const rank = (m) => (isExtra(m) ? 4 : hidden(m) ? 3 : own.includes(m) ? -1 : term && m.word.includes(' ') ? 0 : general(m) ? 2 : 1); // the glossaries of this literature before the general dictionary
+  // The word itself in another dictionary, and here only a nearby one: ತೊಟ್ಟಿ, a basket, for ತೊಟ್ಟಿಲು, a cradle. As often it is the right one: ಮಕ್ಕಳ್ for ಮಕ್ಕಳು.
+  const nearby = (m) => extra === headKey(word) && !m.word.includes(' ') && headKey(m.word) !== extra;
+  const rank = (m) => (isExtra(m) ? 5 : nearby(m) ? 4 : hidden(m) ? 3 : own.includes(m) ? -1 : term && m.word.includes(' ') ? 0 : general(m) ? 2 : 1); // the glossaries of this literature before the general dictionary
   const found = heads.length ? (await site.db.all(`SELECT word, meaning, source, page FROM dictionary WHERE word IN (${heads.map(() => '?')}) ORDER BY id`, ...heads)).filter((m) => wanted.has(`${m.source}\t${m.word}`)).map((m) => (isExtra(m) ? { ...m, extra: true } : m)) : [];
   // One entry of each source in turn, so that the first few are not all from one dictionary.
   const turn = new Map();
   const list = [...own, ...found];
   for (const m of list) turn.set(m, [...turn.keys()].filter((x) => x.source === m.source).length);
-  const all = list.sort((a, b) => rank(a) - rank(b) || (general(a) ? turn.get(a) - turn.get(b) : 0)).map((m) => (hidden(m) || onlyPoints(m.meaning) ? { ...m, thin: true } : m));
+  const all = list.sort((a, b) => rank(a) - rank(b) || (general(a) ? turn.get(a) - turn.get(b) : 0)).map((m) => (hidden(m) || onlyPoints(m.meaning) || nearby(m) ? { ...m, thin: true } : m));
   return term ? all.sort((a, b) => isExtra(a) - isExtra(b) || hidden(a) - hidden(b) || b.word.includes(' ') - a.word.includes(' ')) : all;
 }
 
