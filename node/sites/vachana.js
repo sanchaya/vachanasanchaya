@@ -107,7 +107,7 @@ export default {
   hint: 'ಕಾಯಕ, kayaka',
   /** Shown at the foot of every page. It speaks of the texts alone: introductions, meanings and book covers may belong to others. */
   licence: (c) => html`${c.t('ವಚನಗಳ ಪಠ್ಯ ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು:', 'The text of the vachanas is in the public domain:')} <a href="${c.t('https://creativecommons.org/publicdomain/zero/1.0/deed.kn', 'https://creativecommons.org/publicdomain/zero/1.0/')}" rel="license">CC0 1.0</a>. `,
-  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries. `read` is the book at the Internet Archive, `licence` stands beside each entry that is used under one, and `page` is where a printed page can be seen. `general` marks a dictionary of the whole language, at the address `url`: only its words that occur in the texts are in ಪದಕೋಶ, after the others. `extra` marks one whose meanings come after those of the other dictionaries for a word in a text. `hidden` labels meanings that are not the ordinary ones; they come last. */
+  /** Printed glossaries loaded with `npm run import-glossary`, by the source of their entries. `read` is the book at the Internet Archive, `licence` stands beside each entry that is used under one, and `page` is where a printed page can be seen. `general` marks a dictionary of the whole language, at the address `url`: only its words that occur in the texts are in ಪದಕೋಶ, after the others. `extra` marks one whose meanings are shown apart, as additional meanings from other dictionaries. `hidden` labels meanings that are not the ordinary ones; they come last. */
   dictionaries: {
     'ಮಹಾದೇವಪ್ಪ, ವಚನ ಪರಿಭಾಷಾಕೋಶ, ೨೦೦೧': {
       read: 'vachana_paribhashakosha001',

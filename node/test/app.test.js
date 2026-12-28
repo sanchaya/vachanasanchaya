@@ -178,6 +178,15 @@ test('the general dictionaries: words of the vachanas are in the glossary, other
     assert.ok(await eventually(() => fresh.app.site.corpus.entries.length));
     const { body } = await fresh.ask('/glossaries?q=ಕಾಯಕ');
     assert.match(body, /ದುಡಿಮೆ[^]*work[^]*dsal\.uchicago\.edu[^]*labour[^]*alar\.ink[^]*ODbL/);
+    // Only the other dictionaries stand apart, closed when there is a main meaning before them.
+    const apart = (b) => b.match(/^([^]*?)<details class="disclosure"( open)?><summary>Additional meanings[^]*?<\/summary>([^]*?)<\/details>/).slice(1);
+    for (const p of ['/en/glossaries?q=ಕಾಯಕ', '/en/research/ಕಾಯಕ']) {
+      const [before, open, inside] = apart((await fresh.ask(encodeURI(p))).body);
+      assert.ok(before.includes('ದುಡಿಮೆ') && before.includes('>work') && !before.includes('labour') && inside.includes('labour') && !open, p);
+    }
+    for (const p of ['/en/glossaries?q=ಅನುಭಾವ', '/en/research/ಅನುಭಾವ']) assert.ok(apart((await fresh.ask(encodeURI(p))).body)[1], `${p} has no main meaning, so the others are open`);
+    assert.match((await fresh.ask('/en/glossaries')).body, /meanings of 3 words, and of 2 more from other dictionaries/);
+    assert.deepEqual((await fresh.ask('/words/ಕಾಯಕ')).json().meanings.map((m) => Boolean(m.extra)), [false, false, true]);
     assert.match((await fresh.ask('/glossaries?q=ಸಂಬಂಧ')).body, /ಸಮ್ಬನ್ಧ<\/a>[^]*union/);
     assert.doesNotMatch((await fresh.ask('/glossaries?q=ಗಣಕಯಂತ್ರ')).body, /a computer/);
     const shown = async (w) => (await fresh.ask(`/words/${w}`)).json().meanings.map((m) => m.meaning);

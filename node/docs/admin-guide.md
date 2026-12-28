@@ -29,7 +29,9 @@ Vachanas, vachanakaras, glossary and reference books each have a list with searc
 
 `npm run import-dictionary` (Kittel, 1894) and `npm run import-alar` (Alar by V. Krishna, open licence ODbL) add dictionaries of the whole language. ಪದಕೋಶ shows only their words that occur in the vachanas, by the same matching of endings as while reading, so now and then a word is there that only looks like one of a vachana. After an import or an edit of a vachana, the words are matched again in the background.
 
-Meanings that are not the ordinary ones, such as those of bedagu vachanas, get a label with `hidden` in the same settings and come last.
+The main meanings come from the site's own glossary, the printed glossaries of the vachanas and Kittel. Those of a dictionary marked `extra` in the same settings, such as Alar, stand apart under **Additional meanings from other dictionaries**, closed unless there is no main meaning.
+
+Meanings that are not the ordinary ones, such as those of bedagu vachanas, get a label with `hidden` in the same settings and come after the other main meanings.
 
 ### Titles of the reference books
 
