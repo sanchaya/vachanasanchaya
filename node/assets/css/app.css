@@ -87,8 +87,8 @@ mark { font-weight: 600; background: var(--found); color: var(--on-found); borde
 .round { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); flex: none; border: 0; border-radius: 50%; background: none; color: var(--accent); text-decoration: none; }
 .page { max-width: 760px; margin: auto; padding: 32px 20px 64px; display: flow-root; }
 .page-wide { max-width: 1180px; }
-/* The research section, laid out like the admin: a menu at the left, in a row above on narrower screens, and white cards on a tinted page. */
-:root:has(.research, .admin) { --ground: light-dark(#f6f4f0, #121316); --surface: light-dark(#fff, #1c1d21); --fill: light-dark(#eae7e1, #2d2f34); }
+/* The research section, laid out like the admin: a menu at the left, in a row above on narrower screens. Only the admin has white cards on a tinted page. */
+:root:has(.admin) { --ground: light-dark(#f6f4f0, #121316); --surface: light-dark(#fff, #1c1d21); --fill: light-dark(#eae7e1, #2d2f34); }
 .research > .page { padding-top: 18px; }
 @media screen and (min-width: 1100px) {
   .research { max-width: 1240px; margin: auto; padding: 32px 20px 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
@@ -353,7 +353,7 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .modes details > div { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 700px) { .modes label { flex-basis: 100%; } .modes label > span { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: var(--tap); padding-block: 5px; } .modes details { flex: 1 0 100%; } .modes summary { min-height: var(--tap); } }
 .modes-brief { align-items: center; } .modes-brief label, .modes-brief details:not([open]) { flex: none; } .modes-brief label > span { min-height: var(--tap); padding: 4px 14px; font-size: .9375rem; } .modes-brief summary { min-height: var(--tap); }
-.searchform > .modes { grid-column: 1 / -1; } .poet-search .modes { margin-top: 10px; }
+.results-head + .poets-list { margin-top: 14px; } .searchform > .modes { grid-column: 1 / -1; } .poet-search .modes { margin-top: 10px; }
 .tabbed { margin-top: 0; }
 .tabbed:has(label:nth-of-type(1) :checked) > section:not(:nth-of-type(1)), .tabbed:has(label:nth-of-type(2) :checked) > section:not(:nth-of-type(2)), .tabbed:has(label:nth-of-type(3) :checked) > section:not(:nth-of-type(3)) { display: none; }
 .tabbed .segmented { margin: 0 0 14px; }
