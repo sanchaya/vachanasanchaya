@@ -14,7 +14,9 @@ export const segmented = (label, items) => html`<nav class="segmented" aria-labe
 export const sideMenu = (c, label, items, on) => html`<nav class="side" aria-label="${label}">${items.filter(Boolean).map(([p, kn, en, i]) => html`<a href="${c.href(p)}"${p === on ? html` aria-current="page"` : ''}>${icon(i)}<span>${c.t(kn, en)}</span></a>`)}</nav>`;
 /** The research tools, then what scholars add to them: their work, and ways to join in. */
 export const researchTabs = (c, on, { theses, weeklyWords } = c.site.literature) => sideMenu(c, c.t('ಸಂಶೋಧನೆ', 'Research'), [
-  ['/research', 'ಪದಗಳು', 'Words', 'text'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'search'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage', 'chart'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases', 'note'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare', 'people'],
+  // Who studies the women alone keeps to them from one tool to the next.
+  ...[['/research', 'ಪದಗಳು', 'Words', 'text'], ['/vachanas?view=kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance', 'search'], ['/ngram', 'ಬಳಕೆಯ ಹೋಲಿಕೆ', 'Usage', 'chart'], ['/phrases', 'ಪದಗುಚ್ಛಗಳು', 'Phrases', 'note'], ['/compare', 'ವಚನಕಾರರ ಹೋಲಿಕೆ', 'Compare', 'people']]
+    .map(([p, ...rest]) => [p === on || !c.women ? p : `${p}${p.includes('?') ? '&' : '?'}women=1`, ...rest]),
   theses && ['/theses', 'ಪ್ರಬಂಧಗಳು', 'Theses', 'book'], ['/cited-by', 'ಉಲ್ಲೇಖಿಸಿದ ಸಂಶೋಧನೆ', 'Cited by', 'quote'], ['/reading-lists', 'ಓದುವ ಪಟ್ಟಿಗಳು', 'Reading lists', 'list'],
   weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week', 'spark'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part', 'edit']], on);
 
@@ -53,6 +55,18 @@ export const searchField = (c, { name = 'vachana', value = '', label, placeholde
 export const select = (name, label, options, value, submit) => html`<label class="field"><span>${label}</span><select name="${name}"${submit ? html` data-submit` : ''}>${options.map(([v, text]) => html`<option value="${v}"${String(v) === String(value ?? '') ? html` selected` : ''}>${text}</option>`)}</select></label>`;
 
 export const poetOptions = (c, blank) => [['', blank], ...[...c.site.corpus.poets.values()].sort((a, b) => (a.name < b.name ? -1 : 1)).map((p) => [p.id, p.name])];
+
+/** The box that keeps a page to the women. A site that does not know who they are has none. */
+export const womenBox = (c, submit) => (c.site.corpus.women.length ? html`<label class="check women"><input type="checkbox" name="women" value="1"${c.women ? html` checked` : ''}${submit ? html` data-submit` : ''}> <span>${c.t('ವಚನಕಾರ್ತಿಯರು ಮಾತ್ರ', 'Women only')}</span></label>` : '');
+/** Beside a heading, whose texts the page is about. */
+export const ofWomen = (c) => (c.women ? html` <span class="other-name">${c.t('ವಚನಕಾರ್ತಿಯರು', 'Women vachanakaras')}</span>` : '');
+/** The poets a page is about: the chosen ones, and with the box ticked only the women among them. -1 is no one, because an empty list is everyone. */
+export const among = (c, poet) => {
+  const chosen = [poet ?? []].flat();
+  if (!c.women) return chosen;
+  const some = chosen.length ? chosen.filter((id) => c.women.includes(id)) : c.women;
+  return some.length ? some : [-1];
+};
 
 /** counts: a Map from letter to number, or a Set of the letters that have something. */
 export const letters = (c, on, link, counts) => html`<nav class="letters" aria-label="${c.t('ಮೊದಲ ಅಕ್ಷರ', 'First letter')}">${LETTERS.filter((l) => !counts || counts.has(l)).map((l) => html`<a href="${link(l)}"${l === on ? html` aria-current="true"` : ''}>${l}${counts?.get ? html`<small>${c.n(counts.get(l))}</small>` : ''}</a>`)}</nav>`;

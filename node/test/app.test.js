@@ -9,6 +9,7 @@ import { newTabs } from '../src/html.js';
 import { onlyPoints } from '../src/lexicon.js';
 import { vachanaPath, vachanakaaraPath } from '../src/text.js';
 import { PEOPLE, eventually, seen, start } from './helper.js';
+import { markWomen } from '../src/engage.js';
 
 let s; let ask; let db;
 before(async () => { s = await start({ razorpayWebhookSecret: 'hook' }); ({ ask, db } = s); });
@@ -577,4 +578,50 @@ test('links that leave the site open in a new tab', async () => {
   assert.match(page, /<span id="new-tab" hidden>Opens in a new tab</);
   assert.equal(newTabs('<a href="https://a.org/x"> <a class="b" href="https://b.org/x?u=https://a.org">', 'https://a.org'),
     '<a href="https://a.org/x"> <a target="_blank" aria-describedby="new-tab" class="b" href="https://b.org/x?u=https://a.org">');
+});
+
+test('a search and the research tools can keep to the women', async () => {
+  const s = await start();
+  try {
+    assert.ok(!(await s.ask('/vachanas')).body.includes('name="women"'), 'no box where nobody is marked');
+    await s.db.insert('vachanakaaras', { id: 3, name: 'ಅಕ್ಕಮಹಾದೇವಿ', sex: 0, time_period: '1160' });
+    await s.db.insert('vachanas', { id: 9, vachana: 'ಭಕ್ತನ ತೋರಾ ಕಾಯಕ\nಚೆನ್ನಮಲ್ಲಿಕಾರ್ಜುನಾ.', vachanaid: 9, vachanakaara_id: 3, vachana_first_letter: 'ಭ' });
+    await s.app.site.changed(true);
+    assert.ok(await eventually(() => s.app.site.corpus.women.length));
+    const count = async (q) => ((await s.ask(`/vachanas?${q}`)).body.match(/class="verse-item"/g) ?? []).length;
+    assert.equal(await count('vachana=ಭಕ್ತನ'), 4);
+    assert.equal(await count('vachana=ಭಕ್ತನ&women=1'), 1);
+    assert.equal(await count('women=1'), 1);
+    assert.equal(await count('vachana=ಭಕ್ತನ&women=1&vachanakaara=3'), 1);
+    assert.equal(await count('vachana=ಭಕ್ತನ&women=1&vachanakaara=1'), 0, 'a man is not among them');
+    assert.equal(await count('women=1&vachanakaara=1'), 0);
+    const results = (await s.ask('/vachanas?vachana=ಭಕ್ತನ&women=1')).body;
+    assert.match(results, /name="women" value="1" checked/);
+    assert.ok(!results.match(/<table class="poets.*?<\/table>/s)[0].includes('ಬಸವಣ್ಣ'));
+    const { corpus } = s.app.site;
+    assert.deepEqual(corpus.women, [3]);
+    const word = corpus.frequencies({ q: 'ಭಕ್ತನ', poet: corpus.women }).rows[0];
+    assert.deepEqual([word.count, word.docs, word.rate], [1, 1, 2500]);
+    assert.equal(corpus.vocabulary([1, 3]).tokens, corpus.vocabulary(1).tokens + 4);
+    assert.equal(corpus.distribution(corpus.search('ಭಕ್ತನ', 'exact', { poet: [3] })).centuries[0].tokens, 4);
+    const list = (await s.ask('/vachanakaaras?women=1')).body.match(/<div class="poets-list">.*?<\/div>/s)[0];
+    assert.ok(list.includes('ಅಕ್ಕಮಹಾದೇವಿ') && !list.includes('ಬಸವಣ್ಣ'));
+    for (const p of ['/', '/research?women=1', '/phrases?n=2&women=1', '/ngram?words=ಕಾಯಕ&women=1', '/vachanas?view=kwic&women=1', '/compare?women=1', '/compare?a=women&b=1', '/compare?a=3&b=women', '/vachanas?vachana=ಭಕ್ತನ&women=1&view=near', '/vachanas?vachana=ಭಕ್ತನ&women=1&view=spread']) assert.equal((await s.ask(p)).statusCode, 200, p);
+    assert.match((await s.ask('/research?women=1')).body, /href="\/phrases\?women=1"/, 'the other tools keep to them');
+  } finally { await s.stop(); }
+});
+
+test('the women of the settings are marked once', async () => {
+  const s = await start();
+  try {
+    await markWomen(s.db, ['ಅಕ್ಕಮ್ಮ']);
+    assert.equal(await s.db.value("SELECT value FROM meta WHERE name = 'women'"), undefined, 'waits for the names to arrive');
+    await s.db.insert('vachanakaaras', { id: 3, name: 'ಅಕ್ಕಮ್ಮ\n', sex: 1 });
+    await markWomen(s.db, ['ಅಕ್ಕಮ್ಮ']);
+    assert.equal(await s.db.value('SELECT sex FROM vachanakaaras WHERE id = 3'), 0);
+    assert.equal(await s.db.value('SELECT sex FROM vachanakaaras WHERE id = 1'), null);
+    await s.db.update('vachanakaaras', 3, { sex: 1 });
+    await markWomen(s.db, ['ಅಕ್ಕಮ್ಮ']);
+    assert.equal(await s.db.value('SELECT sex FROM vachanakaaras WHERE id = 3'), 1, 'an administrator has the last word');
+  } finally { await s.stop(); }
 });

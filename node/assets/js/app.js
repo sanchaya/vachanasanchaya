@@ -759,7 +759,7 @@ for (const b of $$('[data-share-picture]')) {
     b.addEventListener('click', () => navigator.share({ files, text: `${b.dataset.text}\n${b.dataset.url}` }).catch(() => {}));
   }).catch(() => {});
 }
-for (const s of $$('select[data-submit]')) s.addEventListener('change', () => s.form.requestSubmit());
+for (const s of $$('[data-submit]')) s.addEventListener('change', () => s.form.requestSubmit());
 for (const f of $$('form')) {
   let dirty = false;
   if ('guard' in f.dataset) {

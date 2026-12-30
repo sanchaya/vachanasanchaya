@@ -51,6 +51,13 @@ export const senderFields = (c, b, use) => html`<div class="filters"><label clas
 
 export const listIds = (s) => [...new Set(String(s ?? '').split(/[^\d]+/).filter(Boolean).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 60);
 
+/** Marks the women whom the site's settings name, once. After that the administrators decide. An empty database is left for later. */
+export async function markWomen(db, names = []) {
+  if (!names.length || await db.value("SELECT value FROM meta WHERE name = 'women'")) return;
+  const them = (await db.all('SELECT id, name FROM vachanakaaras')).filter((p) => names.includes(p.name?.trim()));
+  if (them.length) await db.batch([...them.map((p) => db.updating('vachanakaaras', p.id, { sex: 0 })), ["DELETE FROM meta WHERE name = 'women'"], ['INSERT INTO meta (name, value) VALUES (?, ?)', 'women', them.length]]);
+}
+
 /** Rows that come with the site are entered once each. After that they belong to the administrators. meta counts the ones entered. */
 export async function seed(db, table, rows = [], key = table) {
   const done = await db.value('SELECT value FROM meta WHERE name = ?', key);

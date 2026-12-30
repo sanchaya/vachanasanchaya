@@ -36,6 +36,7 @@ const ENTITIES = {
       { name: 'name', label: ['ಹೆಸರು', 'Name'], required: true }, { name: 'ankitha_naama', label: ['ಅಂಕಿತನಾಮ', 'Signature name'] },
       { name: 'time_period', label: ['ಕಾಲ (ಉದಾ: ೧೧೬೦ ಅಥವಾ ೧೨ನೇ ಶತಮಾನ)', 'Period (for example 1160 or 12th century)'] }, { name: 'birth_place', label: ['ಊರು', 'Birth place'] },
       { name: 'parents', label: ['ತಂದೆ ತಾಯಿ', 'Parents'] }, { name: 'spouse', label: ['ಸಂಗಾತಿ', 'Spouse'] },
+      { name: 'sex', label: ['ಲಿಂಗ', 'Woman or man'], kind: 'choice', options: [['', 'ದಾಖಲಾಗಿಲ್ಲ', 'Not recorded'], ['0', 'ಹೆಣ್ಣು', 'Woman'], ['1', 'ಗಂಡು', 'Man']] },
       { name: 'reference_book_id', label: ['ಆಧಾರ ಗ್ರಂಥ', 'Source book'], kind: 'book' }, { name: 'information', label: ['ಪರಿಚಯ', 'Introduction'], kind: 'area' },
     ],
     list: 'SELECT x.id, x.name AS title, x.ankitha_naama AS note, (SELECT COUNT(*) FROM vachanas v WHERE v.vachanakaara_id = x.id) AS number FROM vachanakaaras x',
