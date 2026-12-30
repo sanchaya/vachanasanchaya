@@ -217,6 +217,20 @@ test('the home page offers every way to match, each once, with any part of a wor
   assert.deepEqual([...body.matchAll(/name="search_type" value="(\w+)"( checked)?/g)].map((m) => m[1] + (m[2] ?? '')).sort(), ['all', 'ends', 'exact_search', 'forms', 'like_search checked', 'starts']);
   assert.match(body, /only <span lang="kn">ಹಂಗು<\/span>/);
 });
+test('the vachanas page and the page of a vachanakara have the same buttons, with the chosen one in sight', async () => {
+  const ways = (body) => [...body.matchAll(/name="search_type" value="(\w+)"( checked)?/g)].map((m) => m[1] + (m[2] ?? ''));
+  const browse = (await ask('/en/vachanas')).body;
+  assert.deepEqual(ways(browse), ['like_search checked', 'exact_search', 'forms', 'starts', 'ends', 'all']);
+  assert.match(browse, /<small>/);
+  const results = (await ask('/en/vachanas?vachana=ಭಕ್ತನ&search_type=ends')).body;
+  assert.deepEqual(ways(results), ['like_search', 'exact_search', 'forms', 'ends checked', 'starts', 'all'], 'a rarer way comes out of the list when it is chosen');
+  const poet = (await ask((await ask('/vachanakaaras/1')).headers.location)).body;
+  assert.equal(ways(poet)[0], 'like_search checked');
+  assert.equal(ways(poet).length, 6);
+  const people = (await ask('/vachanakaaras?sort=count')).body;
+  assert.equal(ways(people).length, 0, 'a name has no word forms');
+  assert.match(people, /name="sort" value="count" checked/);
+});
 test('the glossary answers searches and cannot be listed', async () => {
   const fresh = await start();
   try {
