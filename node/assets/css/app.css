@@ -352,6 +352,8 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .modes summary { display: flex; align-items: center; min-height: 58px; padding: 0 12px; color: var(--accent); cursor: pointer; } .modes details[open] { flex: 1 0 100%; } .modes [open] summary { min-height: var(--tap); }
 .modes details > div { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 700px) { .modes label { flex-basis: 100%; } .modes label > span { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: var(--tap); padding-block: 5px; } .modes details { flex: 1 0 100%; } .modes summary { min-height: var(--tap); } }
+.modes-brief { align-items: center; } .modes-brief label, .modes-brief details:not([open]) { flex: none; } .modes-brief label > span { min-height: var(--tap); padding: 4px 14px; font-size: .9375rem; } .modes-brief summary { min-height: var(--tap); }
+.searchform > .modes { grid-column: 1 / -1; } .poet-search .modes { margin-top: 10px; }
 .tabbed { margin-top: 0; }
 .tabbed:has(label:nth-of-type(1) :checked) > section:not(:nth-of-type(1)), .tabbed:has(label:nth-of-type(2) :checked) > section:not(:nth-of-type(2)), .tabbed:has(label:nth-of-type(3) :checked) > section:not(:nth-of-type(3)) { display: none; }
 .tabbed .segmented { margin: 0 0 14px; }
