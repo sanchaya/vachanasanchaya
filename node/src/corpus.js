@@ -1,5 +1,6 @@
 import { Worker } from 'node:worker_threads';
-import { century, fold, isKannada, tokens, wordKey } from './text.js';
+import { formsOf } from './forms.js';
+import { century, fold, isKannada, romanize, tokens, wordKey } from './text.js';
 
 export const TEXTS = "SELECT id, vachanakaara_id AS poet, vachana_first_letter AS letter, vachana FROM vachanas WHERE vachana > '' ORDER BY id";
 export const AUTHORS = 'SELECT id, name, time_period, ankitha_naama FROM vachanakaaras ORDER BY id';
@@ -146,20 +147,32 @@ export function openCorpus(index) {
     return i < 0 ? [] : [i];
   }
 
+  let vowelFirst;
+  /** Whether letters in ISO 15919 are a word of the texts that begins with a vowel, which sandhi can join to the word before. */
+  const joins = (w) => (vowelFirst ??= new Set(words.slice(lowerBound('ಅ'), lowerBound('ಕ')).map(romanize))).has(w);
+  /** The words of the texts that are forms of a noun or verb: [{ id, group }]. */
+  function forms(word, kind) {
+    const { prefixes, groupOf } = formsOf(word, kind, joins);
+    return prefixes.flatMap((p) => matchWords(p, 'starts')).map((id) => ({ id, group: groupOf(romanize(words[id])) })).filter((f) => f.group);
+  }
+
+  /** The words of a query. */
+  const terms = (query) => String(query ?? '').split(/[^\p{L}\p{M}\p{N}\u200b-\u200d*]+/u).filter((t) => t.replaceAll('*', '')).slice(0, 8);
+
   /**
    * Places where the query occurs. Several words must follow each other, or with mode "all"
-   * occur anywhere in the same vachana. filter: { poet, letter, century }; poet is an id or a list of ids.
+   * occur anywhere in the same vachana. filter: { poet, letter, century, sets }; poet is an id or a list of ids; sets holds the word ids for each word of the query, when they are known.
    */
   function search(query, mode = 'exact', filter = {}) {
-    const terms = String(query ?? '').split(/[^\p{L}\p{M}\p{N}\u200b-\u200d*]+/u).filter((t) => t.replaceAll('*', '')).slice(0, 8);
-    const sets = terms.map((t) => matchWords(t, mode === 'all' ? 'exact' : mode));
+    const asked = terms(query);
+    const sets = filter.sets ?? asked.map((t) => matchWords(t, mode === 'all' ? 'exact' : mode));
     const mine = by(filter.poet);
     const keep = (d) => mine(docs[d]) && (!filter.letter || docs[d].letter === filter.letter)
       && (!filter.century || docs[d].century === filter.century);
     let hits = [];
     let length = 1;
-    if (terms.length && sets.every((s) => s.length)) {
-      if (terms.length === 1 || mode === 'all') {
+    if (asked.length && sets.every((s) => s.length)) {
+      if (asked.length === 1 || mode === 'all') {
         const per = sets.map((s) => {
           const h = [];
           for (const w of s) for (let i = at[w]; i < at[w + 1]; i++) h.push(positions[i]);
@@ -172,7 +185,7 @@ export function openCorpus(index) {
         }
         hits = [...new Set(per.flat())].filter((p) => allowed.has(docOf[p]) && keep(docOf[p])).sort((a, b) => a - b);
       } else {
-        length = terms.length;
+        length = asked.length;
         const member = sets.map((s) => new Set(s));
         // Start from the rarest word of the phrase.
         const total = sets.map((s) => s.reduce((n, w) => n + freq[w], 0));
@@ -188,7 +201,7 @@ export function openCorpus(index) {
         hits.sort((a, b) => a - b);
       }
     }
-    return { terms, hits, length, matched: sets.flat() };
+    return { terms: asked, hits, length, matched: sets.flat() };
   }
 
   /** Vachanas behind the hits: [{ id, poet, letter, count, at }] in text order; at lists word numbers within the vachana. */
@@ -431,7 +444,7 @@ export function openCorpus(index) {
   return {
     entries,
     size: { tokens: N, types: words.length, docs: docs.length, poets: poets.size },
-    poets, docs, words, wordId, freq, matchWords, search, byVachana, distribution, concordance, collocates, frequencies, profile, family,
+    poets, docs, words, wordId, freq, matchWords, terms, joins, forms: once(forms), search, byVachana, distribution, concordance, collocates, frequencies, profile, family,
     suggest, complete, related, phrases, keyness: once(keyness), vocabulary: once(vocabulary),
     letters: [...new Set(docs.map((d) => d.letter))].filter((l) => l && isKannada(l)).sort(),
     /** Vachanas by first letter, of everyone, of one poet or of a list of poets. */

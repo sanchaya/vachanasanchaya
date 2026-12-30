@@ -206,6 +206,7 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
 .disclosure > summary::before { content: ""; width: 7px; height: 7px; margin: 0 12px 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; }
 .disclosure[open] > summary::before { transform: rotate(45deg); }
 .disclosure > :not(summary) { margin: 8px 0 16px; }
+.forms { margin: 4px 0 12px; } .forms > div { max-height: 60vh; overflow-y: auto; } .forms h3 { margin: 14px 0 2px; font-size: 1rem; } .forms h3 a { margin-left: 8px; font-weight: 400; font-size: .875rem; } .forms p { margin: 4px 0; } .forms .chip.off { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--quiet); text-decoration: line-through; }
 
 /* Lists */
 .group { list-style: none; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; }

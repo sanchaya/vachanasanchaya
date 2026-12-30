@@ -1,6 +1,7 @@
 import { html, icon, raw } from '../html.js';
 import { LETTERS, SCRIPTS, kannadaDigits, latin, romanize, tokens, vachanaPath, vachanakaaraPath } from '../text.js';
 import { READER } from '../engage.js';
+import { GROUPS } from '../forms.js';
 
 /** Vachana text as it is shown and as notes count its characters. */
 export const verse = (s) => String(s ?? '').replace(/\r\n?/g, '\n').trim();
@@ -18,10 +19,30 @@ export const researchTabs = (c, on, { theses, weeklyWords } = c.site.literature)
   weeklyWords && ['/word-of-the-week', 'ವಾರದ ಪದ', 'Word of the week', 'spark'], ['/take-part', 'ಭಾಗವಹಿಸಿ', 'Take part', 'edit']], on);
 
 export const MODES = [
-  ['exact_search', 'ಪೂರ್ಣ ಪದ', 'Whole word', 'exact'], ['starts', 'ಪದದ ಆರಂಭ', 'Word begins with', 'starts'],
+  ['exact_search', 'ಪೂರ್ಣ ಪದ', 'Whole word', 'exact'], ['forms', 'ಪದದ ಎಲ್ಲ ರೂಪಗಳು', 'All forms of a word', 'forms'], ['starts', 'ಪದದ ಆರಂಭ', 'Word begins with', 'starts'],
   ['ends', 'ಪದದ ಕೊನೆ', 'Word ends with', 'ends'], ['like_search', 'ಪದದ ಯಾವುದೇ ಭಾಗ', 'Any part of a word', 'contains'],
   ['all', 'ಎಲ್ಲ ಪದಗಳು, ಯಾವ ಕ್ರಮದಲ್ಲಾದರೂ', 'All the words, in any order', 'all']];
 export const engineMode = (type) => MODES.find(([v]) => v === type)?.[3] ?? 'exact';
+
+const FORMS_SHOWN = 24; // in each group, until the reader asks for all
+const FORMS_MOST = 500; // as for the lists of words
+/** The forms that a search counts, by case or tense. Each is a link that leaves it out or brings it back. */
+export function formsPanel(c, asked) {
+  const skip = String(c.query.skip ?? '').split(',').filter(Boolean);
+  const change = (key, off) => c.with({ skip: (off ? skip.filter((x) => x !== key) : [...skip, key]).join(), page: null });
+  const every = c.query.all_forms === '1';
+  return html`${asked.filter((a) => a.kind && a.forms.length).map(({ word, kind, forms }) => {
+    const verb = kind === 'verb';
+    const used = forms.filter((f) => !f.off);
+    const groups = Object.entries(GROUPS[kind]).map(([id, name]) => [id, name, forms.filter((f) => f.group === id)]).filter(([, , list]) => list.length);
+    const most = every ? Math.floor(FORMS_MOST / groups.length) : FORMS_SHOWN;
+    return html`<details class="disclosure forms"${skip.length || every || c.query.as ? html` open` : ''}><summary><span>${c.t(`"${c.u(word)}" ${verb ? 'ಕ್ರಿಯಾಪದದ' : 'ನಾಮಪದದ'} ${c.n(used.length)} ರೂಪಗಳು`, `${c.n(used.length)} ${used.length === 1 ? 'form' : 'forms'} of the ${verb ? 'verb' : 'noun'} ${c.u(word)}`)}. ${c.t('ಯಾವುದನ್ನು ಎಣಿಸಬೇಕೆಂದು ಆರಿಸಿ', 'Choose which to count')}</span></summary>
+      <div><div class="actions">${segmented(c.t('ಪದದ ಬಗೆ', 'Kind of word'), [[c.t('ನಾಮಪದ', 'Noun'), 'noun'], [c.t('ಕ್ರಿಯಾಪದ', 'Verb'), 'verb']].map(([name, k]) => [name, c.with({ as: k, skip: null, page: null }), k === kind]))}${skip.length ? html`<a class="button button-plain" href="${c.with({ skip: null, page: null })}">${c.t('ಎಲ್ಲವನ್ನೂ ಎಣಿಸು', 'Count all again')}</a>` : ''}</div>
+      <p class="quiet">${c.t('ರೂಪಗಳನ್ನು ವ್ಯಾಕರಣದ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಿದೆ. ಬೇರೆ ಪದವೂ ಸೇರಿರಬಹುದು: ಅದನ್ನು ಒತ್ತಿ ಬಿಡಿ. ಸಂಖ್ಯೆ ಎಲ್ಲ ವಚನಗಳಲ್ಲಿನ ಬಳಕೆ.', 'Found by rules of grammar, so another word may be among them: press it to leave it out. The numbers count its uses in all vachanas.')}</p>
+      ${groups.map(([id, name, list]) => { const off = skip.includes(`+${id}`); return html`<section><h3>${c.t(...name)} <span class="quiet">${c.n(list.reduce((n, f) => n + f.count, 0))}</span> <a href="${change(`+${id}`, off)}" aria-label="${c.t(...name)}: ${off ? c.t('ಎಣಿಸು', 'Count') : c.t('ಬಿಡು', 'Leave out')}">${off ? c.t('ಎಣಿಸು', 'Count') : c.t('ಬಿಡು', 'Leave out')}</a></h3>
+        <p>${list.slice(0, most).map((f) => (off ? html`<span class="chip off" lang="kn">${f.word}</span> ` : html`<a class="chip${f.off ? ' off' : ''}" rel="nofollow" href="${change(f.word, f.off)}" aria-label="${f.word} ${c.n(f.count)}: ${f.off ? c.t('ಎಣಿಸು', 'Count') : c.t('ಬಿಡು', 'Leave out')}"><span lang="kn">${f.word}</span> <small>${c.n(f.count)}</small></a> `))}${list.length > most ? (every ? html`<span class="quiet">${c.t(`ಇನ್ನೂ ${c.n(list.length - most)}`, `and ${c.n(list.length - most)} more`)}</span>` : html`<a href="${c.with({ all_forms: 1 })}">${c.t(`ಇನ್ನೂ ${c.n(list.length - most)}`, `${c.n(list.length - most)} more`)}</a>`) : ''}</p></section>`; })}</div></details>`;
+  })}`;
+}
 
 /** The one search field, with a Kannada keyboard and suggestions. */
 export const searchField = (c, { name = 'vachana', value = '', label, placeholder, big, focus, suggest = true }) => html`<div class="search${big ? ' search-big' : ''}" role="search">

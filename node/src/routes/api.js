@@ -1,4 +1,5 @@
 import { validSignature } from '../security.js';
+import { formSets } from '../forms.js';
 import { istDate, now, romanize, squish } from '../text.js';
 import { VACHANAS, engineMode, vachanaPath, vachanakaaraPath, verse } from '../views/ui.js';
 import { dailyVachana } from './public.js';
@@ -41,7 +42,8 @@ export default async function apiRoutes(app, site) {
     const offset = Math.min(200, Math.max(0, parseInt(req.query.offset, 10) || 0)) // enough to show results, too little to copy the texts;
     const limit = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const { corpus, literature } = site;
-    const found = corpus.search(q, ['exact', 'starts', 'ends', 'contains', 'all'].includes(req.query.match) ? req.query.match : engineMode(req.query.search_type));
+    const mode = ['exact', 'forms', 'starts', 'ends', 'contains', 'all'].includes(req.query.match) ? req.query.match : engineMode(req.query.search_type);
+    const found = corpus.search(q, mode, { sets: mode === 'forms' ? (await formSets(site, q, req.query)).sets : undefined });
     const hits = corpus.byVachana(found);
     const count = new Map(hits.map((h) => [h.id, h.count]));
     const rows = await db.byIds(VACHANAS, hits.slice(offset, offset + limit).map((h) => h.id));
