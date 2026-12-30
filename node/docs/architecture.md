@@ -14,6 +14,7 @@ browser ── nginx ── Node.js (Fastify) ── SQLite file, or MySQL / Mar
 | `src/app.js` | Request handling: language, one address, sign-in, limits, cache, headers |
 | `src/db.js`, `src/schema.sql` | The only code that knows which database is used |
 | `src/corpus.js`, `src/corpus-worker.js` | The word index and all counting |
+| `src/forms.js` | Which words are forms of a noun or verb: endings, and the table of irregular verbs |
 | `src/kannada.js`, `src/text.js` | Words, transliteration, loose matching by sound, addresses |
 | `src/edit.js` | Differences between texts, and the warning when two people edit |
 | `src/security.js` | Roles, sealed cookies, limits, blocked robots |

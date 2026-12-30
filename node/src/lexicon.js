@@ -25,7 +25,7 @@ function* forms(stem) {
 }
 
 /** The word itself, then with up to five syllables taken off the end, never leaving fewer than two: [form, syllables off]. */
-function* candidates(word) {
+export function* candidates(word) {
   const parts = syllables(headKey(word));
   for (let off = 0; off <= 5 && parts.length - off >= Math.min(2, parts.length); off++) {
     for (const f of forms(parts.slice(0, parts.length - off).join(''))) if (f) yield [f, off];

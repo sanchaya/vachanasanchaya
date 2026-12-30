@@ -7,6 +7,7 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 | Match | Finds |
 | --- | --- |
 | Whole word | The word exactly as written. The count for any part of a word stands beside it, in all and for each vachanakara. It includes inflected forms, and also unrelated longer words with the same letters. |
+| All forms of a word | A noun in all its cases, or a verb in all its tenses and persons, also where the next word is joined to it. See below. |
 | Part of a word | Every word that contains the letters. |
 | Beginning, Ending | Words that begin or end with the letters. |
 | All the words | Vachanas that hold all the words, in any order. |
@@ -20,6 +21,17 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 - The quotation mark on a vachana opens its citation in each style, to copy or to save as BibTeX.
 - The searched word is marked in every result. Part of a word marks the whole word around it.
 - Choosing a result opens the vachana over the list. The results can be saved as BibTeX (the first 500).
+
+## All forms of a word
+
+ಹಂಗು finds ಹಂಗಿನ, ಹಂಗಿಗೆ, ಹಂಗಿನಲ್ಲಿ and ಹಂಗೇಕೆ. ಕೊಡು finds ಕೊಟ್ಟೆ, ಕೊಡುತ್ತ, ಕೊಡಳು and ಕೊಡಬೇಕು. An inflected word may be typed too: ಕೊಟ್ಟೆ leads to ಕೊಡು.
+
+- The line above the results opens the list of forms, grouped by case or tense, each with its number of uses in all vachanas. Press a form, or "Leave out" beside a group, and the counts, the concordance and the other views follow. The address of the page keeps the choice, so it can be cited or shared.
+- Noun or verb is decided from Alar and from the texts. Where a word is both, such as ನುಡಿ, switch between them in the same list.
+- The forms come from rules (`src/forms.js`), not from a scholar's reading of each vachana. A form that belongs to two words is counted for both: ಕೊಡ is "to give" and "pot", ಮರವೆ is ಮರ with emphasis and "forgetting". Look through the list before quoting a number.
+- ನೀರ and ಕಣ್ಣ stand under Object. They are also the old form for "of".
+- Not included: compounds (ಗುರುಲಿಂಗ), derived words (ಹಂಗಿಗ), causatives (ಮಾಡಿಸು, a verb to search for by itself), a pronoun's other stems (ನನ್ನ for ನಾನು), the older spellings of a word (ಪೇಳು for ಹೇಳು), and sandhi of more than two words.
+- More than 60 irregular verbs are in a table at the top of `src/forms.js`. To correct one, change its line there; `test/forms.test.js` shows what is expected.
 
 ## Tools
 
@@ -66,4 +78,4 @@ Select a passage on a vachana and write. A private note is seen only by its auth
 
 ## For programs
 
-- `/api/search?q=kayaka&offset=0&limit=20`: search as JSON, 20 at a time and the first 220 at most
+- `/api/search?q=kayaka&offset=0&limit=20`: search as JSON (`match=forms` for all forms of a word), 20 at a time and the first 220 at most

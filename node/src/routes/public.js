@@ -3,11 +3,12 @@ import { html, icon, raw } from '../html.js';
 import { SCRIPTS, fold, isKannada, istDate, latin, now, romanize, squish, tokens, wordKey } from '../text.js';
 import { headKey } from '../lexicon.js';
 import { layout } from '../views/layout.js';
-import { askMeaning, MODES, VACHANAS, bars, download, empty, engineMode, firstLine, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, sourceNote, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
+import { askMeaning, MODES, VACHANAS, bars, download, empty, engineMode, firstLine, formsPanel, letters, mark, pageNumber, pager, poetOptions, roman, saveButton, scriptMenu, searchField, segmented, select, shareButton, shareRows, shareUses, shareVerse, shorten, hiddenLabel, sourceLine, sourceNote, termText, vachanaItem, vachanaPath, vachanakaaraPath, verse, verseTools, wordPath } from '../views/ui.js';
 import { tally } from '../corpus.js';
 import { choices, filterNames, narrow, amazonSearch, archiveName, cover, readAddress, stores } from '../books.js';
 import { bibtex, citations } from '../cite.js';
 import { MEANINGS_AN_HOUR, sha256 } from '../security.js';
+import { formSets } from '../forms.js';
 import { byline, creditsFor, weeklyWord } from '../engage.js';
 import { HELP } from '../views/pages.js';
 import { lineItem, lineRow } from './research.js';
@@ -118,7 +119,10 @@ export default async function publicRoutes(app, site) {
     const { corpus } = site;
     // A search for one whole word is about that word, and the word has a page of its own.
     const known = type === 'exact_search' && isKannada(q) && corpus.wordId(q) >= 0;
-    const found = corpus.search(q, engineMode(type), { poet, letter, century: cent });
+    const inflected = type === 'forms' ? await formSets(site, q, query) : null;
+    /** The same search among other vachanakaras or letters. */
+    const search = (narrow) => corpus.search(q, engineMode(type), { ...narrow, century: cent, sets: inflected?.sets });
+    const found = search({ poet, letter });
     const hits = corpus.byVachana(found);
 
     if (query.format === 'bib') return download(reply, 'vachanas-search.bib', 'text/plain', (await db.byIds(VACHANAS, hits.slice(0, 500).map((h) => h.id))).map((v) => bibtex(site, v)).join('\n'));
@@ -131,10 +135,10 @@ export default async function publicRoutes(app, site) {
     const chosen = poet.map((id) => corpus.poets.get(id)?.name ?? '').map((name) => (c.en ? latin(name) : name)).join(', ');
     // Figures stand out as they did on the old site; c.t words them for each literature.
     const totals = c.t(`ಒಟ್ಟು ${c.n(found.hits.length)} ಕಡೆ, ${c.n(poetsHit.poets.length)} ವಚನಕಾರರ ${c.n(hits.length)} ವಚನಗಳಲ್ಲಿ`, `${c.n(found.hits.length)} times in ${c.n(hits.length)} ${hits.length === 1 ? 'vachana' : 'vachanas'} by ${c.n(poetsHit.poets.length)} ${poetsHit.poets.length === 1 ? 'vachanakara' : 'vachanakaras'}`);
-    const summary = html`<p class="count totals" role="status">${totals.split(/([\d,೦-೯]*[\d೦-೯])/).map((x, i) => (i % 2 ? html`<b>${x}</b>` : x))}${!isKannada(q) && found.hits.length ? html` <span class="quiet">${c.t('ಹೊಂದಿದ ಪದಗಳು:', 'Matched:')} ${[...new Set(found.matched)].slice(0, 5).map((i, k) => html`${k ? ', ' : ''}<span lang="kn">${corpus.words[i]}</span>`)}</span>` : ''}${more ? html` <a class="wider" href="${c.with({ search_type: 'like_search', page: null })}">${c.t(`ಪದದ ಯಾವುದೇ ಭಾಗದಲ್ಲಿ: ${c.n(wider.hits.length)} ಕಡೆ, ${c.n(more)} ವಚನಗಳು`, `Any part of a word: ${c.n(wider.hits.length)} times in ${c.n(more)} vachanas`)}</a>` : ''}</p>`;
+    const summary = html`<p class="count totals" role="status">${totals.split(/([\d,೦-೯]*[\d೦-೯])/).map((x, i) => (i % 2 ? html`<b>${x}</b>` : x))}${!isKannada(q) && found.hits.length ? html` <span class="quiet">${c.t('ಹೊಂದಿದ ಪದಗಳು:', 'Matched:')} ${[...new Set(found.matched)].slice(0, 5).map((i, k) => html`${k ? ', ' : ''}<span lang="kn">${corpus.words[i]}</span>`)}</span>` : ''}${more ? html` <a class="wider" href="${c.with({ search_type: 'like_search', page: null })}">${c.t(`ಪದದ ಯಾವುದೇ ಭಾಗದಲ್ಲಿ: ${c.n(wider.hits.length)} ಕಡೆ, ${c.n(more)} ವಚನಗಳು`, `Any part of a word: ${c.n(wider.hits.length)} times in ${c.n(more)} vachanas`)}</a>` : ''}${known && found.terms.length === 1 ? html` <a class="wider" href="${c.with({ search_type: 'forms', page: null })}">${c.t('ಪದದ ಎಲ್ಲ ರೂಪಗಳು', 'All forms of the word')}</a>` : ''}</p>`;
     const views = segmented(c.t('ನೋಟ', 'View'), [['list', 'ವಚನಗಳು', 'Vachanas'], ['kwic', 'ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'], ['spread', 'ಹರಡಿಕೆ', 'Spread'], ['near', 'ಜೊತೆಯ ಪದಗಳು', 'Nearby words']]
       .map(([v, kn, en]) => [c.t(kn, en), c.with({ view: v === 'list' ? null : v, page: null, sort: null, format: null }), v === view]));
-    const link = new URLSearchParams({ q, m: type }).toString();
+    const link = new URLSearchParams({ q, m: type, ...(inflected && query.as && { as: query.as }), ...(inflected && query.skip && { skip: query.skip }) }).toString();
     let result;
     if (!found.hits.length) {
       const near = found.terms.length === 1 ? corpus.suggest(found.terms[0].replaceAll('*', '')) : [];
@@ -174,9 +178,9 @@ export default async function publicRoutes(app, site) {
       const rows = await db.byIds(VACHANAS, shown.map((h) => h.id));
       const by = new Map(shown.map((h) => [h.id, h]));
       // The index beside the results: where the word is found, by poet and by first letter. Each entry narrows the search.
-      const byLetter = tally(letter ? corpus.byVachana(corpus.search(q, engineMode(type), { poet, century: cent })) : hits, 'letter');
+      const byLetter = tally(letter ? corpus.byVachana(search({ poet })) : hits, 'letter');
       // Everyone stays in the list when some are chosen, so that a reader can go from one to the next. The chosen stand first, together.
-      const { poets } = poet.length ? corpus.distribution(corpus.search(q, engineMode(type), { letter, century: cent })) : poetsHit;
+      const { poets } = poet.length ? corpus.distribution(search({ letter })) : poetsHit;
       const most = Math.max(...poets.map((p) => p.docs));
       const wide = more ? new Map(corpus.distribution(poet.length ? anyPart({}) : wider).poets.map((p) => [p.id, p.docs])) : null;
       const on = (id) => (id ? poet.includes(id) : !poet.length);
@@ -195,7 +199,7 @@ export default async function publicRoutes(app, site) {
           f: shareUses(c, found.hits.length, hits.length, poetsHit.poets.length), r: view === 'near' ? shareRows(c, corpus.collocates(found, { limit: 3, min: found.hits.length < 40 ? 2 : 3 }), 3, false) : poetsHit.poets.length > 1 ? shareRows(c, poetsHit.poets, 3) : [] } } : {}),
       body: html`<h1 class="sr">${c.t('ಹುಡುಕಾಟದ ಫಲಿತಾಂಶ', 'Search results')}</h1>${form}
       <div class="results-head">${summary}${found.hits.length ? html`<span class="actions">${views}<a class="button button-plain" href="${c.with({ format: 'bib', page: null })}" download>${icon('download')}BibTeX</a>${shareButton(c)}</span>` : ''}</div>
-      ${result}
+      ${inflected ? formsPanel(c, inflected.asked) : ''}${result}
       ${found.hits.length && found.terms.length === 1 && isKannada(q) && corpus.wordId(q) >= 0 && view === 'list' && page === 1 ? html`<p><a href="${c.href(wordPath(wordKey(q)))}">${c.t(`"${c.u(q)}" ಪದದ ಪೂರ್ಣ ವಿವರ`, `Full profile of ${c.u(q)}`)}</a></p>` : ''}`,
     }));
   });
@@ -266,7 +270,7 @@ export default async function publicRoutes(app, site) {
     const q = squish(req.query.q).slice(0, 200);
     let marked = [text];
     if (q) {
-      const f = site.corpus.search(q, engineMode(req.query.m), { poet: v.vachanakaara_id });
+      const f = site.corpus.search(q, engineMode(req.query.m), { poet: v.vachanakaara_id, sets: req.query.m === 'forms' ? (await formSets(site, q, req.query)).sets : undefined });
       const hit = site.corpus.byVachana(f).find((h) => h.id === v.id);
       if (hit) marked = mark(text, hit.at, f.length);
     }
