@@ -15,7 +15,7 @@ class CitationFormatter
     author = @vachana.vachanakaara.name
     title = "Vachana #{@vachana.vachanaid}"
     year = vachana_year
-    url = "https://vachana.sanchaya.net/vachanas/#{@vachana.id}-#{@vachana.to_param}"
+    url = "https://vachana.sanchaya.net/vachanas/#{@vachana.to_param}"
 
     %(@misc{#{key},
   author = {#{escape_bibtex(author)}},

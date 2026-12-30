@@ -342,6 +342,18 @@ test('search engines get one address, titles in both scripts, and all sitemaps',
   assert.match((await ask('/robots.txt')).body, /Sitemap: https:\/\/example\.org\/sitemap-index\.xml/);
 });
 
+test('the main lists and a vachanakara have titles in the words people search for, and descriptions of their own', async () => {
+  const seen = new Set();
+  for (const [address, title] of [['/vachanas', 'ಕನ್ನಡ ವಚನಗಳು'], ['/en/vachanas', 'Vachanas in Kannada'], ['/vachanakaaras', 'ವಚನಕಾರರು ಮತ್ತು ಅವರ ವಚನಗಳು'], ['/research', 'ವಚನಗಳ ಪದಗಳು'], ['/glossaries', 'ವಚನ ಪದಕೋಶ'], ['/about_us', 'ನಮ್ಮ ಬಗ್ಗೆ'], ['/help', 'ಸಹಾಯ'], ['/reference_books', 'ಆಧಾರ ಗ್ರಂಥಗಳು'], ['/', 'Vachana Sanchaya']]) {
+    const { body } = await ask(address);
+    assert.ok(body.includes(`<title>${title}`), address);
+    seen.add(body.match(/<meta name="description" content="([^"]*)"/)[1]);
+  }
+  assert.equal(seen.size, 9, 'no two share a description');
+  const poet = (await ask('/vachanakaaras/1')).headers.location;
+  assert.match((await ask(`/en${poet}`)).body, /<h1>Basavanna<\/h1><p><span lang="kn">ಬಸವಣ್ಣ/);
+});
+
 test('the home page gives the name in both scripts, for people and for search engines', async () => {
   for (const [address, heading] of [['/', 'ವಚನ ಸಂಚಯ <span class="other-name" lang="en">Vachana Sanchaya'], ['/en', 'Vachana Sanchaya <span class="other-name" lang="kn">ವಚನ ಸಂಚಯ']]) {
     const { body } = await ask(address);
