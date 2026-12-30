@@ -27,6 +27,8 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 ಹಂಗು finds ಹಂಗಿನ, ಹಂಗಿಗೆ, ಹಂಗಿನಲ್ಲಿ and ಹಂಗೇಕೆ. ಕೊಡು finds ಕೊಟ್ಟೆ, ಕೊಡುತ್ತ, ಕೊಡಳು and ಕೊಡಬೇಕು. An inflected word may be typed too: ಕೊಟ್ಟೆ leads to ಕೊಡು.
 
 - The line above the results opens the list of forms, grouped by case or tense, each with its number of uses in all vachanas. Press a form, or "Leave out" beside a group, and the counts, the concordance and the other views follow. The address of the page keeps the choice, so it can be cited or shared.
+- A noun is laid out by vibhakti, each heading naming its endings, the singular before the plural. ತೃತೀಯಾ and ಪಂಚಮೀ share a heading, because both end in -ಇಂದ. So do ಪ್ರಥಮಾ and ಸಂಬೋಧನೆ: ಗುರುವೆ is both an address and an emphasis.
+- The negative of a noun is ಇಲ್ಲ or ಅಲ್ಲ joined to it, in any case: ಹಂಗಿಲ್ಲ, ಹಂಗಿಲ್ಲದೆ, ಭಕ್ತನಲ್ಲ, ಶರಣರಿಗಲ್ಲದೆ. Written as two words (ಗುರು ಇಲ್ಲ) it is counted with the noun, not as a negative.
 - Noun or verb is decided from Alar and from the texts. Where a word is both, such as ನುಡಿ, switch between them in the same list.
 - The forms come from rules (`src/forms.js`), not from a scholar's reading of each vachana. A form that belongs to two words is counted for both: ಕೊಡ is "to give" and "pot", ಮರವೆ is ಮರ with emphasis and "forgetting". Look through the list before quoting a number.
 - ನೀರ and ಕಣ್ಣ stand under Object. They are also the old form for "of".

@@ -4,14 +4,14 @@ import { formsOf, verbOf } from '../src/forms.js';
 import { romanize } from '../src/text.js';
 import { start } from './helper.js';
 
-const NEXT = new Set(['ಒಳಗಾಗಿ', 'ಇಲ್ಲ', 'ಅಯ್ಯಾ', 'ಎಂದು', 'ಆಗಿ', 'ಅಹಿ', 'ಇ', 'ಅಣ'].map(romanize));
+const NEXT = new Set(['ಒಳಗಾಗಿ', 'ಇಲ್ಲ', 'ಅಯ್ಯಾ', 'ಎಂದು', 'ಆಗಿ', 'ಅಡಗಿ', 'ಅಹಿ', 'ಇ', 'ಅಣ'].map(romanize));
 const group = (word, kind) => { const { groupOf } = formsOf(word, kind, (w) => NEXT.has(w)); return (w) => groupOf(romanize(w)); };
 
 test('a noun in its cases', () => {
   const debt = group('ಹಂಗು', 'noun');
-  for (const [w, g] of Object.entries({ ಹಂಗು: 'nominative', ಹಂಗ: 'accusative', ಹಂಗಿನ: 'genitive', ಹಂಗಿಗೆ: 'dative', ಹಂಗಿನಲ್ಲಿ: 'locative', ಹಂಗಿನಿಂದ: 'instrumental', ಹಂಗುಗಳು: 'plural', ಹಂಗಿಗೊಳಗಾಗಿ: 'joined', ಹಂಗಿಲ್ಲ: 'joined', ಹಂಗಿಗ: null, ಹಂಗಿಸಿ: null })) assert.equal(debt(w), g, w);
+  for (const [w, g] of Object.entries({ ಹಂಗು: 'nominative', ಹಂಗ: 'accusative', ಹಂಗಿನ: 'genitive', ಹಂಗಿಗೆ: 'dative', ಹಂಗಿನಲ್ಲಿ: 'locative', ಹಂಗಿನಿಂದ: 'instrumental', ಹಂಗುಗಳು: 'nominative-plural', ಹಂಗುಗಳಿಂದ: 'instrumental-plural', ಹಂಗಿಗೊಳಗಾಗಿ: 'joined', ಹಂಗಿಲ್ಲ: 'negative', ಹಂಗಿಲ್ಲದವರ: 'negative', ಹಂಗಲ್ಲ: 'negative', ಹಂಗಿಗಿಲ್ಲ: 'negative', ಹಂಗಿಗ: null, ಹಂಗಿಸಿ: null })) assert.equal(debt(w), g, w);
   const devotee = group('ಭಕ್ತ', 'noun');
-  for (const [w, g] of Object.entries({ ಭಕ್ತಂಗೆ: 'dative', ಭಕ್ತನಲ್ಲಿ: 'locative', ಭಕ್ತರಿಗೆ: 'plural', ಭಕ್ತನಾಗಿ: 'joined', ಭಕ್ತಿ: null, ಭಕ್ತಿಯ: null, ಭಕ್ತಗಣ: null })) assert.equal(devotee(w), g, w);
+  for (const [w, g] of Object.entries({ ಭಕ್ತಂಗೆ: 'dative', ಭಕ್ತನಲ್ಲಿ: 'locative', ಭಕ್ತರಿಗೆ: 'dative-plural', ಭಕ್ತರನ್ನು: 'accusative-plural', ಭಕ್ತನಲ್ಲ: 'negative', ಭಕ್ತನಲ್ಲಾ: 'negative', ಭಕ್ತನಲ್ಲಡಗಿ: 'joined', ಭಕ್ತನಾಗಿ: 'joined', ಭಕ್ತಿ: null, ಭಕ್ತಿಯ: null, ಭಕ್ತಗಣ: null })) assert.equal(devotee(w), g, w);
   assert.equal(group('ಮನೆ', 'noun')('ಮನೆಯೊಳಗೆ'), 'locative');
   assert.equal(group('ಮನೆ', 'noun')('ಮನವನು'), null);
   assert.equal(group('ಕಾಯಕ', 'noun')('ಕಾಯಕಕ್ಕೆ'), 'dative');

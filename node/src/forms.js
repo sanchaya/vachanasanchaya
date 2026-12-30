@@ -6,8 +6,12 @@ import { isKannada, romanize, wordKey } from './text.js';
 /** The headings under which forms are shown: Kannada and English, in this order. */
 export const GROUPS = {
   noun: {
-    nominative: ['ಪ್ರಥಮಾ', 'Subject'], accusative: ['ದ್ವಿತೀಯಾ', 'Object'], instrumental: ['ತೃತೀಯಾ, ಪಂಚಮೀ', 'By, from'], dative: ['ಚತುರ್ಥೀ', 'To, for'],
-    genitive: ['ಷಷ್ಠೀ', 'Of'], locative: ['ಸಪ್ತಮೀ', 'In, within'], plural: ['ಬಹುವಚನ', 'Plural'], joined: ['ಮುಂದಿನ ಪದದೊಂದಿಗೆ ಸಂಧಿ', 'Joined to the next word'] },
+    ...Object.fromEntries(Object.entries({ // the vibhaktis in their usual order, each with its endings, for one and for many
+      nominative: ['ಪ್ರಥಮಾ, ಸಂಬೋಧನೆ (-ಉ, -ನು, -ಏ)', 'Subject, address (-ಉ, -ನು, -ಏ)'], accusative: ['ದ್ವಿತೀಯಾ (-ಅನ್ನು, -ಅನು, -ಅಂ, -ಅ)', 'Object (-ಅನ್ನು, -ಅನು, -ಅಂ, -ಅ)'],
+      instrumental: ['ತೃತೀಯಾ, ಪಂಚಮೀ (-ಇಂದ, -ಇಂ)', 'By, from (-ಇಂದ, -ಇಂ)'], dative: ['ಚತುರ್ಥೀ (-ಗೆ, -ಇಗೆ, -ಕ್ಕೆ)', 'To, for (-ಗೆ, -ಇಗೆ, -ಕ್ಕೆ)'],
+      genitive: ['ಷಷ್ಠೀ (-ಅ, -ಇನ, -ದ)', 'Of (-ಅ, -ಇನ, -ದ)'], locative: ['ಸಪ್ತಮೀ (-ಅಲ್ಲಿ, -ಅಲು, -ಒಳಗೆ)', 'In, within (-ಅಲ್ಲಿ, -ಅಲು, -ಒಳಗೆ)'],
+    }).flatMap(([id, [kn, en]]) => [[id, [kn, en]], [`${id}-plural`, [`${kn}, ಬಹುವಚನ`, `${en}, plural`]]])),
+    negative: ['ನಿಷೇಧ (ಇಲ್ಲ, ಅಲ್ಲ)', 'Negative (ಇಲ್ಲ, ಅಲ್ಲ)'], joined: ['ಮುಂದಿನ ಪದದೊಂದಿಗೆ ಸಂಧಿ', 'Joined to the next word'] },
   verb: {
     base: ['ಧಾತು, ಆಜ್ಞೆ', 'Stem and command'], past: ['ಭೂತಕಾಲ', 'Past'], participle: ['ಭೂತ ಕೃದಂತ', 'Past participles'], present: ['ವರ್ತಮಾನಕಾಲ', 'Present'], future: ['ಭವಿಷ್ಯತ್ಕಾಲ', 'Future and habitual'],
     negative: ['ನಿಷೇಧ', 'Negative'], infinitive: ['ಭಾವರೂಪ, ವಿಧಿ', 'To do, may, must'], condition: ['ಪಕ್ಷಾರ್ಥ', 'If, though'], reflexive: ['ಕೊಳ್ಳು ಸೇರಿದ ರೂಪ', 'With ಕೊಳ್ಳು'], joined: ['ಮುಂದಿನ ಪದದೊಂದಿಗೆ ಸಂಧಿ', 'Joined to the next word'] },
@@ -35,12 +39,15 @@ export function verbOf(word) {
 const CASES = (g) => [ // g: the stem that takes the endings
   ['genitive', `${g}(?:a|aṁte|aṁt[ah]?a|aṁthā)`], ['locative', `${g}(?:al(?:li|liya|lige|lu|u)|oḷ(?:u|ag.*)?)`], ['instrumental', `${g}iṁ(?:d[ae](?:ṁ|li)?)?`]];
 
+/** The cases of the plural. g: the stem, up to ರ್ or ಗಳ್. What else follows it is another word. */
+const PLURAL = (g) => [...[['nominative', `${g}(?:u|irā)?`], ['accusative', `${g}(?:aṁ|anu|annu)`], ['dative', `${g}iṁ?ge`], ...CASES(g)].map(([id, re]) => [`${id}-plural`, re]), ['joined', `${g}.*`]];
+
 function nounRules(l) {
   if (l.endsWith('a')) {
     // Both ಕಾಯಕದ and ಭಕ್ತನ: the texts tell which of the two a word takes.
     return [['nominative', `${l}(?:ṁ|vu|nu)?`], ['accusative', `${l}(?:va(?:ṁ|nu|nnu)?|m(?:aṁ|an)|n(?:aṁ|anu|annu))`],
       ['dative', `${l}(?:k?ke|k?kaṁ|ṁge|ge|ni(?:ṁ)?ge)`], ...CASES(`${l}[dn]`),
-      ['plural', `${l}(?:r(?:u|a|aṁ|anu|annu|iṁ|iṁda|iṁ?ge|al(?:li|lu|u)|oḷ.*|irā|aṁte)|(?:ṁ|r)?gaḷ.*)`]];
+      ...PLURAL(`${l}(?:r|ṁdir)`).slice(0, -1), ...PLURAL(`${l}(?:ṁ|r|ṁdir)?gaḷ`)];
   }
   const u = l.endsWith('u');
   const s = u ? l.slice(0, -1) : l;
@@ -48,7 +55,7 @@ function nounRules(l) {
   const stems = either([...(u ? [s] : []), glide]);
   return [['nominative', `${l}(?:[yv]u)?`], ['dative', `(?:${l}|${stems}i)ṁ?ge`],
     ['genitive', `${u ? `(?:${stems}in|${s}(?=aṁt))` : `${stems}(?:in)?`}(?:a|aṁte|aṁt?ha|aṁthā)`], ['accusative', `${stems}(?:a|aṁ|anu|annu)`],
-    ...CASES(`${stems}(?:in)?`), ['plural', `${l}(?:ṁ)?gaḷ.*`]];
+    ...CASES(`${stems}(?:in)?`), ...PLURAL(`${l}ṁ?gaḷ`)];
 }
 
 function verbRules(l, { p, s, f, n, w }) {
@@ -103,6 +110,8 @@ export function formsOf(word, kind, isWord) {
   return {
     prefixes: prefixes.filter((a) => !prefixes.some((b) => b !== a && a.startsWith(b))),
     groupOf(w) {
+      // ಹಂಗಿಲ್ಲದೆ, ಭಕ್ತನಲ್ಲ; not ಭಕ್ತನಲ್ಲಾದ and ಲಿಂಗದಲ್ಲಡಗಿ, where ಅಲ್ಲಿ is joined to the next word.
+      if (!verb) for (const m of w.matchAll(/(?:ill|all)(?:a(?:$|[dvy]|ṇṇ)|ā$|eṁ[bd])/g)) if (before(w.slice(0, m.index))) return 'negative';
       const own = whole(w);
       if (own || other(w)) return own;
       // From the end, so that the longest form is the one that was joined.
@@ -131,12 +140,14 @@ async function lemma({ db, corpus, lexicon }, term, kind) {
   const ofKind = (w, k) => formsOf(w, k, corpus.joins).groupOf(romanize(typed));
   const all = (w, k) => corpus.forms(w, k).filter((f) => corpus.words[f.id] !== w);
   const uses = (some) => some.reduce((n, f) => n + corpus.freq[f.id], 0);
+  /** The negative of a noun is ಇಲ್ಲ or ಅಲ್ಲ joined to it. */
+  const bySandhi = (g, k) => g === 'joined' || (k === 'noun' && g === 'negative');
   let word = typed;
   const verb = !(typed in IRREGULAR) && kind !== 'noun' && verbOf(typed);
   if (verb) {
     // ಬಂದ and ಕೊಟ್ಟೆ are also nouns in the dictionaries, ಹೊತ್ತು is a common one. A noun that is in use has forms that are not the verb's.
     const conjugated = new Set(corpus.forms(verb, 'verb').map((f) => f.id));
-    const declined = has(typed) ? all(typed, 'noun').filter((f) => f.group !== 'joined') : [];
+    const declined = has(typed) ? all(typed, 'noun').filter((f) => !bySandhi(f.group, 'noun')) : [];
     if (kind || uses(declined.filter((f) => conjugated.has(f.id))) >= uses(declined) * 0.9) return { word: verb, kind: 'verb' };
   }
   const irregular = Object.keys(IRREGULAR).filter((v) => list(IRREGULAR[v].p).some((x) => cut(x).length > 2 && typed.startsWith(cut(x))));
@@ -147,7 +158,7 @@ async function lemma({ db, corpus, lexicon }, term, kind) {
     for (const w of new Set([...(alone ? [] : [...candidates(typed)].map(([f]) => f).filter(has)), ...irregular])) {
       for (const k of kind ? [kind] : w in IRREGULAR ? ['verb'] : ['noun', 'verb']) {
         const g = ofKind(w, k);
-        const found = [g !== 'joined', g ? uses(corpus.forms(w, k)) : 0];
+        const found = [!bySandhi(g, k), g ? uses(corpus.forms(w, k)) : 0];
         if (found[1] && (found[0] - best[0] || found[1] - best[1]) > 0) { best = found; word = w; }
       }
     }
