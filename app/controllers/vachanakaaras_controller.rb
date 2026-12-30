@@ -5,7 +5,7 @@ class VachanakaarasController < ApplicationController
     params[:start_letter] = params[:start_letter] ? params[:start_letter] : "ಅ"
     @vachanakaaras= Vachanakaara.unscoped.order("name").start_letter(params[:start_letter]).paginate(:page => params[:page], :per_page => 20)
     set_meta_tags(
-      title:       "#{params[:start_letter]} ಅಕ್ಷರದಿಂದ ಪ್ರಾರಂಭವಾಗುವ ವಚನಕಾರರು - ವಚನ ಸಂಚಯ",
+      title:       params[:start_letter] == "ಅ" ? "ವಚನಕಾರರು ಮತ್ತು ಅವರ ವಚನಗಳು - ವಚನ ಸಂಚಯ" : "#{params[:start_letter]} ಅಕ್ಷರದಿಂದ ಪ್ರಾರಂಭವಾಗುವ ವಚನಕಾರರು - ವಚನ ಸಂಚಯ",
       description: "#{params[:start_letter]} ಅಕ್ಷರದಿಂದ ಪ್ರಾರಂಭವಾಗುವ ವಚನಕಾರರ ಪಟ್ಟಿ. ವಚನ ಸಂಚಯದಲ್ಲಿ 250ಕ್ಕೂ ಹೆಚ್ಚು ವಚನಕಾರರನ್ನು ಅನ್ವೇಷಿಸಿ.",
       keywords:    "#{params[:start_letter]}, ವಚನಕಾರರು, ವಚನ ಸಂಚಯ, ಕನ್ನಡ ಸಾಹಿತ್ಯ"
     )
@@ -33,9 +33,11 @@ def show
   end
 
   vachanakaara_desc = @vachanakaara.information.to_s.truncate(160, separator: ' ')
+  ankita = @vachanakaara.ankitha_naama.to_s.strip
+  @seo_path = vachanakaara_path(@vachanakaara)
   set_meta_tags(
-    title:       "#{@vachanakaara.name} - ವಚನಕಾರರ ಪುಟ - ವಚನ ಸಂಚಯ",
-    description: "#{@vachanakaara.name} ಅವರ ವಚನಗಳು ಮತ್ತು ಪರಿಚಯ. #{vachanakaara_desc}",
+    title:       "#{@vachanakaara.name} ವಚನಗಳು ಮತ್ತು ಪರಿಚಯ - ವಚನ ಸಂಚಯ",
+    description: "#{@vachanakaara.name} ಅವರ #{all_vachanas.count} ವಚನಗಳು ಮತ್ತು ಪರಿಚಯ. #{"ಅಂಕಿತನಾಮ: #{ankita}. " if ankita.present?}#{vachanakaara_desc}".strip,
     keywords:    "#{@vachanakaara.name}, #{@vachanakaara.ankitha_naama}, ವಚನಕಾರರು, ವಚನ ಸಂಚಯ"
   )
   respond_to do |format|

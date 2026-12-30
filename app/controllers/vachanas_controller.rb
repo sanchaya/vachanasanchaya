@@ -81,8 +81,11 @@ end
   def show
     @vachana = Vachana.includes(:vachanakaara).find(params[:id])
     vachana_text = @vachana.vachana.to_s.truncate(160, separator: ' ')
+    # People search for the opening words of a vachana.
+    first_words = @vachana.vachana.to_s.gsub(/<[^>]*>/, ' ').squish.truncate(50, separator: ' ', omission: '…')
+    @seo_path = vachana_path(@vachana)
     set_meta_tags(
-      title:       "#{@vachana.vachanakaara.name} - ವಚನ #{@vachana.vachanaid} - ವಚನ ಸಂಚಯ",
+      title:       "#{first_words} - #{@vachana.vachanakaara.name} ವಚನ",
       description: "#{vachana_text}",
       keywords:    "#{@vachana.vachanakaara.name}, ವಚನ, ವಚನ ಸಾಹಿತ್ಯ, ಕನ್ನಡ ಸಾಹಿತ್ಯ"
     )
@@ -258,6 +261,8 @@ end
 
 def cite
   @vachana = Vachana.find(params[:id])
+  @seo_path = vachana_path(@vachana)
+  set_meta_tags(title: "#{@vachana.vachanakaara.name} - ವಚನ #{@vachana.vachanaid} - ಉಲ್ಲೇಖ")
   respond_to do |format|
     format.html
     format.text { render text: CitationFormatter.new(@vachana).bibtex }

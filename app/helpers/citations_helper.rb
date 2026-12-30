@@ -42,6 +42,6 @@ module CitationsHelper
   end
 
   def vachana_url(vachana)
-    "https://vachana.sanchaya.net/vachanas/#{vachana.id}-#{vachana.to_param}"
+    "https://vachana.sanchaya.net/vachanas/#{vachana.to_param}"
   end
 end

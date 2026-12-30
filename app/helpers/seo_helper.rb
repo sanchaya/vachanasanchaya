@@ -13,7 +13,7 @@ module SeoHelper
       title:       options[:title]       || DEFAULT_TITLE,
       description: options[:description] || DEFAULT_DESCRIPTION,
       keywords:    options[:keywords]    || DEFAULT_KEYWORDS,
-      canonical:   options[:canonical]   || request.original_url
+      canonical:   hreflang_url(I18n.locale)
     }
   end
 
@@ -22,7 +22,7 @@ module SeoHelper
       title:       DEFAULT_TITLE,
       description: DEFAULT_DESCRIPTION,
       keywords:    DEFAULT_KEYWORDS,
-      canonical:   request.original_url
+      canonical:   hreflang_url(I18n.locale)
     }
   end
 
@@ -65,26 +65,18 @@ module SeoHelper
     }
   end
 
-  # Build hreflang URL preserving all relevant params
+  # What chooses the content of a page. Anything else in an address (a repeated id, trackers) is left out.
+  PAGE_PARAMS = %w(start_letter page vachana search_type vachanakaara vachanakaara_name vachana_number search word q)
+
+  # The one address of this page in a language: Kannada without a locale, English with locale=en.
   def hreflang_url(locale)
-    base = request.original_url.split('?').first
-    preserved = {}
-    preserved[:start_letter] = params[:start_letter] if params[:start_letter].present?
-    preserved[:page]          = params[:page]          if params[:page].present?
-    preserved[:vachana]       = params[:vachana]       if params[:vachana].present?
-    preserved[:search_type]   = params[:search_type]   if params[:search_type].present?
-    preserved[:vachanakaara]  = params[:vachanakaara]  if params[:vachanakaara].present?
-    preserved[:id]            = params[:id]            if params[:id].present?
-    preserved[:q]             = params[:q]             if params[:q].present?
-
-    if I18n.locale.to_s != locale.to_s
-      preserved[:locale] = locale
-    end
-
-    if preserved.any?
-      "#{base}?#{preserved.to_query}"
-    else
-      base
-    end
+    path  = (@seo_path || request.path).chomp('/')
+    query = request.query_parameters.slice(*PAGE_PARAMS).reject { |_, value| value.blank? }
+    query.delete('page') if query['page'] == '1'
+    # Lists open at ಅ by themselves. In a search the letter narrows the results.
+    query.delete('start_letter') if query['start_letter'] == 'ಅ' && query['vachana'].blank?
+    query['locale'] = 'en' if locale.to_s == 'en'
+    path = '/' if path.empty?
+    SITE_URL + path + (query.any? ? "?#{query.to_query}" : '')
   end
 end
