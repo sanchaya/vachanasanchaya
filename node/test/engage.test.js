@@ -10,7 +10,10 @@ import { istDate, vachanaPath, vachanakaaraPath } from '../src/text.js';
 import { eventually, seen, start } from './helper.js';
 
 let s; let ask; let db;
-before(async () => { s = await start(); ({ ask, db } = s); });
+before(async () => {
+  s = await start(); ({ ask, db } = s);
+  await db.insert('weekly_words', { week: monday(istDate()), word: 'ಕಾಯಕ' }); // the site's own list has weeks whose word is not in these few texts
+});
 after(() => s.stop());
 const path = async (id) => vachanaPath(await db.get('SELECT * FROM vachanas WHERE id = ?', id));
 const opened = (r) => r.body.match(/name="opened" value="([^"]+)"/)[1];
@@ -122,6 +125,7 @@ test('robots are refused, and nothing a person typed is lost', async () => {
   try { assert.equal((await slow.ask('/suggestions', { form: { vachana_id: 1, comment: 'x', opened: opened(await slow.ask('/vachanas/1/suggest')) } })).statusCode, 422, 'too quick for a person'); } finally { await slow.stop(); }
 });
 test('the word of the week: planned, from the list, and never before its time', async () => {
+  await db.run('DELETE FROM weekly_words');
   assert.equal(monday('2026-12-27'), '2026-12-21');
   assert.equal(monday('2026-12-28'), '2026-12-28');
   const week = monday(istDate());

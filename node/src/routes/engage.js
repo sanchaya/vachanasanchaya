@@ -137,7 +137,7 @@ ${b.note}</textarea></label>
     const path = `/word-of-the-week/${week}`;
     const found = corpus.search(w.word);
     const { poets } = corpus.distribution(found);
-    const about = (await meanings(site, w.word)).slice(0, 2);
+    const about = (await meanings(site, w.word)).filter((m) => !m.extra).slice(0, 2);
     const note = (c.en ? w.note_en : w.note) || w.note || w.note_en;
     // One line from each of those who use it most: the one nearest to eight words, long enough to mean something and short enough to read.
     const lines = await Promise.all(poets.slice(0, 8).map(async (p) => {

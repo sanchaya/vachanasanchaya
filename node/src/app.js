@@ -73,6 +73,15 @@ export async function buildApp({ db, config, mailer, literature }) {
   /** Meanings that readers suggested and an administrator accepted. */
   const readers = async () => (await db.all("SELECT word, meaning AS meanings, name, affiliation, credit FROM word_meanings WHERE status = 'accepted' ORDER BY id"))
     .map((g) => ({ word: g.word.trim(), meanings: g.meanings.trim(), source: READER, by: g.credit ? byline(g) : '', key: wordKey(g.word), fold: fold(g.word) }));
+  /** The own glossary for looking words up: the mark of a meaning that is not the ordinary one is taken off the word. */
+  const unmarked = async () => {
+    const mark = literature.hiddenMark?.[0];
+    return (await site.glossary()).map((g) => {
+      if (!mark || !g.word.endsWith(mark)) return g;
+      const word = g.word.slice(0, -mark.length).trim();
+      return { ...g, word, hidden: true, key: wordKey(word), fold: fold(word) };
+    });
+  };
   const closing = new AbortController();
   let again = false;
   const recount = () => {
@@ -103,13 +112,13 @@ export async function buildApp({ db, config, mailer, literature }) {
     },
     /** Glossary entries with the keys they are searched by. */
     /** The glossary and the dictionary by headword, spelt as headword() asks for them. */
-    lexicon: () => (lexicon ??= Promise.all([site.glossary(), readers(), headwords ??= db.all('SELECT DISTINCT word, source FROM dictionary').then((rows) => byHead(rows, (r) => r))])
+    lexicon: () => (lexicon ??= Promise.all([unmarked(), readers(), headwords ??= db.all('SELECT DISTINCT word, source FROM dictionary').then((rows) => byHead(rows, (r) => r))])
       .then(([own, theirs, dictionary]) => ({ glossary: byHead([...own, ...theirs], (g) => g), dictionary })).catch((e) => { lexicon = null; headwords = null; throw e; })),
     glossary: () => (glossary ??= db.all("SELECT id, word, meanings FROM glossaries WHERE word > '' ORDER BY word")
       .then((rows) => rows.map((g) => ({ id: g.id, word: g.word.trim(), meanings: (g.meanings ?? '').trim(), key: wordKey(g.word), fold: fold(g.word) })).sort((x, y) => (x.key < y.key ? -1 : 1)))),
     /** The glossary, then what readers added, then the printed glossaries that the site's settings credit, then the words of the texts from the general dictionaries.
         Entries of the last have no meanings here, because they are long: meaningsOf() reads them. */
-    terms: () => (terms ??= Promise.all([site.glossary(), readers(), ...Object.entries(literature.dictionaries ?? {}).filter(([, d]) => !d.general).map(([s]) => db.all('SELECT word, meaning AS meanings, source, page FROM dictionary WHERE source = ? ORDER BY id', s))])
+    terms: () => (terms ??= Promise.all([unmarked(), readers(), ...Object.entries(literature.dictionaries ?? {}).filter(([, d]) => !d.general).map(([s]) => db.all('SELECT word, meaning AS meanings, source, page FROM dictionary WHERE source = ? ORDER BY id', s))])
       .then(([own, theirs, ...books]) => [...own, ...theirs, ...books.flat().map((g) => ({ ...g, key: wordKey(g.word), fold: fold(g.word) })),
         ...Object.keys(literature.dictionaries ?? {}).filter((s) => literature.dictionaries[s].general).flatMap((s) => site.corpus.entries.filter((e) => e[2] === s))
           .map(([id, word, source]) => ({ entry: Number(id), word, source, key: headKey(word), fold: fold(word) }))]).catch((e) => { terms = null; throw e; })),

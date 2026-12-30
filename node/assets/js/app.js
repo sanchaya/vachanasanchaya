@@ -14,7 +14,7 @@ function el(tag, props = {}, ...children) {
     else if (v === true) node.setAttribute(k, '');
     else if (v !== false && v !== null && v !== undefined) node.setAttribute(k, v);
   }
-  node.append(...children.filter((c) => c !== null && c !== undefined));
+  node.append(...children.flat().filter((c) => c !== null && c !== undefined));
   return node;
 }
 const store = {
@@ -392,8 +392,11 @@ async function aboutWord(word, near = '') {
   const r = await fetch(`${base}/words/${encodeURIComponent(wordKey(word))}${near ? `?near=${encodeURIComponent(near)}` : ''}`).catch(() => null);
   if (!r?.ok) { toast(t('ಅರ್ಥಗಳನ್ನು ತರಲಾಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಬಿಟ್ಟು ಪ್ರಯತ್ನಿಸಿ.', 'The meanings could not be loaded. Try again in a moment.')); return null; }
   const w = await r.json();
+  const main = w.meanings.filter((m) => !m.extra);
+  const more = w.meanings.filter((m) => m.extra);
+  const meaning = (m) => el('div', {}, el('p', { class: 'meaning', lang: 'kn' }, m.label ? [el('span', { class: 'hidden-sense', lang: document.documentElement.lang }, m.label), ' '] : '', m.word !== w.word ? el('strong', {}, `${m.word}: `) : '', m.meaning), m.source ? el('p', { class: 'quiet' }, m.source, m.page ? `, ${m.page}. ` : m.url ? '. ' : '', m.url ? el('a', { href: m.url }, t('ಪೂರ್ಣ ಅರ್ಥ', 'Whole entry')) : '') : null);
   return [el('h2', { lang: 'kn' }, w.word), el('p', { class: 'roman' }, w.roman),
-    ...(w.meanings.length ? w.meanings.slice(0, 4).map((m) => el('div', {}, el('p', { class: 'meaning', lang: 'kn' }, m.label ? [el('span', { class: 'hidden-sense', lang: document.documentElement.lang }, m.label), ' '] : '', m.word !== w.word ? el('strong', {}, `${m.word}: `) : '', m.meaning), m.source ? el('p', { class: 'quiet' }, m.source, m.page ? `, ${m.page}. ` : m.url ? '. ' : '', m.url ? el('a', { href: m.url }, t('ಪೂರ್ಣ ಅರ್ಥ', 'Whole entry')) : '') : null))
+    ...(w.meanings.length ? [...main.filter((m, i) => i < 4 || m.label).map(meaning), ...(more.length ? [el('details', { class: 'disclosure', open: main.every((m) => m.thin) }, el('summary', {}, t(`ಇತರ ನಿಘಂಟುಗಳ ಹೆಚ್ಚುವರಿ ಅರ್ಥಗಳು (${number.format(more.length)})`, `Additional meanings from other dictionaries (${number.format(more.length)})`)), ...more.map(meaning))] : [])]
       : [el('p', { class: 'quiet' }, t('ಪದಕೋಶ ಮತ್ತು ನಿಘಂಟಿನಲ್ಲಿ ಈ ಪದ ಸಿಗಲಿಲ್ಲ.', 'Not found in the glossary or the dictionary.')),
         el('p', {}, el('a', { href: `${base}/glossaries/suggest?word=${encodeURIComponent(w.word)}`, rel: 'nofollow' }, t('ಅರ್ಥ ಗೊತ್ತೇ? ಸೂಚಿಸಿ', 'Do you know its meaning? Suggest it')))]),
     el('p', {}, t(`${number.format(w.docs)} ಪಠ್ಯಗಳಲ್ಲಿ ${number.format(w.count)} ಬಾರಿ`, `${number.format(w.count)} times in ${number.format(w.docs)} texts`)),

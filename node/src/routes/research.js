@@ -1,10 +1,10 @@
 import { fold, isKannada, latin, romanize, squish, tokens, wordKey } from '../text.js';
 import { html, icon } from '../html.js';
-import { headword, phrases, syllables } from '../lexicon.js';
+import { headKey, headword, onlyPoints, phrases, syllables } from '../lexicon.js';
 import { MEANINGS_AN_HOUR, crawlLimit } from '../security.js';
 import { READER } from '../engage.js';
 import { layout } from '../views/layout.js';
-import { askMeaning, bars, empty, letters, pageNumber, pager, poetOptions, roman, searchField, segmented, select, shareButton, shareRows, shareUses, shorten, hiddenLabel, sourceLine, termText, verse, vachanaPath, wordPath, VACHANAS } from '../views/ui.js';
+import { askMeaning, bars, empty, letters, moreMeanings, pageNumber, pager, poetOptions, roman, searchField, segmented, select, shareButton, shareRows, shareUses, shorten, hiddenLabel, hiddenName, sourceLine, termText, verse, vachanaPath, wordPath, VACHANAS } from '../views/ui.js';
 import { ask, PROVIDERS } from '../ai.js';
 
 /** One line of the concordance. */
@@ -35,7 +35,9 @@ export function lineItem(c, v, { index, length, poet }, query) {
   return html`<li><a href="${c.href(vachanaPath(v))}?${query}"><span class="near">${near(text.slice(0, from), -1)}</span> <span>${text.slice(from, first.start)}<mark>${text.slice(first.start, last.end)}</mark>${text.slice(last.end, to)}</span> <span class="near">${near(text.slice(to), 0)}</span><small>${c.site.corpus.poets.get(poet)?.name}</small></a></li>`;
 }
 
-/** Meanings from the glossary, then from the dictionary. An inflected word is looked up by its headword. */
+/** Meanings from the glossary, then from the dictionary. An inflected word is looked up by its headword.
+    Those of the dictionaries that the site's settings mark `extra` come last and carry the same mark.
+    `thin` marks one that leaves the ordinary meaning unsaid, or may be of another word. */
 export async function meanings(site, word, near = '') {
   const { glossary, dictionary } = await site.lexicon();
   const around = [...tokens(near)].map((x) => wordKey(x.text));
@@ -52,18 +54,22 @@ export async function meanings(site, word, near = '') {
   const more = syllables(extra).length >= syllables(head).length ? from(true)(extra) : [];
   const ownHead = headword(word, (k) => glossary.has(k)) ?? '';
   // The small glossary often holds only a shorter, unrelated beginning of the word: ಮಾಡ, a house, for ಮಾಡಿದಡೆ.
-  const own = (ownHead.length >= head.length && close(ownHead) && glossary.get(ownHead) || []).map((g) => ({ word: g.word, meaning: g.meanings, source: g.source ?? null, by: g.by }));
+  const own = (ownHead.length >= head.length && close(ownHead) && glossary.get(ownHead) || []).map((g) => ({ word: g.word, meaning: g.meanings, source: g.source ?? null, by: g.by, ...(g.hidden && { hidden: true }) }));
   const wanted = new Set([...dictionary.get(term) ?? [], ...(close(head) ? from(false)(head) : []), ...more].map((r) => `${r.source}\t${r.word}`));
   const heads = [...new Set([...wanted].map((x) => x.split('\t')[1]))];
-  const hidden = (m) => Boolean(credited[m.source]?.hidden);
+  const hidden = (m) => Boolean(m.hidden || credited[m.source]?.hidden);
+  const isExtra = (m) => Boolean(credited[m.source]?.extra);
   const general = (m) => !credited[m.source] || credited[m.source].general;
-  const rank = (m) => (hidden(m) ? 3 : term && m.word.includes(' ') ? 0 : general(m) ? 2 : 1); // the glossaries of this literature before the general dictionary
-  const found = heads.length ? (await site.db.all(`SELECT word, meaning, source, page FROM dictionary WHERE word IN (${heads.map(() => '?')}) ORDER BY id`, ...heads)).filter((m) => wanted.has(`${m.source}\t${m.word}`)) : [];
+  // The word itself in another dictionary, and here only a nearby one: ತೊಟ್ಟಿ, a basket, for ತೊಟ್ಟಿಲು, a cradle. As often it is the right one: ಮಕ್ಕಳ್ for ಮಕ್ಕಳು.
+  const nearby = (m) => extra === headKey(word) && !m.word.includes(' ') && headKey(m.word) !== extra;
+  const rank = (m) => (isExtra(m) ? 5 : nearby(m) ? 4 : hidden(m) ? 3 : own.includes(m) ? -1 : term && m.word.includes(' ') ? 0 : general(m) ? 2 : 1); // the glossaries of this literature before the general dictionary
+  const found = heads.length ? (await site.db.all(`SELECT word, meaning, source, page FROM dictionary WHERE word IN (${heads.map(() => '?')}) ORDER BY id`, ...heads)).filter((m) => wanted.has(`${m.source}\t${m.word}`)).map((m) => (isExtra(m) ? { ...m, extra: true } : m)) : [];
   // One entry of each source in turn, so that the first few are not all from one dictionary.
   const turn = new Map();
-  for (const m of found) turn.set(m, [...turn.keys()].filter((x) => x.source === m.source).length);
-  const all = [...own, ...found.sort((a, b) => rank(a) - rank(b) || (general(a) ? turn.get(a) - turn.get(b) : 0))];
-  return term ? all.sort((a, b) => hidden(a) - hidden(b) || b.word.includes(' ') - a.word.includes(' ')) : all;
+  const list = [...own, ...found];
+  for (const m of list) turn.set(m, [...turn.keys()].filter((x) => x.source === m.source).length);
+  const all = list.sort((a, b) => rank(a) - rank(b) || (general(a) ? turn.get(a) - turn.get(b) : 0)).map((m) => (hidden(m) || onlyPoints(m.meaning) || nearby(m) ? { ...m, thin: true } : m));
+  return term ? all.sort((a, b) => isExtra(a) - isExtra(b) || hidden(a) - hidden(b) || b.word.includes(' ') - a.word.includes(' ')) : all;
 }
 
 const WORDS_SHOWN = 500;
@@ -106,14 +112,17 @@ export default async function researchRoutes(app, site) {
     const lines = corpus.concordance(found, { sort: 'right', limit: 12 });
     const text = new Map((await db.byIds('SELECT id, vachana FROM vachanas WHERE id', [...new Set(lines.map((l) => l.id))])).map((v) => [v.id, v]));
     const mean = await meanings(site, p.word);
+    const entry = (m) => html`<div><dt lang="kn">${m.word}</dt><dd${/[ಅ-ಹ]/.test(m.meaning) ? html` lang="kn"` : ''}>${hiddenLabel(c, m)}${m.page ? termText(c, m.meaning, numbers) : m.meaning}${m.source ? html` <span class="quiet">${sourceLine(c, m)}</span>` : ''}</dd></div>`;
+    const main = mean.filter((m) => !m.extra);
+    const more = mean.filter((m) => m.extra);
     const numbers = mean.some((m) => m.page) ? await site.numbers() : null;
     const family = corpus.family(p.word);
     const all = `/vachanas?vachana=${encodeURIComponent(p.word)}`;
     const w = c.u(p.word);
     return reply.page(layout(c, { title: c.t(`${w} (${c.u(latin(p.word))}): ಅರ್ಥ ಮತ್ತು ವಚನಗಳಲ್ಲಿ ಬಳಕೆ`, `${c.u(latin(p.word))} (${w}): meaning and use in the vachanas`), description: `${mean[0] ? `${p.word}: ${shorten(squish(mean[0].meaning), 80)} ` : ''}${c.t(`"${w}" ಪದ ${p.poets} ವಚನಕಾರರ ${p.docs} ವಚನಗಳಲ್ಲಿ ${p.count} ಬಾರಿ ಬಂದಿದೆ.`, `${w} occurs ${p.count} times in ${p.docs} vachanas by ${p.poets} vachanakaras.`)}`, tab: '/research', canonical: wordPath(p.word),
-      share: { t: p.word, s: [latin(p.word), shorten(squish(mean.find((m) => !m.source)?.meaning), 90)].filter(Boolean).join(': '), f: shareUses(c, p.count, p.docs, p.poets), r: shareRows(c, poets, 3) }, body: html`
+      share: { t: p.word, s: [latin(p.word), shorten(squish(mean.find((m) => !m.source && !m.hidden)?.meaning), 90)].filter(Boolean).join(': '), f: shareUses(c, p.count, p.docs, p.poets), r: shareRows(c, poets, 3) }, body: html`
       <header class="reader-head"><h1 lang="kn">${p.word}</h1><p>${roman(p.word)}</p></header>
-      ${mean.length ? html`<dl class="meanings">${mean.map((m) => html`<div><dt lang="kn">${m.word}</dt><dd${/[ಅ-ಹ]/.test(m.meaning) ? html` lang="kn"` : ''}>${hiddenLabel(c, m)}${m.page ? termText(c, m.meaning, numbers) : m.meaning}${m.source ? html` <span class="quiet">${sourceLine(c, m)}</span>` : ''}</dd></div>`)}</dl>` : html`<p>${askMeaning(c, p.word)}</p>`}
+      ${main.length ? html`<dl class="meanings">${main.map(entry)}</dl>` : ''}${more.length ? moreMeanings(c, more.length, main.every((m) => m.thin), html`<dl class="meanings">${more.map(entry)}</dl>`) : ''}${mean.length ? '' : html`<p>${askMeaning(c, p.word)}</p>`}
       <dl class="figures"><div><dt>${c.t('ಬಳಕೆ', 'Uses')}</dt><dd>${c.n(p.count)}</dd></div><div><dt>${c.t('ವಚನಗಳು', 'Vachanas')}</dt><dd>${c.n(p.docs)}</dd></div><div><dt>${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</dt><dd>${c.n(p.poets)}</dd></div><div><dt>${c.t('೧೦,೦೦೦ ಪದಗಳಿಗೆ', 'Per 10,000 words')}</dt><dd>${c.d(p.rate)}</dd></div><div><dt>${c.t('ಬಳಕೆಯಲ್ಲಿ ಸ್ಥಾನ', 'Rank by use')}</dt><dd>${c.n(p.rank)}</dd></div><div><dt><abbr title="${c.t('ಗ್ರೀಸ್‌ ಡಿಪಿ: ೦ ಎಂದರೆ ಎಲ್ಲರೂ ಸಮನಾಗಿ ಬಳಸಿದ್ದಾರೆ, ೧ ಎಂದರೆ ಒಬ್ಬರೇ ಬಳಸಿದ್ದಾರೆ', "Gries' DP: 0 means used evenly by everyone, 1 means used by one vachanakara alone")}">${c.t('ಹರಡಿಕೆ (DP)', 'Evenness (DP)')}</abbr></dt><dd>${c.locale === 'en' ? p.dp.toFixed(2) : new Intl.NumberFormat('kn-IN-u-nu-knda', { maximumFractionDigits: 2 }).format(p.dp)}</dd></div></dl>
       <section><h2>${c.t('ಸಂದರ್ಭ', 'In context')}</h2><div class="pane"><ol class="lines" lang="kn">${lines.map((l) => lineItem(c, text.get(l.id), l, new URLSearchParams({ q: p.word, m: 'exact_search' })))}</ol></div>
       <p class="actions"><a class="button" href="${c.href(`${all}&view=kwic`)}">${c.t(`ಎಲ್ಲ ${c.n(p.count)} ಬಳಕೆಗಳು`, `All ${c.n(p.count)} uses`)}</a><a class="button button-plain" href="${c.href(all)}">${c.t('ವಚನಗಳು', 'Vachanas')}</a><a class="button button-plain" href="${c.href(`/ngram?words=${encodeURIComponent(p.word)}`)}">${c.t('ಬೇರೆ ಪದದೊಂದಿಗೆ ಹೋಲಿಸಿ', 'Compare with another word')}</a>${shareButton(c)}</p></section>
@@ -141,7 +150,7 @@ export default async function researchRoutes(app, site) {
     const { c } = req;
     const phrase = !p && word.includes(' ') ? site.corpus.search(word) : null;
     return reply.send({ word, roman: romanize(word), count: p?.count ?? phrase?.hits.length ?? 0, docs: p?.docs ?? (phrase ? site.corpus.byVachana(phrase).length : 0),
-      meanings: (await meanings(site, word, String(req.query.near ?? '').slice(0, 300))).map(({ page, by, ...m }) => ({ ...m, meaning: shorten(m.meaning, 400), ...(m.source === READER && { source: sourceLine(c, { ...m, by }) }), ...(site.literature.dictionaries?.[m.source]?.hidden && { label: c.t(...site.literature.dictionaries[m.source].hidden) }), ...(page && { page: c.t(`ಪುಟ ${c.n(page)}`, `page ${page}`) }), ...((page || (site.literature.dictionaries?.[m.source] && m.meaning.length > 400)) && { url: c.href(`/glossaries?q=${encodeURIComponent(m.word)}`) }) })),
+      meanings: (await meanings(site, word, String(req.query.near ?? '').slice(0, 300))).map(({ page, by, hidden, ...m }) => ({ ...m, meaning: shorten(m.meaning, 400), ...(m.source === READER && { source: sourceLine(c, { ...m, by }) }), ...(hiddenName(c, { ...m, hidden }) && { label: c.t(...hiddenName(c, { ...m, hidden })) }), ...(page && { page: c.t(`ಪುಟ ${c.n(page)}`, `page ${page}`) }), ...((page || (site.literature.dictionaries?.[m.source] && m.meaning.length > 400)) && { url: c.href(`/glossaries?q=${encodeURIComponent(m.word)}`) }) })),
       url: c.href(phrase ? `/vachanas?vachana=${encodeURIComponent(word)}` : wordPath(word)) });
   });
 
