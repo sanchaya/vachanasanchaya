@@ -282,10 +282,12 @@ fieldset.plain { padding: 14px 16px 16px; border: 1px solid var(--line); border-
   .page > .pane.pane, .page > .concord.concord { flex: 1 0 340px; container-type: size; }
   .page > .pane, .concord > div, .split.pane > * { overflow-y: auto; overscroll-behavior: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
   .split.pane { overflow: visible; grid-template-rows: minmax(0, 1fr); }
+  /* The open list of forms takes the room above, so the page scrolls: the results then get a screen of their own. */
+  .page:has(> .forms[open]) > :is(.pane, .concord) { flex-basis: max(340px, calc(100dvh - var(--bar) - 32px)); }
   .concord { height: calc(100dvh - var(--bar) - 150px); min-height: 340px; grid-template-rows: minmax(0, 1fr); }
   .page > .concord { height: auto; }
-  .concord-index { position: static; align-self: stretch; max-height: none; min-height: 0; }
-  .concord > div { padding-right: 6px; } .concord > div > .pager, .pane > .pager { margin-block: 16px; }
+  .concord-index { position: static; align-self: stretch; max-height: none; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .concord > div { padding: 0 6px 24px 0; mask-image: linear-gradient(#000 calc(100% - 32px), transparent); } .concord > div > .pager, .pane > .pager { margin-block: 16px; }
   .pane > .scroll, .pane > .slide > .scroll { overflow: visible; }
   .pane .data thead > tr > * { position: sticky; top: 0; z-index: 1; background: var(--surface); }
   .pane .beside { margin-top: 0; } .pane .beside aside { top: 0; max-height: 100cqh; }
