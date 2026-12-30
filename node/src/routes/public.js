@@ -16,6 +16,14 @@ import { lineItem, lineRow } from './research.js';
 
 const PUBLIC = new URL('../../public/', import.meta.url).pathname;
 const PER_PAGE = 10; // whole vachanas are long; app.js brings more as the reader scrolls
+/** The ways to match as buttons, each with what it finds, for readers who are new here. The rarer ones open on request. */
+const matchButtons = (c) => {
+  const kn = (words) => html`<span lang="kn">${words}</span>`;
+  const button = (type, asked, found) => html`<label><input type="radio" name="search_type" value="${type}"${type === 'like_search' ? html` checked` : ''}><span><b>${c.t(...MODES.find(([v]) => v === type).slice(1, 3))}</b> <small>${kn(asked)} → ${found}</small></span></label>`;
+  return html`<fieldset class="modes"><legend class="sr">${c.t('ಹೊಂದಿಕೆ', 'Match')}</legend>
+    ${button('like_search', 'ಹಂಗು', kn('ರುದ್ರನಹಂಗು'))}${button('exact_search', 'ಹಂಗು', c.en ? html`only ${kn('ಹಂಗು')}` : 'ಹಂಗು ಮಾತ್ರ')}${button('forms', 'ಹಂಗು', kn('ಹಂಗಿನ, ಹಂಗಿಲ್ಲ'))}
+    <details class="disclosure"><summary>${c.t('ಇನ್ನಷ್ಟು', 'More')}</summary><div>${button('starts', 'ಹಂಗಿ', kn('ಹಂಗಿನ, ಹಂಗಿಲ್ಲ'))}${button('ends', 'ದಲ್ಲಿ', kn('ಕಾಯಕದಲ್ಲಿ'))}${button('all', 'ಗುರು ಲಿಂಗ', c.t('ಎರಡೂ ಇರುವ ವಚನಗಳು', 'vachanas with both'))}</div></details></fieldset>`;
+};
 const matchSelect = (c, type) => select('search_type', c.t('ಹೊಂದಿಕೆ', 'Match'), MODES.map(([v, kn, en]) => [v, c.t(kn, en)]), type);
 // Several vachanakaras can be chosen. The chosen ones stand below the form as tags, and the menu adds one more.
 const poetSelect = (c, chosen = []) => html`<label class="field" data-many><span>${c.t('ವಚನಕಾರ', 'Vachanakara')}</span><select name="vachanakaara">${poetOptions(c, chosen.length ? c.t('ಇನ್ನೊಬ್ಬರನ್ನು ಸೇರಿಸಿ', 'Add another') : c.t('ಎಲ್ಲರೂ', 'Everyone')).map(([v, name]) => html`<option value="${v}">${name}</option>`)}</select></label>`;
@@ -61,7 +69,7 @@ export default async function publicRoutes(app, site) {
         potentialAction: { '@type': 'SearchAction', target: site.url(`/vachanas?vachana={q}`), 'query-input': 'required name=q' } },
       body: html`<div class="front"><section class="hero"><h1>${c.name} <span class="other-name" lang="${c.t('en', 'kn')}">${site.literature.name[c.en ? 0 : 1]}</span></h1>
         <form action="${c.href('/vachanas')}" class="hero-form">${searchField(c, { label: c.t('ಪದ ಅಥವಾ ಸಾಲು', 'A word or a phrase'), placeholder: `${c.t('ಉದಾ:', 'For example')} ${site.literature.hint}`, big: true })}
-          <div class="filters">${matchSelect(c, 'like_search')}${poetSelect(c)}<p class="quiet">${c.t(`${c.n(size.poets)} ವಚನಕಾರರ ${c.n(size.docs)} ವಚನಗಳು, ${c.n(size.tokens)} ಪದಗಳು. ಕನ್ನಡದಲ್ಲಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `${c.n(size.docs)} vachanas by ${c.n(size.poets)} poets, ${c.n(size.tokens)} words in all. Type in Kannada or in Latin letters.`)}${week ? html` <a href="${c.href('/word-of-the-week')}">${c.t('ವಾರದ ಪದ', 'Word of the week')}: <span lang="kn">${week.word}</span></a>` : ''}</p></div>${poetTags(c)}</form>
+          ${matchButtons(c)}<div class="filters">${poetSelect(c)}<p class="quiet">${c.t(`${c.n(size.poets)} ವಚನಕಾರರ ${c.n(size.docs)} ವಚನಗಳು, ${c.n(size.tokens)} ಪದಗಳು. ಕನ್ನಡದಲ್ಲಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆಯಿರಿ.`, `${c.n(size.docs)} vachanas by ${c.n(size.poets)} poets, ${c.n(size.tokens)} words in all. Type in Kannada or in Latin letters.`)}${week ? html` <a href="${c.href('/word-of-the-week')}">${c.t('ವಾರದ ಪದ', 'Word of the week')}: <span lang="kn">${week.word}</span></a>` : ''}</p></div>${poetTags(c)}</form>
         <div class="tabbed"><fieldset class="segmented"><legend class="sr">${c.t('ಏನನ್ನು ತೋರಿಸಬೇಕು', 'What to show')}</legend>${[c.t('ಮೊದಲ ಅಕ್ಷರ', 'First letter'), c.t('ವಚನಕಾರರು', 'Vachanakaras'), c.t('ಸಂಶೋಧನೆಗೆ', 'For research')].map((name, i) => html`<label><input type="radio" name="tab"${i ? '' : html` checked`}><span>${name}</span></label>`)}</fieldset>
         <section><h2 class="sr">${c.t('ಮೊದಲ ಅಕ್ಷರದಿಂದ ಓದಿ', 'Browse by first letter')}</h2>${letters(c, null, (l) => c.href(`/vachanas?start_letter=${l}`), site.corpus.vachanaLetters())}</section>
         <section><h2 class="sr">${c.t('ವಚನಕಾರರು', 'Vachanakaras')}</h2><ul class="group group-two">${poets.map((p) => html`<li><a href="${c.href(vachanakaaraPath(p))}"><span>${p.name}</span><span class="quiet">${c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}<li><a href="${c.href('/vachanakaaras')}"><span>${c.t('ಎಲ್ಲ ವಚನಕಾರರು', 'All vachanakaras')}</span>${icon('chevron')}</a></li></ul></section>
