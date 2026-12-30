@@ -211,6 +211,11 @@ test('the general dictionaries: words of the vachanas are in the glossary, other
     assert.match((await fresh.ask('/admin/glossaries.csv', { as: 'admin' })).body, /ಅನುಭಾವ \(ಬೆ\)/);
   } finally { await fresh.stop(); }
 });
+test('the home page offers every way to match, each once, with any part of a word chosen', async () => {
+  const { body } = await ask('/en');
+  assert.deepEqual([...body.matchAll(/name="search_type" value="(\w+)"( checked)?/g)].map((m) => m[1] + (m[2] ?? '')).sort(), ['all', 'ends', 'exact_search', 'forms', 'like_search checked', 'starts']);
+  assert.match(body, /only <span lang="kn">ಹಂಗು<\/span>/);
+});
 test('the glossary answers searches and cannot be listed', async () => {
   const fresh = await start();
   try {
