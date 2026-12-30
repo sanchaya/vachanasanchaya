@@ -24,14 +24,6 @@ ALL_LETTERS = %w[
   ಪ ಫ ಬ ಭ ಮ ಯ ರ ಱ ಲ ವ ಶ ಷ ಸ ಹ ಳ
 ]
 
-def generate_sitemap_batches(urls, batch_size = 50000)
-  batches = []
-  urls.each_slice(batch_size).each_with_index do |batch, index|
-    batches << { index: index, urls: batch }
-  end
-  batches
-end
-
 def generate_xml(urls)
   xml = StringIO.new
   xml << %(<?xml version="1.0" encoding="UTF-8"?>\n)
@@ -79,7 +71,6 @@ end
 
 add_url.call("#{SITE_URL}/", TODAY, 'daily', '1.0')
 add_url.call("#{SITE_URL}/about_us", TODAY, 'monthly', '0.7')
-add_url.call("#{SITE_URL}/contact_us", TODAY, 'monthly', '0.7')
 add_url.call("#{SITE_URL}/help", TODAY, 'monthly', '0.7')
 add_url.call("#{SITE_URL}/about_us?locale=en", TODAY, 'monthly', '0.6')
 
@@ -111,20 +102,17 @@ client.query("SELECT id, updated_at FROM vachanas").each do |row|
   add_url.call("#{SITE_URL}/vachanas/#{row['id']}", lastmod, 'monthly', '0.6')
 end
 
-# Glossary pages
-client.query("SELECT id FROM glossaries").each do |row|
-  add_url.call("#{SITE_URL}/glossaries/#{row['id']}", TODAY, 'monthly', '0.5')
-end
+# Glossary entries have no pages of their own, so they are not listed.
 
-# Keyword pages
-client.query("SELECT word, updated_at FROM key_words").each do |kw|
+# Word pages, in files of their own: Search Console then shows how they fare apart from the vachanas.
+words = client.query("SELECT word, updated_at FROM key_words").map do |kw|
   encoded = URI.encode_www_form_component(kw['word'])
   lastmod = kw['updated_at'] ? kw['updated_at'].strftime('%Y-%m-%d') : TODAY
-  add_url.call("#{SITE_URL}/researches/#{encoded}", lastmod, 'weekly', '0.6')
-end
+  { loc: "#{SITE_URL}/researches/#{encoded}", lastmod: lastmod, changefreq: 'weekly', priority: '0.6' }
+end.uniq { |url| url[:loc] }
 
 # Generate sitemap batches
-batches = generate_sitemap_batches(urls)
+batches = (urls.each_slice(50000).to_a + words.each_slice(50000).to_a).each_with_index.map { |batch, index| { index: index, urls: batch } }
 
 # Generate and write each sitemap file
 batches.each do |batch|
@@ -140,4 +128,4 @@ puts "Generated sitemap-index.xml with #{batches.count} sitemap files"
 
 client.close
 
-puts "Sitemap generation complete: #{urls.count} total URLs across #{batches.count} sitemap files"
+puts "Sitemap generation complete: #{urls.count + words.count} total URLs across #{batches.count} sitemap files"

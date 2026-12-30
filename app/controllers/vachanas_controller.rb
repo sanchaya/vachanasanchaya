@@ -23,10 +23,8 @@ class VachanasController < ApplicationController
       else
         KeyWord.where(word: @pada)
       end
-      @vachana_occurrences = Hash.new(0)
-      keyword_results.each do |kr|
-        kr.vachana_id_count_hash.each { |v_id, c| @vachana_occurrences[v_id.to_i] += c }
-      end
+      @vachana_occurrences = KeywordVachana.where(key_word_id: keyword_results.pluck(:id)).group(:vachana_id).sum(:count)
+      @vachana_occurrences.default = 0
 
       if params[:vachanakaara] and !params[:vachanakaara].blank?
         @vachanakaaras = [Vachanakaara.find(params[:vachanakaara].to_i)]
@@ -270,7 +268,7 @@ def cite
 end
 
 def export_bibtex
-  ids = params[:ids].present? ? params[:ids].map(&:to_i) : []
+  ids = Array(params[:ids]).first(500).map(&:to_i)
   @vachanas = ids.present? ? Vachana.where(id: ids).includes(:vachanakaara) : []
   bib = @vachanas.map { |v| CitationFormatter.new(v).bibtex }.join("\n")
   send_data bib, filename: "vachanas.bib", type: "text/plain"

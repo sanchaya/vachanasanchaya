@@ -681,7 +681,7 @@ User-agent: ChatGPT-User
 Disallow: /
 
 User-agent: *
-${['/admin', '/users/', '/login', '/account', '/feedbacks', '/words/', '/notes', '/vachanas/ai_search', '/vachanas/autocomplete', '/vachanas/random', '/vachanas/saved', '/*?*view=', '/*?*format=', '/*?*sort='].flatMap((p) => [`Disallow: ${site.outward(p)}`, ...(p.startsWith('/*') ? [] : [`Disallow: /en${site.outward(p)}`])]).join('\n')}
+${['/admin', '/users/', '/login', '/account', '/feedbacks', '/words/', '/notes', '/vachanas/ai_search', '/vachanas/autocomplete', '/vachanas/export_bibtex', '/vachanas/random', '/vachanas/saved', '/*?*view=', '/*?*format=', '/*?*sort='].flatMap((p) => [`Disallow: ${site.outward(p)}`, ...(p.startsWith('/*') ? [] : [`Disallow: /en${site.outward(p)}`])]).join('\n')}
 
 # These fetch a page once, when someone shares it
 ${['facebookexternalhit', 'Facebot', 'WhatsApp', 'Twitterbot', 'LinkedInBot', 'TelegramBot', 'Slackbot', 'Discordbot'].map((b) => `User-agent: ${b}`).join('\n')}

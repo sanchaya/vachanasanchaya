@@ -340,6 +340,8 @@ test('search engines get one address, titles in both scripts, and all sitemaps',
   for (const id of [1, 2, 3, 4]) assert.ok(urls.includes(`${await path(id)}</loc>`));
   assert.ok(!urls.includes('/vachanas/5-'), 'empty texts are left out');
   assert.match((await ask('/robots.txt')).body, /Sitemap: https:\/\/example\.org\/sitemap-index\.xml/);
+  assert.match((await ask('/robots.txt')).body, /Disallow: \/vachanas\/export_bibtex\n/, 'a download is no page');
+  assert.equal((await ask('/sitemap.xml')).statusCode, 200, 'given directly, without a redirect');
 });
 
 test('the main lists and a vachanakara have titles in the words people search for, and descriptions of their own', async () => {
