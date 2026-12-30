@@ -72,8 +72,24 @@ const FEATURES = [
 /** The department's certificate for its books, signed by the director. It names no edition. */
 const DECLARATION = 'https://commons.wikimedia.org/wiki/File:Kannada_and_culture_department_Govt_of_Karnataka_Declaration.pdf';
 
+/** The women whose vachanas are in volume 5 of Samagra Vachana Samputa (ಶಿವಶರಣೆಯರ ವಚನ ಸಂಪುಟ, ed. Veeranna Rajur), all 35 of its list, by their names on this site.
+    The last two are known only by their signature names; the volume counts them among the women. */
+const WOMEN = [
+  'ಅಕ್ಕಮಹಾದೇವಿ', 'ಅಕ್ಕಮ್ಮ', 'ಅಮುಗೆ ರಾಯಮ್ಮ', 'ಆಯ್ದಕ್ಕಿ ಲಕ್ಕಮ್ಮ',
+  'ಉರಿಲಿಂಗಪೆದ್ದಿಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ಕಾಳವ್ವೆ', 'ಎಡೆಮಠದ ನಾಗಿದೇವಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ಮಸಣಮ್ಮ', 'ಕದಿರಕಾಯಕದ ಕಾಳವ್ವೆ', 'ಕದಿರರೆಮ್ಮವ್ವೆ',
+  'ಕನ್ನಡಿಕಾಯಕದ ರೇಮಮ್ಮ', 'ಕಾಟಕೂಟಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ರೇಚವ್ವೆ', 'ಕಾಲಕಣ್ಣಿಯ ಕಾಮಮ್ಮ', 'ಕೊಂಡೆಮಂಚಣ್ಣಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ಲಕ್ಷ್ಮಮ್ಮ',
+  'ಕೊಟ್ಟಣದ ಸೋಮಮ್ಮ', 'ಗಂಗಾಂಬಿಕೆ', 'ಗಜೇಶಮಸಣಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ', 'ಗುಂಡಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ಕೇತಲದೇವಿ',
+  'ಗೊಗ್ಗವ್ವೆ', 'ದಸರಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ವೀರಮ್ಮ', 'ದುಗ್ಗಳೆ', 'ನಾಗಲಾಂಬಿಕೆ',
+  'ನೀಲಮ್ಮ', 'ಬತ್ತಲೇಶ್ವರನ ಪುಣ್ಯಸ್ತ್ರೀ ಗುಡ್ಡವ್ವೆ', 'ಬಾಚಿಕಾಯಕದ ಬಸವಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ಕಾಳವ್ವೆ', 'ಬೊಂತಾದೇವಿ',
+  'ಮುಕ್ತಾಯಕ್ಕ', 'ಮೋಳಿಗೆ ಮಹಾದೇವಿ', 'ರಾಯಸದ ಮಂಚಣ್ಣಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ರಾಯಮ್ಮ', 'ರೇವಣಸಿದ್ಧಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ರೇಕಮ್ಮ',
+  'ಸತ್ಯಕ್ಕ', 'ಸಿದ್ಧಬುದ್ಧಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ಕಾಳವ್ವೆ', 'ಸೂಳೆಸಂಕವ್ವೆ', 'ಹಡಪದಪ್ಪಣ್ಣಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ಲಿಂಗಮ್ಮ',
+  'ಹಾದರಕಾಯಕದ ಮಾರಯ್ಯಗಳ ಪುಣ್ಯಸ್ತ್ರೀ ಗಂಗಮ್ಮ', 'ಕುರಂಗೇಶ್ವರಲಿಂಗ', 'ಮಸಣಯ್ಯಪ್ರಿಯ ಮಾರೇಶ್ವರಲಿಂಗ',
+];
+
 export default {
   name: ['ವಚನ ಸಂಚಯ', 'Vachana Sanchaya'],
+  /** Marked as women in the database once. After that the admin decides, on the page of each vachanakara. */
+  women: WOMEN,
   mark: 'ವ',
   /** Width and height of public/icons/vachana-logo.png. Without it the icon is drawn from mark and accent. */
   logo: [192, 192],

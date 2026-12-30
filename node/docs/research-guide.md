@@ -16,6 +16,7 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 - `*` stands for any letters.
 - Latin letters are matched by sound, loosely: `kayaka`, `kaayaka` and `kāyaka` all find ಕಾಯಕ.
 - Results can be limited to one or more vachanakaras or a first letter. Type part of a name to find it; the chosen ones stand first in the index, with their counts together.
+- "Women only" (ವಚನಕಾರ್ತಿಯರು ಮಾತ್ರ) keeps a search to the women vachanakaras: the 35 whom volume 5 of Samagra Vachana Samputa, ಶಿವಶರಣೆಯರ ವಚನ ಸಂಪುಟ, counts among them. ಕುರಂಗೇಶ್ವರಲಿಂಗ and ಮಸಣಯ್ಯಪ್ರಿಯ ಮಾರೇಶ್ವರಲಿಂಗ are known only by their signature names. The box is also on the list of vachanakaras and on Words, Concordance, Usage and Phrases, and the choice stays from one tool to the next. All counts, rates and centuries are then those of the women's texts. In Compare, "All women vachanakaras" can be set against everyone else or one person.
 - Beside the results is an index: every vachanakara who uses the word, in how many vachanas and how many times, and how many vachanas begin with each letter. Choose one to narrow the search; the word stays.
 - The page of each vachanakara has the same index of first letters for that person's vachanas.
 - The quotation mark on a vachana opens its citation in each style, to copy or to save as BibTeX.

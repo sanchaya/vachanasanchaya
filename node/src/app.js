@@ -5,7 +5,7 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import nodemailer from 'nodemailer';
 import { loadCorpus } from './corpus.js';
-import { READER, byline } from './engage.js';
+import { READER, byline, markWomen } from './engage.js';
 import { headKey } from './lexicon.js';
 import { openDb } from './db.js';
 import { shareRoutes } from './share.js';
@@ -32,6 +32,7 @@ const SESSION_DAYS = 14;
 
 export async function buildApp({ db, config, mailer, literature }) {
   literature ??= await loadSite(config.site);
+  await markWomen(db, literature.women);
   const { inward, outward } = addresses(literature.paths);
   const app = Fastify({
     logger: config.log ?? false,
@@ -335,6 +336,8 @@ function context(site, req, { locale, user = null, flash = null, cookies = {} })
   const isAdmin = user?.role_id === ROLES.admin;
   return {
     site, locale, en, user, flash, cookies, url: req.url, path: req.url.split('?')[0], query: req.query ?? {},
+    /** The ids of the women, where the visitor asked for them alone. */
+    women: req.query?.women === '1' && site.corpus.women.length ? site.corpus.women : null,
     isAdmin, isStaff: Boolean(user && user.role_id !== ROLES.scholar),
     t: (kn, english) => site.t(en ? english : kn),
     /** Marks a visitor's or the database's words inside t(), so that they are never reworded. */

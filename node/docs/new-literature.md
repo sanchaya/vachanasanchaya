@@ -20,6 +20,7 @@ The example follows the table names in the `sanchaya/dasasanchaya` repository an
 | `mark`, `accent` | The letter in the icon, and the main colour for light and dark. White text must be readable on the first (contrast 4.5 to 1). |
 | `logo` | Width and height of the logo picture, shown beside the name and in the browser tab. It must be readable on white and on black. |
 | `wordmark` | Width and height of `<id>-wordmark.png`, the name drawn as letters. Leave out to show the name as text. |
+| `women` | Names of the women among the authors, marked once in the database (`vachanakaaras.sex`, 0 is a woman). Without any, the "Women only" box does not appear. |
 | `examples`, `hint` | Words offered on the home page, and the hint in the search field. |
 | `words` | Pairs that replace the wording of the app, longest first. Texts, names and what visitors type are never changed. |
 | `paths` | Addresses the old site used, for example `{ '/vachanas': '/poems' }`. |

@@ -3,7 +3,7 @@ import { formsOf } from './forms.js';
 import { century, fold, isKannada, romanize, tokens, wordKey } from './text.js';
 
 export const TEXTS = "SELECT id, vachanakaara_id AS poet, vachana_first_letter AS letter, vachana FROM vachanas WHERE vachana > '' ORDER BY id";
-export const AUTHORS = 'SELECT id, name, time_period, ankitha_naama FROM vachanakaaras ORDER BY id';
+export const AUTHORS = 'SELECT id, name, time_period, ankitha_naama, sex FROM vachanakaaras ORDER BY id';
 
 /** How many items there are for each value of a field. */
 export const tally = (rows, field) => {
@@ -12,9 +12,11 @@ export const tally = (rows, field) => {
   return counts;
 };
 
+/** One poet or a list of them, as a list. */
+const named = (poet) => [poet ?? []].flat().filter(Boolean);
 /** A test for the texts of one poet or of any in a list. No one named means everyone. */
 const by = (poet) => {
-  const ids = new Set([poet ?? []].flat().filter(Boolean));
+  const ids = new Set(named(poet));
   return (d) => !ids.size || ids.has(d.poet);
 };
 
@@ -201,7 +203,7 @@ export function openCorpus(index) {
         hits.sort((a, b) => a - b);
       }
     }
-    return { terms: asked, hits, length, matched: sets.flat() };
+    return { terms: asked, hits, length, matched: sets.flat(), poet: filter.poet };
   }
 
   /** Vachanas behind the hits: [{ id, poet, letter, count, at }] in text order; at lists word numbers within the vachana. */
@@ -217,10 +219,17 @@ export function openCorpus(index) {
   }
 
   const per10k = (n, of) => (of ? (n * 10000) / of : 0);
-  const centuryTokens = new Map();
-  for (const p of poets.values()) if (p.century) centuryTokens.set(p.century, (centuryTokens.get(p.century) ?? 0) + p.tokens);
+  /** Words of text for each century, of everyone or of the poets named. */
+  const datedTokens = (poet) => {
+    const sum = new Map();
+    for (const p of poet ? named(poet).map((id) => poets.get(id)) : poets.values()) if (p?.century) sum.set(p.century, (sum.get(p.century) ?? 0) + p.tokens);
+    return sum;
+  };
+  const centuryTokens = datedTokens();
+  /** How much text these poets have, or everyone. */
+  const sizeOf = (poet) => (named(poet).length ? named(poet).reduce((n, id) => n + (poets.get(id)?.tokens ?? 0), 0) : N);
 
-  function distribution({ hits }) {
+  function distribution({ hits, poet: among }) {
     const poet = new Map();
     const cent = new Map();
     let dated = 0;
@@ -235,7 +244,7 @@ export function openCorpus(index) {
     return {
       poets: [...poet].filter(([id]) => poets.has(id)).map(([id, e]) => ({ id, name: poets.get(id).name, count: e.count, docs: e.docs.size, rate: per10k(e.count, poets.get(id).tokens) }))
         .sort((a, b) => b.count - a.count || a.id - b.id),
-      centuries: [...centuryTokens].sort((a, b) => a[0] - b[0]).map(([c, n]) => ({ century: c, count: cent.get(c) ?? 0, tokens: n, rate: per10k(cent.get(c) ?? 0, n) })),
+      centuries: [...(named(among).length ? datedTokens(among) : centuryTokens)].sort((a, b) => a[0] - b[0]).map(([c, n]) => ({ century: c, count: cent.get(c) ?? 0, tokens: n, rate: per10k(cent.get(c) ?? 0, n) })),
       dated,
     };
   }
@@ -258,7 +267,7 @@ export function openCorpus(index) {
   }
 
   /** Words found within `window` words of the hits, with association scores. */
-  function collocates({ hits, length }, { left = 4, right = 4, min = 3, sort = 'logDice', limit = 100 } = {}) {
+  function collocates({ hits, length, poet }, { left = 4, right = 4, min = 3, sort = 'logDice', limit = 100 } = {}) {
     const seenAt = new Map();
     for (const p of hits) {
       const d = docOf[p];
@@ -271,24 +280,28 @@ export function openCorpus(index) {
     }
     const node = hits.length;
     const span = left + right;
+    // The measure is how these poets use the words, when the search keeps to some.
+    const uses = counts(poet);
+    const size = sizeOf(poet);
     const out = [];
     for (const [w, { left: l, right: r }] of seenAt) {
       const o = l + r;
       if (o < min) continue;
-      const e = (node * freq[w] * span) / N;
-      out.push({ word: words[w], count: o, left: l, right: r, freq: freq[w],
-        logDice: 14 + Math.log2((2 * Math.min(o, freq[w])) / (node + freq[w])),
-        mi: Math.log2(o / e), ll: logLikelihood(o, node * span, freq[w] - Math.min(o, freq[w]), Math.max(1, N - node * span)) });
+      const e = (node * uses[w] * span) / size;
+      out.push({ word: words[w], count: o, left: l, right: r, freq: uses[w],
+        logDice: 14 + Math.log2((2 * Math.min(o, uses[w])) / (node + uses[w])),
+        mi: Math.log2(o / e), ll: logLikelihood(o, node * span, uses[w] - Math.min(o, uses[w]), Math.max(1, size - node * span)) });
     }
     const by = { count: 'count', mi: 'mi', ll: 'll' }[sort] ?? 'logDice';
     return out.sort((a, b) => b[by] - a[by] || b.count - a.count).slice(0, limit);
   }
 
-  /** Counts for one poet, or for everyone. */
+  /** Counts for one poet, for a list of poets, or for everyone. */
   function counts(poet) {
-    if (!poet) return freq;
+    if (!named(poet).length) return freq;
+    const mine = by(poet);
     const c = new Uint32Array(words.length);
-    for (let d = 0; d < docs.length; d++) if (docs[d].poet === poet) for (let i = docStart[d]; i < docStart[d + 1]; i++) c[tok[i]]++;
+    for (let d = 0; d < docs.length; d++) if (mine(docs[d])) for (let i = docStart[d]; i < docStart[d + 1]; i++) c[tok[i]]++;
     return c;
   }
 
@@ -302,8 +315,16 @@ export function openCorpus(index) {
       const rev = new Map(ids.map((i) => [i, [...words[i]].reverse().join('')]));
       ids.sort((a, b) => (rev.get(a) < rev.get(b) ? -1 : 1));
     }
-    const size = poet ? poets.get(poet)?.tokens ?? 0 : N;
-    return { total: ids.length, occurrences, rows: ids.slice(offset, offset + limit).map((i) => ({ word: words[i], count: c[i], docs: df[i], poets: poetsOf(i).size, rate: per10k(c[i], size) })) };
+    const size = sizeOf(poet);
+    const mine = by(poet);
+    return { total: ids.length, occurrences, rows: ids.slice(offset, offset + limit).map((i) => ({ word: words[i], count: c[i], docs: c === freq ? df[i] : docsOf(i, mine), poets: [...poetsOf(i).keys()].filter((id) => named(poet).length < 2 || mine({ poet: id })).length, rate: per10k(c[i], size) })) };
+  }
+
+  /** How many texts that pass the test have the word. */
+  function docsOf(w, mine) {
+    let n = 0;
+    for (let i = at[w], last = -1; i < at[w + 1]; i++) if (docOf[positions[i]] !== last) { last = docOf[positions[i]]; n += mine(docs[last]); }
+    return n;
   }
 
   /** How often each poet uses a word: poet id -> count. */
@@ -378,10 +399,11 @@ export function openCorpus(index) {
   function phrases(n, poet) {
     const cacheKey = `${n}:${poet ?? ''}`;
     if (phraseCache.has(cacheKey)) return phraseCache.get(cacheKey);
-    if (!poet && index.phrases) {
+    if (!named(poet).length && index.phrases) {
       return index.phrases[n - 2].split('\n').filter(Boolean).map((l) => { const [run, count, inDocs] = l.split('\t'); return { words: run.split(' '), count: Number(count), docs: Number(inDocs) }; });
     }
-    let ids = Float64Array.from(tok, (w, i) => (!poet || docs[docOf[i]].poet === poet ? w : -1));
+    const mine = by(poet);
+    let ids = Float64Array.from(tok, (w, i) => (mine(docs[docOf[i]]) ? w : -1));
     let found = [];
     for (let k = 2; k <= n; k++) {
       const count = new Map();
@@ -407,12 +429,12 @@ export function openCorpus(index) {
     return result;
   }
 
-  /** Words one poet uses more than another, or more than everyone else. */
+  /** Words one poet uses more than another, or more than everyone else. Either may be a list of poets. */
   function keyness(poet, other, limit = 40) {
     const a = counts(poet);
     const b = other ? counts(other) : freq.map((f, i) => f - a[i]);
-    const na = poets.get(poet)?.tokens ?? 0;
-    const nb = other ? poets.get(other)?.tokens ?? 0 : N - na;
+    const na = sizeOf(poet);
+    const nb = other ? sizeOf(other) : N - na;
     const more = [];
     const less = [];
     for (let i = 0; i < words.length; i++) {
@@ -426,24 +448,27 @@ export function openCorpus(index) {
     return { more: top(more), less: top(less) };
   }
 
-  /** Vocabulary figures for one poet. */
+  /** Vocabulary figures for one poet or a list of poets. */
   function vocabulary(poet) {
     const c = counts(poet);
     let types = 0; let once = 0;
     for (const n of c) { if (n) types++; if (n === 1) once++; }
-    const p = poets.get(poet);
-    return { tokens: p?.tokens ?? 0, docs: p?.docs ?? 0, types, once, average: p?.docs ? p.tokens / p.docs : 0 };
+    const size = sizeOf(poet);
+    const texts = named(poet).reduce((n, id) => n + (poets.get(id)?.docs ?? 0), 0);
+    return { tokens: size, docs: texts, types, once, average: texts ? size / texts : 0 };
   }
 
   /** The index never changes, so an answer about a vachanakara is worked out once. */
   const once = (answer) => {
     const known = new Map();
-    return (...args) => { const key = args.join(); if (!known.has(key)) { if (known.size > 500) known.clear(); known.set(key, answer(...args)); } return known.get(key); };
+    return (...args) => { const key = JSON.stringify(args); if (!known.has(key)) { if (known.size > 500) known.clear(); known.set(key, answer(...args)); } return known.get(key); };
   };
 
   return {
     entries,
     size: { tokens: N, types: words.length, docs: docs.length, poets: poets.size },
+    /** The women among the poets, by id. As on the old site, 0 in the column sex is a woman and 1 a man. */
+    women: [...poets.values()].filter((p) => p.sex === 0).map((p) => p.id),
     poets, docs, words, wordId, freq, matchWords, terms, joins, forms: once(forms), search, byVachana, distribution, concordance, collocates, frequencies, profile, family,
     suggest, complete, related, phrases, keyness: once(keyness), vocabulary: once(vocabulary),
     letters: [...new Set(docs.map((d) => d.letter))].filter((l) => l && isKannada(l)).sort(),
