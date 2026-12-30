@@ -222,14 +222,29 @@ test('the vachanas page and the page of a vachanakara have the same buttons, wit
   const browse = (await ask('/en/vachanas')).body;
   assert.deepEqual(ways(browse), ['like_search checked', 'exact_search', 'forms', 'starts', 'ends', 'all']);
   assert.match(browse, /<small>/);
+  assert.ok(!browse.includes('name="start_letter"'), 'the letters below the search are enough');
+  assert.match((await ask('/en/vachanas?start_letter=ಱ')).body, /class="letters"/, 'a letter without vachanas still offers the others');
+  assert.match((await ask('/en/vachanas?view=kwic')).body, /<select name="start_letter"/, 'the concordance has no letters below');
   const results = (await ask('/en/vachanas?vachana=ಭಕ್ತನ&search_type=ends')).body;
   assert.deepEqual(ways(results), ['like_search', 'exact_search', 'forms', 'ends checked', 'starts', 'all'], 'a rarer way comes out of the list when it is chosen');
   const poet = (await ask((await ask('/vachanakaaras/1')).headers.location)).body;
   assert.equal(ways(poet)[0], 'like_search checked');
   assert.equal(ways(poet).length, 6);
-  const people = (await ask('/vachanakaaras?sort=count')).body;
-  assert.equal(ways(people).length, 0, 'a name has no word forms');
-  assert.match(people, /name="sort" value="count" checked/);
+});
+test('the list of vachanakaras finds a person, or who uses a word', async () => {
+  const people = (await ask('/en/vachanakaaras')).body;
+  assert.match(people, /name="search_type" value="name" checked/);
+  assert.equal(people.match(/name="search_type"/g).length, 7);
+  const list = (body) => [...body.matchAll(/<li><a href="([^"]+)"><span lang="kn">/g)].map((m) => m[1].replaceAll('&amp;', '&'));
+  const { body } = await ask('/en/vachanakaaras?q=ಭಕ್ತನ&search_type=exact_search');
+  assert.ok(list(body).length);
+  assert.ok(list(body).length <= list(people).length);
+  assert.match(body, /"ಭಕ್ತನ"|&quot;ಭಕ್ತನ&quot;/);
+  // The count beside a name is what the link then shows.
+  const [, docs, uses] = body.match(/class="quiet">(\d+) vachanas?, (\d+) uses?</);
+  assert.match((await ask(list(body)[0])).body, new RegExp(`<b>${uses}</b> times in <b>${docs}</b>`));
+  assert.match((await ask('/en/vachanakaaras?q=ಭಕ್ತನ')).body, /search_type=like_search[^>]*>Who uses the word/, 'a word typed as a name leads on');
+  assert.match((await ask('/en/vachanakaaras?q=ಭಕ್ತನ&search_type=forms&sort=name')).body, /aria-current="page">Name</);
 });
 test('the glossary answers searches and cannot be listed', async () => {
   const fresh = await start();

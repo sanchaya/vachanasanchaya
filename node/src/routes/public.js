@@ -16,16 +16,17 @@ import { lineItem, lineRow } from './research.js';
 
 const PUBLIC = new URL('../../public/', import.meta.url).pathname;
 const PER_PAGE = 10; // whole vachanas are long; app.js brings more as the reader scrolls
-const choice = (name, value, on, label, example, submit) => html`<label><input type="radio" name="${name}" value="${value}"${on ? html` checked` : ''}${submit ? html` data-submit` : ''}><span><b>${label}</b>${example ? html` <small>${example}</small>` : ''}</span></label>`;
-/** The ways to match as buttons, each with what it finds, for readers who are new here. The rarer ones open on request, the chosen one is always in sight. brief: without the examples, to leave the room to the vachanas. */
-const matchButtons = (c, type = 'like_search', brief = false) => {
+const isWay = (type) => MODES.some(([v]) => v === type);
+/** The ways to match as buttons, each with what it finds, for readers who are new here. The rarer ones open on request, the chosen one is always in sight. brief: without the examples, to leave the room to the vachanas. people: a name can be looked for as well. */
+const matchButtons = (c, type = 'like_search', brief = false, people = false) => {
   const kn = (words) => html`<span lang="kn">${words}</span>`;
-  const examples = { like_search: ['ಹಂಗು', kn('ರುದ್ರನಹಂಗು')], exact_search: ['ಹಂಗು', c.en ? html`only ${kn('ಹಂಗು')}` : 'ಹಂಗು ಮಾತ್ರ'], forms: ['ಹಂಗು', kn('ಹಂಗಿನ, ಹಂಗಿಲ್ಲ')],
+  const examples = { name: ['ಬಸವ', kn('ಬಸವಣ್ಣ')], like_search: ['ಹಂಗು', kn('ರುದ್ರನಹಂಗು')], exact_search: ['ಹಂಗು', c.en ? html`only ${kn('ಹಂಗು')}` : 'ಹಂಗು ಮಾತ್ರ'], forms: ['ಹಂಗು', kn('ಹಂಗಿನ, ಹಂಗಿಲ್ಲ')],
     starts: ['ಹಂಗಿ', kn('ಹಂಗಿನ, ಹಂಗಿಲ್ಲ')], ends: ['ದಲ್ಲಿ', kn('ಕಾಯಕದಲ್ಲಿ')], all: ['ಗುರು ಲಿಂಗ', c.t('ಎರಡೂ ಇರುವ ವಚನಗಳು', 'vachanas with both')] };
-  const button = (v) => choice('search_type', v, v === type, c.t(...MODES.find(([m]) => m === v).slice(1, 3)), !brief && html`${kn(examples[v][0])} → ${examples[v][1]}`);
+  const label = (v) => (v === 'name' ? c.t('ಹೆಸರು ಅಥವಾ ಅಂಕಿತನಾಮ', 'Name or signature name') : c.t(...MODES.find(([m]) => m === v).slice(1, 3)));
+  const button = (v) => html`<label><input type="radio" name="search_type" value="${v}"${v === type ? html` checked` : ''}><span><b>${label(v)}</b>${brief ? '' : html` <small>${kn(examples[v][0])} → ${examples[v][1]}</small>`}</span></label>`;
   const rare = ['starts', 'ends', 'all'];
   return html`<fieldset class="modes${brief ? ' modes-brief' : ''}"><legend class="sr">${c.t('ಹೊಂದಿಕೆ', 'Match')}</legend>
-    ${['like_search', 'exact_search', 'forms', ...rare.filter((v) => v === type)].map(button)}
+    ${[...(people ? ['name'] : []), 'like_search', 'exact_search', 'forms', ...rare.filter((v) => v === type)].map(button)}
     <details class="disclosure"><summary>${c.t('ಇನ್ನಷ್ಟು', 'More')}</summary><div>${rare.filter((v) => v !== type).map(button)}</div></details></fieldset>`;
 };
 // Several vachanakaras can be chosen. The chosen ones stand below the form as tags, and the menu adds one more.
@@ -45,7 +46,6 @@ export async function dailyVachana({ db, corpus }) {
 }
 export default async function publicRoutes(app, site) {
   const { db } = site;
-  const poetLetters = (c) => tally([...site.corpus.poets.values()].filter((p) => !c.women || c.women.includes(p.id)).map((p) => (p.name ?? '').trim()), 0);
 
   /** Vachanas on the right, and on the left how many begin with each letter. */
   /** The layout that the lists of vachanas and vachanakaras share: first letters with counts on the left, the list on the right. */
@@ -98,7 +98,7 @@ export default async function publicRoutes(app, site) {
     const { c, query } = req;
     const q = squish(query.vachana).slice(0, 200);
     // As on the old site: links without a type mean the whole word, the form starts with any part of a word.
-    const type = MODES.some(([v]) => v === query.search_type) ? query.search_type : q ? 'exact_search' : 'like_search';
+    const type = isWay(query.search_type) ? query.search_type : q ? 'exact_search' : 'like_search';
     const letter = String(query.start_letter ?? '').slice(0, 2);
     const poet = [...new Set([query.vachanakaara ?? []].flat().flatMap((s) => String(s).split(',')).map((s) => parseInt(s, 10)))].filter((id) => site.corpus.poets.has(id)).slice(0, 20);
     // Whose vachanas to look in: the chosen vachanakaras, the women, or both at once.
@@ -111,7 +111,7 @@ export default async function publicRoutes(app, site) {
       ${view !== 'list' ? html`<input type="hidden" name="view" value="${view}">` : ''}
       ${searchField(c, { value: q, label: c.t('ಪದ ಅಥವಾ ಸಾಲು', 'A word or a phrase'), focus: Boolean(query.focus) })}
       <div class="filters">${poetSelect(c, poet)}${womenBox(c)}
-      ${q && view === 'list' ? '' : select('start_letter', c.t('ವಚನದ ಮೊದಲ ಅಕ್ಷರ', 'Vachana begins with'), [['', c.t('ಯಾವುದಾದರೂ', 'Any letter')], ...[...new Set([...(letter ? [letter] : []), ...site.corpus.letters])].map((l) => [l, l])], letter)}</div>${matchButtons(c, type, Boolean(q))}${poetTags(c, poet)}</form>`;
+      ${view === 'list' ? '' : select('start_letter', c.t('ವಚನದ ಮೊದಲ ಅಕ್ಷರ', 'Vachana begins with'), [['', c.t('ಯಾವುದಾದರೂ', 'Any letter')], ...[...new Set([...(letter ? [letter] : []), ...site.corpus.letters])].map((l) => [l, l])], letter)}</div>${matchButtons(c, type, Boolean(q))}${poetTags(c, poet)}</form>`;
 
     if (!q) {
       if (kwic) return reply.page(layout(c, { title: c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance'), tab: '/vachanas?view=kwic', body: html`<h1>${c.t('ಸಂದರ್ಭ ಸೂಚಿ', 'Concordance')}${ofWomen(c)}</h1>
@@ -125,7 +125,7 @@ export default async function publicRoutes(app, site) {
         title: letter ? c.t(`"${c.u(letter)}" ಅಕ್ಷರದಿಂದ ಆರಂಭವಾಗುವ ವಚನಗಳು`, `Vachanas beginning with ${c.u(letter)}`) : c.t('ವಚನಗಳು', 'Vachanas'), active: '/vachanas', canonical: c.with({ focus: null }).replace(/^\/en/, '') || '/',
         wide: true, noindex: poet.length > 1,
         body: html`<h1>${c.t('ವಚನಗಳು', 'Vachanas')}${ofWomen(c)}</h1>${form}
-        ${rows.length ? byIndex(c, letter, site.corpus.vachanaLetters(...whose), total, html`<ul class="verses">${rows.map((v) => vachanaItem(c, v))}</ul>${pager(c, page, total, PER_PAGE)}`) : empty(c.t('ಇಲ್ಲಿ ವಚನಗಳಿಲ್ಲ', 'No vachanas here'), c.t('ಬೇರೆ ಅಕ್ಷರ ಅಥವಾ ವಚನಕಾರರನ್ನು ಆರಿಸಿ.', 'Choose another letter or vachanakara.'))}`,
+        ${byIndex(c, letter, site.corpus.vachanaLetters(...whose), total, rows.length ? html`<ul class="verses">${rows.map((v) => vachanaItem(c, v))}</ul>${pager(c, page, total, PER_PAGE)}` : empty(c.t('ಇಲ್ಲಿ ವಚನಗಳಿಲ್ಲ', 'No vachanas here'), c.t('ಬೇರೆ ಅಕ್ಷರ ಅಥವಾ ವಚನಕಾರರನ್ನು ಆರಿಸಿ.', 'Choose another letter or vachanakara.')))}`,
       }));
     }
 
@@ -350,18 +350,27 @@ export default async function publicRoutes(app, site) {
 
   // ---- Vachanakaras
 
-  app.get('/vachanakaaras', async (req, reply) => {
+  app.get('/vachanakaaras', { preHandler: async (req, reply) => (req.query.q && isWay(req.query.search_type) ? app.limit('search', 60, 60)(req, reply) : undefined) }, async (req, reply) => {
     const { c, query } = req;
     const q = squish(query.vachanakaara_name ?? query.q).slice(0, 80);
     const letter = String(query.start_letter ?? '').slice(0, 2);
-    const sort = ['count', 'period'].includes(query.sort) ? query.sort : 'name';
+    // The box looks for a person, or for a word: then the list shows who uses it.
+    const type = isWay(query.search_type) ? query.search_type : 'name';
+    const word = type !== 'name' && q;
+    const sort = ['name', 'count', 'period'].includes(query.sort) ? query.sort : word ? 'count' : 'name';
     let poets = [...site.corpus.poets.values()].map((p) => ({ ...p, name: p.name ?? '' }));
-    if (q) {
+    if (word) {
+      const { corpus } = site;
+      const found = corpus.search(q, engineMode(type), { sets: type === 'forms' ? (await formSets(site, q)).sets : undefined });
+      const uses = new Map(corpus.distribution(found).poets.map((p) => [p.id, p]));
+      poets = poets.filter((p) => uses.has(p.id)).map((p) => ({ ...p, docs: uses.get(p.id).docs, uses: uses.get(p.id).count }));
+    } else if (q) {
       const key = wordKey(q);
       const soft = fold(q);
       poets = poets.filter((p) => wordKey(p.name).includes(key) || wordKey(p.ankitha_naama).includes(key) || (!isKannada(q) && (fold(p.name).includes(soft) || fold(p.ankitha_naama ?? '').includes(soft))));
     }
     if (c.women) poets = poets.filter((p) => c.women.includes(p.id));
+    const byLetter = tally(poets.map((p) => p.name.trim()), 0);
     if (letter) poets = poets.filter((p) => p.name.trim().startsWith(letter));
     poets.sort((a, b) => (sort === 'count' ? b.docs - a.docs : sort === 'period' ? (a.century ?? 99) - (b.century ?? 99) : 0) || (a.name < b.name ? -1 : 1));
     const groups = new Map();
@@ -369,12 +378,16 @@ export default async function publicRoutes(app, site) {
       const g = sort === 'count' || q ? '' : sort === 'period' ? (p.century ? c.t(`${c.n(p.century)}ನೇ ಶತಮಾನ`, `${p.century}th century`) : c.t('ಕಾಲ ದಾಖಲಾಗಿಲ್ಲ', 'No recorded date')) : [...p.name.trim()][0] ?? '';
       groups.set(g, [...(groups.get(g) ?? []), p]);
     }
-    return reply.page(layout(c, { title: c.t('ವಚನಕಾರರು', 'Vachanakaras'), description: c.t('ಎಲ್ಲ ವಚನಕಾರರ ಪಟ್ಟಿ: ಅಂಕಿತನಾಮ, ಕಾಲ ಮತ್ತು ವಚನಗಳು.', 'All vachanakaras with their signature names, dates and vachanas.'), active: '/vachanakaaras', wide: true, body: html`<h1>${c.t('ವಚನಕಾರರು', 'Vachanakaras')}${ofWomen(c)}</h1>
-      <form class="searchform">${searchField(c, { name: 'q', value: q, label: c.t('ಹೆಸರು ಅಥವಾ ಅಂಕಿತನಾಮ', 'Name or signature name'), suggest: false })}
-      <div class="filters">${select('start_letter', c.t('ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರ', 'Name begins with'), [['', c.t('ಯಾವುದಾದರೂ', 'Any letter')], ...[...poetLetters(c).keys()].sort().map((l) => [l, l])], letter, true)}${womenBox(c, true)}</div>
-      <fieldset class="modes modes-brief"><legend class="sr">${c.t('ಜೋಡಣೆ', 'Sort')}</legend><span class="quiet" aria-hidden="true">${c.t('ಜೋಡಣೆ', 'Sort')}</span>${[['name', c.t('ಹೆಸರು', 'Name')], ['count', c.t('ವಚನಗಳ ಸಂಖ್ಯೆ', 'Number of vachanas')], ['period', c.t('ಕಾಲ', 'Period')]].map(([v, label]) => choice('sort', v, v === sort, label, null, true))}</fieldset></form>
-      ${poets.length ? indexed(c, c.t('ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರ', 'Name begins with'), letters(c, letter, (l) => c.with({ start_letter: l === letter ? null : l, q: null }), poetLetters(c)), c.t(`${c.n(poets.length)} ವಚನಕಾರರು`, `${c.n(poets.length)} vachanakaras`),
-        html`<div class="poets-list">${[...groups].map(([g, list]) => html`<section>${g ? html`<h2 class="group-title">${g}</h2>` : ''}<ul class="group group-two">${list.map((p) => html`<li><a href="${c.href(vachanakaaraPath(p))}"><span lang="kn">${p.name}${p.ankitha_naama ? html`<small>${p.ankitha_naama}</small>` : ''}</span><span class="quiet">${c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}</ul></section>`)}</div>`) : empty(c.t('ಯಾರೂ ಸಿಗಲಿಲ್ಲ', 'No one matches'), c.t('ಹೆಸರಿನ ಒಂದು ಭಾಗ ಮಾತ್ರ ಬರೆದು ನೋಡಿ.', 'Try only part of the name.'))}` }));
+    const to = (p) => c.href(word ? `/vachanas?${new URLSearchParams({ vachana: q, search_type: type, vachanakaara: p.id })}` : vachanakaaraPath(p));
+    const count = word ? c.t(`"${c.u(q)}" ಬಳಸಿದ ${c.n(poets.length)} ವಚನಕಾರರು`, `${c.n(poets.length)} ${poets.length === 1 ? 'vachanakara uses' : 'vachanakaras use'} "${c.u(q)}"`) : c.t(`${c.n(poets.length)} ವಚನಕಾರರು`, `${c.n(poets.length)} vachanakaras`);
+    const nobody = empty(c.t('ಯಾರೂ ಸಿಗಲಿಲ್ಲ', 'No one matches'), word ? c.t('ಪದದ ಒಂದು ಭಾಗ ಮಾತ್ರ ಬರೆದು ನೋಡಿ.', 'Try only part of the word.') : c.t('ಹೆಸರಿನ ಒಂದು ಭಾಗ ಮಾತ್ರ ಬರೆದು ನೋಡಿ.', 'Try only part of the name.'),
+      q && !word && html`<a class="button button-plain" rel="nofollow" href="${c.with({ search_type: 'like_search', start_letter: null, sort: null })}">${c.t(`"${c.u(q)}" ಪದವನ್ನು ಯಾರು ಬಳಸಿದ್ದಾರೆ?`, `Who uses the word "${c.u(q)}"?`)}</a>`);
+    return reply.page(layout(c, { title: c.t('ವಚನಕಾರರು', 'Vachanakaras'), description: c.t('ಎಲ್ಲ ವಚನಕಾರರ ಪಟ್ಟಿ: ಅಂಕಿತನಾಮ, ಕಾಲ ಮತ್ತು ವಚನಗಳು.', 'All vachanakaras with their signature names, dates and vachanas.'), active: '/vachanakaaras', wide: true, noindex: Boolean(word), body: html`<h1>${c.t('ವಚನಕಾರರು', 'Vachanakaras')}${ofWomen(c)}</h1>
+      <form class="searchform">${searchField(c, { name: 'q', value: q, label: c.t('ಹೆಸರು, ಅಂಕಿತನಾಮ ಅಥವಾ ಪದ', 'A name, a signature name or a word'), suggest: false })}
+      <div class="filters">${womenBox(c, true)}</div>${matchButtons(c, type, Boolean(q), true)}</form>
+      ${byLetter.size ? indexed(c, c.t('ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರ', 'Name begins with'), letters(c, letter, (l) => c.with({ start_letter: l === letter ? null : l }), byLetter), null,
+        html`<div class="results-head"><p class="count" role="status">${count}</p>${segmented(c.t('ಜೋಡಣೆ', 'Sort'), [['name', c.t('ಹೆಸರು', 'Name')], ['count', c.t('ವಚನಗಳ ಸಂಖ್ಯೆ', 'Number of vachanas')], ['period', c.t('ಕಾಲ', 'Period')]].map(([v, text]) => [text, c.with({ sort: v }), v === sort]))}</div>
+        ${poets.length ? html`<div class="poets-list">${[...groups].map(([g, list]) => html`<section>${g ? html`<h2 class="group-title">${g}</h2>` : ''}<ul class="group group-two">${list.map((p) => html`<li><a href="${to(p)}"><span lang="kn">${p.name}${p.ankitha_naama ? html`<small>${p.ankitha_naama}</small>` : ''}</span><span class="quiet">${word ? c.t(`${c.n(p.docs)} ವಚನ, ${c.n(p.uses)} ಬಾರಿ`, `${c.n(p.docs)} ${p.docs === 1 ? 'vachana' : 'vachanas'}, ${c.n(p.uses)} ${p.uses === 1 ? 'use' : 'uses'}`) : c.n(p.docs)}</span>${icon('chevron')}</a></li>`)}</ul></section>`)}</div>` : nobody}`) : nobody}` }));
   });
   // The old site offered its texts as CSV and ZIP files. Only administrators have them now.
   for (const p of ['/vachanas/download_vachana_csv', '/vachanakaaras/download_vachanakaara_csv', '/vachanakaaras/download_all_vachana_csv', '/word_lists/download_keyword_csv', '/word_lists/download_vachanakaara_keyword_csv']) {

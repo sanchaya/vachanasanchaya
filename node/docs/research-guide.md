@@ -23,6 +23,8 @@ The site is a concordance of 20,920 vachanas by 249 vachanakaras: 702,762 words 
 - The searched word is marked in every result. Part of a word marks the whole word around it.
 - Choosing a result opens the vachana over the list. The results can be saved as BibTeX (the first 500).
 
+The list of vachanakaras has the same ways to match: a word typed there shows who uses it, in how many vachanas and how many times, and each name opens that person's vachanas with the word.
+
 ## All forms of a word
 
 ಹಂಗು finds ಹಂಗಿನ, ಹಂಗಿಗೆ, ಹಂಗಿನಲ್ಲಿ and ಹಂಗೇಕೆ. ಕೊಡು finds ಕೊಟ್ಟೆ, ಕೊಡುತ್ತ, ಕೊಡಳು and ಕೊಡಬೇಕು. An inflected word may be typed too: ಕೊಟ್ಟೆ leads to ಕೊಡು.
